@@ -17,6 +17,7 @@ import dev.registry.ModBlocks;
 import dev.registry.ModMenuTypes;
 import dev.world.level.levelgen.OreDepositOrePalette;
 import java.io.IOException;
+import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -119,6 +120,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         LidarClientCache.clear();
+        OreDepositOrePalette.applyClientSourceHosts(Map.of());
     }
 
     @SubscribeEvent
@@ -126,9 +128,14 @@ public final class ClientEvents {
         OreDepositBakedModel.replaceModels(event);
     }
 
+    @SubscribeEvent
+    public static void onModelsBaked(ModelEvent.BakingCompleted event) {
+        // The next client tick can read the newly baked source models.
+        appliedOrePaletteRevision = 0;
+    }
+
     /**
-     * Regenerates pre-stitched ore speck sprites once the logical server has supplied real ores and
-     * loot-table drops.
+     * Regenerates pre-stitched ore speck sprites once the server supplies the world's ore palette.
      */
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -146,7 +153,7 @@ public final class ClientEvents {
         if (OreSpeckTextureSource.applySyncedPalette()) {
             appliedOrePaletteRevision = revision;
             OresAndDrillsMod.LOGGER.debug(
-                    "Ore deposit: applied synchronized loot-drop palette revision {} without a"
+                    "Ore deposit: applied synchronized ore palette revision {} without a"
                             + " resource reload",
                     revision);
         }

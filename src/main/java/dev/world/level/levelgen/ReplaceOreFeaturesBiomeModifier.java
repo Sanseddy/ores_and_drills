@@ -20,15 +20,20 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -991,6 +996,63 @@ public enum ReplaceOreFeaturesBiomeModifier implements BiomeModifier {
         }
         replacements.clear();
         replacements.addAll(result);
+    }
+
+    /** The replacement blocks of each original ore's configured generation features. */
+    public static Map<ResourceLocation, List<ResourceLocation>> sourceHosts(
+            RegistryAccess registries, List<ResourceLocation> oreIds) {
+        Set<ResourceLocation> ores = Set.copyOf(oreIds);
+        Map<ResourceLocation, Set<ResourceLocation>> hosts = new TreeMap<>();
+        for (ConfiguredFeature<?, ?> configured :
+                registries.registryOrThrow(Registries.CONFIGURED_FEATURE)) {
+            if (configured.feature() instanceof OreDepositFeature) {
+                continue;
+            }
+            OreFeatureData oreData = oreFeatureData(configured.config());
+            if (oreData == null) {
+                continue;
+            }
+            for (OreConfiguration.TargetBlockState target : oreData.targets()) {
+                ResourceLocation oreId = BuiltInRegistries.BLOCK.getKey(target.state.getBlock());
+                if (ores.contains(oreId)) {
+                    Set<ResourceLocation> blocks =
+                            hosts.computeIfAbsent(oreId, ignored -> new TreeSet<>());
+                    addSourceHosts(target.target, blocks);
+                    blocks.remove(oreId);
+                }
+            }
+        }
+        Map<ResourceLocation, List<ResourceLocation>> result = new TreeMap<>();
+        hosts.forEach(
+                (ore, blocks) -> {
+                    if (!blocks.isEmpty()) {
+                        result.put(
+                                ore,
+                                blocks.stream().limit(OreDepositStonePalette.MAX_BASES).toList());
+                    }
+                });
+        return Map.copyOf(result);
+    }
+
+    private static void addSourceHosts(RuleTest ruleTest, Set<ResourceLocation> blocks) {
+        TagKey<Block> tag = reflectedFieldValue(ruleTest, TagKey.class);
+        if (tag != null) {
+            for (Holder<Block> holder : BuiltInRegistries.BLOCK.getTagOrEmpty(tag)) {
+                blocks.add(BuiltInRegistries.BLOCK.getKey(holder.value()));
+            }
+            return;
+        }
+
+        Block block = reflectedFieldValue(ruleTest, Block.class);
+        if (block == null) {
+            BlockState state = reflectedFieldValue(ruleTest, BlockState.class);
+            if (state != null) {
+                block = state.getBlock();
+            }
+        }
+        if (block != null) {
+            blocks.add(BuiltInRegistries.BLOCK.getKey(block));
+        }
     }
 
     static String classifyTarget(RuleTest ruleTest) {

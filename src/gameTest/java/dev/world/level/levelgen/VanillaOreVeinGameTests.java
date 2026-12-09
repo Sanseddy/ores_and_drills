@@ -41,7 +41,7 @@ public final class VanillaOreVeinGameTests {
                 fillStone(level, origin);
                 var captured =
                         VanillaOreVein.collect(
-                                level, generator, RandomSource.create(seed), origin, config);
+                                level, generator, RandomSource.create(seed), origin, config, true);
                 Set<BlockPos> capturedPositions = new HashSet<>();
                 for (var position : captured) {
                     helper.assertTrue(
@@ -173,15 +173,95 @@ public final class VanillaOreVeinGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void taggedRockCanHostAnOreWithoutAnExactTarget(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos origin = helper.absolutePos(new BlockPos(24, 12, 24));
+        var target =
+                OreConfiguration.target(
+                        new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
+                        Blocks.IRON_ORE.defaultBlockState());
+        var config = new OreConfiguration(List.of(target), 14);
+        for (Block host : List.of(Blocks.BLACKSTONE, Blocks.BASALT)) {
+            fill(level, origin, host);
+            int captured = 0;
+            for (long seed = 1; seed <= 8; seed++) {
+                helper.assertTrue(
+                        VanillaOreVein.collect(
+                                        level, generator, RandomSource.create(seed), origin, config)
+                                .isEmpty(),
+                        "Strict source unexpectedly matched " + host);
+                for (var position :
+                        VanillaOreVein.collect(
+                                level,
+                                generator,
+                                RandomSource.create(seed),
+                                origin,
+                                config,
+                                true)) {
+                    captured++;
+                    helper.assertTrue(position.target() == target, "Fallback changed the ore");
+                    helper.assertTrue(
+                            level.getBlockState(position.pos()).is(host),
+                            "Capture overwrote the host");
+                }
+            }
+            helper.assertTrue(captured > 0, "No vein in tagged host " + host);
+        }
+        fill(level, origin, Blocks.DIRT);
+        helper.assertTrue(
+                VanillaOreVein.collect(
+                                level, generator, RandomSource.create(1L), origin, config, true)
+                        .isEmpty(),
+                "Untagged rock was accepted");
+        fillStone(level, origin);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void matchedHostDoesNotGetASecondExposureRoll(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var generator = level.getChunkSource().getGenerator();
+        BlockPos origin = helper.absolutePos(new BlockPos(24, 12, 24));
+        fillStone(level, origin);
+        BlockPos.betweenClosed(
+                        origin.offset(-HALF_EXTENT, -1, -HALF_EXTENT),
+                        origin.offset(HALF_EXTENT, -1, HALF_EXTENT))
+                .forEach(
+                        pos ->
+                                level.setBlock(
+                                        pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        var target =
+                OreConfiguration.target(
+                        new TagMatchTest(BlockTags.STONE_ORE_REPLACEABLES),
+                        Blocks.IRON_ORE.defaultBlockState());
+        var config = new OreConfiguration(List.of(target), 14, 0.6F);
+        for (long seed = 1; seed <= 16; seed++) {
+            var strictRandom = RandomSource.create(seed);
+            var fallbackRandom = RandomSource.create(seed);
+            var strict = VanillaOreVein.collect(level, generator, strictRandom, origin, config);
+            var withFallback =
+                    VanillaOreVein.collect(level, generator, fallbackRandom, origin, config, true);
+            helper.assertTrue(strict.equals(withFallback), "Fallback bypassed the exposure check");
+            helper.assertTrue(
+                    strictRandom.nextLong() == fallbackRandom.nextLong(),
+                    "Fallback consumed extra random numbers for a native host");
+        }
+        fillStone(level, origin);
+        helper.succeed();
+    }
+
     private static void fillStone(net.minecraft.server.level.ServerLevel level, BlockPos origin) {
+        fill(level, origin, Blocks.STONE);
+    }
+
+    private static void fill(
+            net.minecraft.server.level.ServerLevel level, BlockPos origin, Block host) {
         BlockPos.betweenClosed(
                         origin.offset(-HALF_EXTENT, -HALF_EXTENT, -HALF_EXTENT),
                         origin.offset(HALF_EXTENT, HALF_EXTENT, HALF_EXTENT))
                 .forEach(
-                        pos ->
-                                level.setBlock(
-                                        pos,
-                                        Blocks.STONE.defaultBlockState(),
-                                        Block.UPDATE_CLIENTS));
+                        pos -> level.setBlock(pos, host.defaultBlockState(), Block.UPDATE_CLIENTS));
     }
 }

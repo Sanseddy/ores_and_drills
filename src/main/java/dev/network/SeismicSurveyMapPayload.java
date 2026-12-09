@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 public record SeismicSurveyMapPayload(
         BlockPos station,
         int surveyId,
+        String focusOre,
         int mode,
         int level,
         double centerX,
@@ -100,6 +101,7 @@ public record SeismicSurveyMapPayload(
     private static void write(RegistryFriendlyByteBuf buffer, SeismicSurveyMapPayload payload) {
         buffer.writeBlockPos(payload.station());
         buffer.writeVarInt(payload.surveyId());
+        buffer.writeUtf(payload.focusOre());
         buffer.writeVarInt(payload.mode());
         buffer.writeVarInt(payload.level());
         buffer.writeDouble(payload.centerX());
@@ -145,6 +147,7 @@ public record SeismicSurveyMapPayload(
     private static SeismicSurveyMapPayload read(RegistryFriendlyByteBuf buffer) {
         BlockPos station = buffer.readBlockPos();
         int surveyId = buffer.readVarInt();
+        String focusOre = buffer.readUtf();
         int mode = buffer.readVarInt();
         int level = buffer.readVarInt();
         double centerX = buffer.readDouble();
@@ -220,6 +223,7 @@ public record SeismicSurveyMapPayload(
         return new SeismicSurveyMapPayload(
                 station,
                 surveyId,
+                focusOre,
                 mode,
                 level,
                 centerX,

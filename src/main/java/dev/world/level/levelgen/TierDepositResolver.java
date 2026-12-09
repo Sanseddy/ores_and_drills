@@ -1,6 +1,8 @@
 package dev.world.level.levelgen;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
@@ -14,6 +16,12 @@ public interface TierDepositResolver {
 
     List<DepositCandidate> getCandidatesForCell(
             ServerLevel level, int cellX, int cellZ, ResourceLocation requestedOre);
+
+    /** Rolls material and source biome; defers terrain sampling and relocation. */
+    default Optional<Supplier<List<DepositCandidate>>> prepareCandidatesForCell(
+            ServerLevel level, int cellX, int cellZ, ResourceLocation requestedOre) {
+        return Optional.of(() -> getCandidatesForCell(level, cellX, cellZ, requestedOre));
+    }
 
     DepositCandidate createCandidateForSourceChunk(
             ServerLevel level,

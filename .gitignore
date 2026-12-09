@@ -2,6 +2,7 @@
 .vscode/
 .claude/
 .eclipse/
+.serena/
 bin/
 build/
 run/
@@ -12,6 +13,7 @@ src/generated/*
 src/generated/resources/.cache/
 out/
 .idea/
+audio_assets/
 *.iml
 .classpath
 .project

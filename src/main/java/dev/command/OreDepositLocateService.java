@@ -82,6 +82,7 @@ public final class OreDepositLocateService {
             job.advance(deadline);
             if (job.done) {
                 state.active.remove(job.key);
+                job.stopPrefetch();
                 if (job.failure == null && job.best != null && job.best.confirmed()) {
                     state.completed.put(job.key, job.best);
                 }
@@ -140,6 +141,7 @@ public final class OreDepositLocateService {
                             : null;
             for (LocateJob job : queue) {
                 job.done = true;
+                job.stopPrefetch();
                 if (notifyCompletions) {
                     job.failure = cancellation;
                     job.notifyCompletions();
@@ -193,11 +195,18 @@ public final class OreDepositLocateService {
         private void advance(long deadline) {
             try {
                 int operations = 0;
-                while (operations++ < OPERATIONS_PER_SLICE && System.nanoTime() < deadline) {
+                int stalled = 0;
+                while (operations++ < OPERATIONS_PER_SLICE
+                        && System.nanoTime() < deadline
+                        && stalled < searches.size()) {
                     IncrementalDepositSearch search = searches.get(nextSearch);
                     nextSearch = (nextSearch + 1) % searches.size();
-                    boolean wasDone = search.isDone();
-                    if (!wasDone) search.advance(deadline, 1);
+                    if (search.isDone() || search.waitingOnWorker()) {
+                        stalled++;
+                        continue;
+                    }
+                    stalled = 0;
+                    search.advance(deadline, 1);
 
                     LocatedDeposit found = search.currentResult().orElse(null);
                     if (found != null) {
@@ -207,7 +216,7 @@ public final class OreDepositLocateService {
                         done = true;
                         return;
                     }
-                    if (!wasDone && search.isDone() && --unfinishedSearches == 0) {
+                    if (search.isDone() && --unfinishedSearches == 0) {
                         done = true;
                         return;
                     }
@@ -217,6 +226,10 @@ public final class OreDepositLocateService {
                 done = true;
                 OresAndDrillsMod.LOGGER.debug("Incremental ore-deposit locate failed", exception);
             }
+        }
+
+        private void stopPrefetch() {
+            searches.forEach(IncrementalDepositSearch::close);
         }
 
         private void notifyCompletions() {

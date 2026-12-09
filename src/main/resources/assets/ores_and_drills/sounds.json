@@ -1,4 +1,31 @@
 {
+  "block.burner_mining_drill.work": {
+    "subtitle": "subtitles.ores_and_drills.block.burner_mining_drill.work",
+    "sounds": [
+      {
+        "name": "ores_and_drills:block/burner_drill_noise",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "block.electric_mining_drill.work": {
+    "subtitle": "subtitles.ores_and_drills.block.electric_mining_drill.work",
+    "sounds": [
+      {
+        "name": "ores_and_drills:block/electric_drill_noise",
+        "attenuation_distance": 18
+      }
+    ]
+  },
+  "block.advanced_mining_drill.work": {
+    "subtitle": "subtitles.ores_and_drills.block.advanced_mining_drill.work",
+    "sounds": [
+      {
+        "name": "ores_and_drills:block/advanced_drill_noise",
+        "attenuation_distance": 21
+      }
+    ]
+  },
   "block.ultimate_mining_drill.work": {
     "subtitle": "subtitles.ores_and_drills.block.ultimate_mining_drill.work",
     "sounds": [
@@ -53,26 +80,9 @@
   "block.exploration_drill.work": {
     "subtitle": "subtitles.ores_and_drills.block.exploration_drill.work",
     "sounds": [
-      {
-        "name": "minecraft:dig/stone1",
-        "pitch": 0.8,
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:dig/stone2",
-        "pitch": 0.8,
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:dig/stone3",
-        "pitch": 0.8,
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:dig/stone4",
-        "pitch": 0.8,
-        "volume": 0.7
-      }
+      "ores_and_drills:block/exploration_drill_cut_1",
+      "ores_and_drills:block/exploration_drill_cut_2",
+      "ores_and_drills:block/exploration_drill_cut_3"
     ]
   }
 }

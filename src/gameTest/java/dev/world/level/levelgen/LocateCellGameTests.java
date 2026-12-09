@@ -1,6 +1,9 @@
 package dev.world.level.levelgen;
 
 import dev.OresAndDrillsMod;
+import dev.command.OreDepositLocateService;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -52,7 +55,15 @@ public final class LocateCellGameTests {
                                                 && Math.floorDiv(
                                                                 candidate.sourceChunkZ(),
                                                                 cellChunks)
-                                                        == cellZ,
+                                                        == cellZ
+                                                && DepositLayouts.chunkX(
+                                                                resolver.sourceChunkKey(
+                                                                        cellX, cellZ))
+                                                        == candidate.sourceChunkX()
+                                                && DepositLayouts.chunkZ(
+                                                                resolver.sourceChunkKey(
+                                                                        cellX, cellZ))
+                                                        == candidate.sourceChunkZ(),
                                         tier
                                                 + " "
                                                 + material
@@ -103,5 +114,97 @@ public final class LocateCellGameTests {
         }
         helper.assertTrue(checked > 0, "No MEDIUM/LARGE candidates to check");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void locatePrefetchReturnsValidatedUnloadedDeposit(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        var expected = new AtomicReference<DepositCandidate>();
+        var found = new AtomicReference<LocatedDeposit>();
+        var failure = new AtomicReference<String>();
+        // Pick a real seed-dependent candidate independently of the incremental window. Do not
+        // assume that a fixed ore/tier will be present near arbitrary coordinates for every seed.
+        java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> referenceDeposit(nether), net.minecraft.Util.backgroundExecutor())
+                .whenComplete(
+                        (candidate, error) ->
+                                nether.getServer()
+                                        .execute(
+                                                () -> {
+                                                    if (error != null || candidate == null) {
+                                                        failure.set(
+                                                                error != null
+                                                                        ? error.toString()
+                                                                        : "No viable seed fixture");
+                                                        return;
+                                                    }
+                                                    expected.set(candidate);
+                                                    OreDepositLocateService.submit(
+                                                            nether,
+                                                            candidate.center(),
+                                                            candidate.oreId(),
+                                                            List.of(candidate.tier()),
+                                                            12,
+                                                            (result, locateError, metrics) -> {
+                                                                OresAndDrillsMod.LOGGER.info(
+                                                                        "Locate unloaded-world verification: {}",
+                                                                        metrics);
+                                                                if (locateError != null)
+                                                                    failure.set(
+                                                                            locateError.toString());
+                                                                else if (result.isEmpty())
+                                                                    failure.set(
+                                                                            "Locate missed the reference deposit");
+                                                                else found.set(result.get());
+                                                            });
+                                                }));
+        helper.succeedWhen(
+                () -> {
+                    helper.assertTrue(failure.get() == null, String.valueOf(failure.get()));
+                    LocatedDeposit result = found.get();
+                    helper.assertTrue(result != null, "Waiting for asynchronous search");
+                    DepositCandidate candidate = result.candidate();
+                    helper.assertTrue(
+                            result.status() == DepositLocateStatus.SEED_PREDICTED,
+                            "Unexplored terrain is a forecast, not confirmed");
+                    helper.assertTrue(
+                            expected.get().equals(candidate), "Unexpected candidate near fixture");
+                    helper.assertTrue(
+                            nether.getChunkSource()
+                                            .getChunkNow(
+                                                    candidate.sourceChunkX(),
+                                                    candidate.sourceChunkZ())
+                                    == null,
+                            "Locate loaded the source chunk");
+                });
+    }
+
+    private static DepositCandidate referenceDeposit(ServerLevel nether) {
+        var validator = new DepositTerrainValidator();
+        for (OreDepositTier tier : List.of(OreDepositTier.LARGE, OreDepositTier.MEDIUM)) {
+            var resolver = DepositResolvers.forTier(tier);
+            int size = resolver.layout().cellSizeBlocks();
+            int x = Math.floorDiv(300_000, size);
+            int z = Math.floorDiv(100_000, size);
+            for (int dx = 0; dx < 12; dx++) {
+                for (int dz = 0; dz < 12; dz++) {
+                    for (String material : List.of("quartz", "gold")) {
+                        ResourceLocation ore =
+                                DepositCandidateResolver.oreForTag(
+                                                ResourceLocation.parse("c:ores/" + material))
+                                        .orElseThrow();
+                        for (DepositCandidate candidate :
+                                resolver.getCandidatesForCell(nether, x + dx, z + dz, ore)) {
+                            if (validator.validate(nether, candidate, resolver.layout()).viable()
+                                    && OreDepositFeature.compactCandidateGenerates(
+                                            nether, candidate)) {
+                                return candidate;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return null;
     }
 }

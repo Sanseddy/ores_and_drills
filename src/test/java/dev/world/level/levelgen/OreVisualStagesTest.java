@@ -14,22 +14,23 @@ class OreVisualStagesTest {
     }
 
     @Test
-    void fillFactorsGrowWithEveryStage() {
+    void speckFillFactorsGrowUntilHighestSpeckStage() {
         for (int stage = 1; stage < OreVisualStages.COUNT; stage++) {
             assertTrue(OreVisualStages.fillFactor(stage) > OreVisualStages.fillFactor(stage - 1));
         }
+        assertEquals(
+                OreVisualStages.maximumFillFactor(),
+                OreVisualStages.fillFactor(OreVisualStages.COUNT - 1));
     }
 
     @Test
     void stagesUseTheConfiguredRanges() {
-        assertEquals(0, OreVisualStages.stageFor(1));
-        assertEquals(0, OreVisualStages.stageFor(4));
-        assertEquals(1, OreVisualStages.stageFor(5));
-        assertEquals(1, OreVisualStages.stageFor(24));
-        assertEquals(2, OreVisualStages.stageFor(25));
-        assertEquals(2, OreVisualStages.stageFor(64));
-        assertEquals(3, OreVisualStages.stageFor(65));
-        assertEquals(3, OreVisualStages.stageFor(5_000));
+        int[] boundaries = {8, 18, 32, 48, 80, 128, 160, 200, 255};
+        assertEquals(OreVisualStages.COUNT - 1, boundaries.length);
+        for (int stage = 0; stage < boundaries.length; stage++) {
+            assertEquals(stage, OreVisualStages.stageFor(boundaries[stage]));
+            assertEquals(stage + 1, OreVisualStages.stageFor(boundaries[stage] + 1));
+        }
     }
 
     @Test

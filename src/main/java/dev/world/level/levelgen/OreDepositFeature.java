@@ -463,7 +463,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                                 origin,
                                 targets,
                                 size,
-                                vein.airExposureDiscard()),
+                                vein.airExposureDiscard(),
+                                config.dataDriven().isEmpty()),
                         MAX_VANILLA_LIKE_ENTRIES_PER_CHUNK);
         if (positions.isEmpty()) {
             return false;
@@ -722,7 +723,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                             attemptOrigin,
                             targets,
                             veinSize,
-                            vein.airExposureDiscard());
+                            vein.airExposureDiscard(),
+                            true);
         }
         if (positions.isEmpty()) {
             return stats.refuse(SmallDepositDiagnostics.Refusal.NO_HOST_ROCK);
@@ -867,7 +869,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                             ? planRandom
                             : RandomSource.create(SeedMixer.mix(candidateSeed + attempt));
             List<DepositPosition> positions =
-                    collectOreVein(level, generator, random, front, targets, veinSize, 0.0F);
+                    collectOreVein(level, generator, random, front, targets, veinSize, 0.0F, true);
             for (DepositPosition position : positions) {
                 if (isExposedToAir(level, position.pos())) {
                     return positions;
@@ -924,8 +926,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
 
     /**
      * One {@code Feature.ORE} vein of {@code size} at {@code origin}, built by the vanilla feature
-     * with the source's targets and air-exposure discard. Only positions over a {@code #c:stones}
-     * host are kept: a deposit block stores that host in its palette.
+     * with the source's targets and air-exposure discard. A tagged stone can host the vein when no
+     * source target matches, and each deposit block still stores the actual rock in its palette.
      */
     private static List<DepositPosition> collectOreVein(
             WorldGenLevel level,
@@ -934,7 +936,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             BlockPos origin,
             List<OreConfiguration.TargetBlockState> targets,
             int size,
-            float airExposureDiscard) {
+            float airExposureDiscard,
+            boolean allowTaggedStoneFallback) {
         List<DepositPosition> vein =
                 VanillaOreVein.collect(
                         level,
@@ -944,7 +947,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                         new OreConfiguration(
                                 targets,
                                 Mth.clamp(size, 0, 64),
-                                Mth.clamp(airExposureDiscard, 0.0F, 1.0F)));
+                                Mth.clamp(airExposureDiscard, 0.0F, 1.0F)),
+                        allowTaggedStoneFallback);
         List<DepositPosition> hosted = new ArrayList<>(vein.size());
         for (DepositPosition position : vein) {
             BlockState host = level.getBlockState(position.pos());
@@ -1217,6 +1221,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         int cellStartChunkX = cellX * cellSizeChunks;
         int cellStartChunkZ = cellZ * cellSizeChunks;
         BlockPos.MutableBlockPos sample = new BlockPos.MutableBlockPos();
+        ResourceKey<Biome> biomeKey = ResourceKey.create(Registries.BIOME, biomeId);
         List<BlockPos> anchors = new ArrayList<>();
 
         for (int chunkProbe = 0; chunkProbe < chunkProbes; chunkProbe++) {
@@ -1242,6 +1247,12 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 int quartZ = horizontalIndex >> 2;
                 int sampleX = (chunkX << 4) + (quartX << 2) + 2;
                 int sampleZ = (chunkZ << 4) + (quartZ << 2) + 2;
+                // Optional region providers identify the column independently of its height.
+                boolean regionMatches =
+                        OptionalBiomeRegionHints.matches(
+                                level, sample.set(sampleX, minimumY, sampleZ), biomeId);
+                int worldQuartX = QuartPos.fromBlock(sampleX);
+                int worldQuartZ = QuartPos.fromBlock(sampleZ);
 
                 for (int quartYOffset = 0; quartYOffset < quartYProbes; quartYOffset++) {
                     int quartYIndex =
@@ -1249,14 +1260,15 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                                     quartYCount, quartYStart, quartYStride, quartYOffset);
                     int quartY = minimumQuartY + quartYIndex;
                     int sampleY = Mth.clamp((quartY << 2) + 2, minimumY, maximumY);
-                    sample.set(sampleX, sampleY, sampleZ);
-                    if (!isNoiseBiome(level, sample, biomeId)) {
+                    if (!regionMatches
+                            && !BiomeNoiseCache.get(level, worldQuartX, quartY, worldQuartZ)
+                                    .is(biomeKey)) {
                         continue;
                     }
                     // One anchor per column: the Y order is already permuted, so the first match is
                     // a random height. Taking every matching height would fill the list from two or
                     // three columns in cave biomes and stack all slots of a cell at the same X/Z.
-                    anchors.add(sample.immutable());
+                    anchors.add(new BlockPos(sampleX, sampleY, sampleZ));
                     break;
                 }
                 if (anchors.size() >= MAX_DATA_DRIVEN_BIOME_ANCHORS) {

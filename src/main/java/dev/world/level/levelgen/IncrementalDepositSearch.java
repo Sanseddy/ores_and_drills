@@ -1,6 +1,7 @@
 package dev.world.level.levelgen;
 
 import dev.OresAndDrillsMod;
+import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,8 +9,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Semaphore;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,10 +28,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /**
- * Resumable form of {@link DepositLocator}. All world and generator access remains on the server
- * thread; only the chunk-status metadata read uses Minecraft's existing asynchronous chunk scanner.
+ * Resumable form of {@link DepositLocator}. Live chunk checks stay on the server thread;
+ * deterministic generator reads and saved chunk metadata can run asynchronously.
  */
 public final class IncrementalDepositSearch {
+    private static final int PREFETCH_CELLS = 4;
+    private static final Semaphore FORECAST_SLOTS = new Semaphore(8);
     private final DepositTerrainValidator terrainValidator;
     private final ServerLevel level;
     private final BlockPos origin;
@@ -57,6 +62,9 @@ public final class IncrementalDepositSearch {
      */
     private boolean sourceAttempts;
 
+    private Map<String, Map<ResourceLocation, OreDepositFeature.Configuration>> predictionSources =
+            Map.of();
+
     private double[] predictedCoverage = new double[0];
     private TierDepositResolver resolver;
     private DepositTierLayout layout;
@@ -71,8 +79,10 @@ public final class IncrementalDepositSearch {
     private List<DataDrivenOreDepositBiomeModifier.PlannedDeposit> dataPlans = List.of();
     private List<DepositCandidate> candidates = List.of();
 
-    /** Candidates of the active cell while they are still being resolved off the server thread. */
-    private CompletableFuture<List<DepositCandidate>> cellCandidates;
+    private final ArrayDeque<CompletableFuture<List<DepositCandidate>>> cellForecasts =
+            new ArrayDeque<>();
+    private boolean automaticForecast;
+    private volatile boolean closed;
 
     private int candidateIndex;
     private boolean cellActive;
@@ -105,6 +115,10 @@ public final class IncrementalDepositSearch {
         if (!initialized) {
             initialize();
             operations++;
+            if (best != null) {
+                done = true;
+                return;
+            }
         }
         if (!done && biomeSearch != null) {
             biomeSearch.advance(deadlineNanos, maximumOperations * 4);
@@ -118,12 +132,6 @@ public final class IncrementalDepositSearch {
                 if (!pending.decorated().isDone() || !pending.validation().isDone()) return;
                 finishPending();
                 operations++;
-                continue;
-            }
-            if (cellCandidates != null) {
-                if (!cellCandidates.isDone()) return;
-                candidates = cellCandidates.join();
-                cellCandidates = null;
                 continue;
             }
             if (candidateWork != null) {
@@ -146,10 +154,26 @@ public final class IncrementalDepositSearch {
                 done = true;
                 continue;
             }
-            prepareCell();
-            cellsChecked++;
+            if (!prepareCell()) return;
+            if (cellActive) cellsChecked++;
             operations++;
         }
+    }
+
+    /** True when another server-thread slice cannot make progress until a read completes. */
+    public boolean waitingOnWorker() {
+        if (pending != null && (!pending.decorated().isDone() || !pending.validation().isDone())) {
+            return true;
+        }
+        if (!automaticForecast || cellActive) return false;
+        var head = cellForecasts.peekFirst();
+        return head == null ? FORECAST_SLOTS.availablePermits() == 0 : !head.isDone();
+    }
+
+    /** Stop speculative work once its command has returned or been cancelled. */
+    public void close() {
+        closed = true;
+        cellForecasts.clear();
     }
 
     public boolean isDone() {
@@ -203,11 +227,20 @@ public final class IncrementalDepositSearch {
             }
         }
 
+        if (best != null) return;
+
         dataDriven =
                 requestedBlock != null
                         && DataDrivenOreDepositBiomeModifier.explicitlyConfigured(
                                 level, requestedBlock);
         sourceAttempts = SmallDepositLocate.usesSourceAttempts(requestedTier, dataDriven);
+        automaticForecast = !dataDriven && requestedTier.index() >= OreDepositFeature.TIER_MEDIUM;
+        if (sourceAttempts) {
+            Block ore = BuiltInRegistries.BLOCK.get(effectiveOre);
+            String material =
+                    ore == null ? effectiveOre.toString() : OreUnifier.materialKeyFor(ore);
+            predictionSources = SmallDepositAttemptPlanner.predictionSources(level, material);
+        }
 
         resolver = DepositResolvers.forTier(requestedTier);
         layout = resolver.layout();
@@ -243,7 +276,7 @@ public final class IncrementalDepositSearch {
         cellSearchRadius = 2;
     }
 
-    private void prepareCell() {
+    private boolean prepareCell() {
         int perimeter = ring == 0 ? 1 : ring * 8;
         if (cursor >= perimeter) {
             ring++;
@@ -257,7 +290,7 @@ public final class IncrementalDepositSearch {
                                     origin,
                                     best.candidate().center())) {
                 done = true;
-                return;
+                return true;
             }
         }
         long offset = DepositLocator.ringOffset(ring, cursor);
@@ -276,31 +309,85 @@ public final class IncrementalDepositSearch {
                     dataPlans.stream()
                             .map(DataDrivenOreDepositBiomeModifier.PlannedDeposit::candidate)
                             .toList();
+        } else if (automaticForecast) {
+            prefetchCells();
+            var head = cellForecasts.peekFirst();
+            if (head == null || !head.isDone()) return false;
+            candidates = cellForecasts.removeFirst().join();
         } else {
-            // Automatic MEDIUM/LARGE: moving a predicted lens into its source biome reads base
-            // columns and can take half a second, so it is resolved beside worldgen (which runs the
-            // same code) instead of in the tick.
-            dataPlans = List.of();
             candidates = List.of();
-            cellCandidates =
-                    CompletableFuture.supplyAsync(
-                                    () ->
-                                            resolver.getCandidatesForCell(
-                                                    level, cellX, cellZ, effectiveOre),
-                                    Util.backgroundExecutor())
-                            .exceptionally(
-                                    failure -> {
-                                        OresAndDrillsMod.LOGGER.debug(
-                                                "Could not resolve ore-deposit cell [{}, {}] in {}",
-                                                cellX,
-                                                cellZ,
-                                                level.dimension().location(),
-                                                failure);
-                                        return List.of();
-                                    });
         }
         candidateIndex = 0;
         cellActive = true;
+        return true;
+    }
+
+    private void prefetchCells() {
+        int aheadRing = ring;
+        int aheadCursor = cursor + cellForecasts.size();
+        while (cellForecasts.size() < PREFETCH_CELLS) {
+            while (aheadCursor >= (aheadRing == 0 ? 1 : aheadRing * 8)) {
+                aheadCursor -= aheadRing == 0 ? 1 : aheadRing * 8;
+                aheadRing++;
+            }
+            if (aheadRing > cellSearchRadius) return;
+            long offset = DepositLocator.ringOffset(aheadRing, aheadCursor);
+            int x = searchCenterCellX + (int) (offset >> 32);
+            int z = searchCenterCellZ + (int) offset;
+            var forecast = forecastCell(x, z);
+            if (forecast == null) return;
+            cellForecasts.addLast(forecast);
+            aheadCursor++;
+        }
+    }
+
+    /**
+     * Only the head of the window may publish candidates, regardless of worker completion order.
+     */
+    private CompletableFuture<List<DepositCandidate>> forecastCell(int cellX, int cellZ) {
+        long anchor = resolver.sourceChunkKey(cellX, cellZ);
+        int chunkX = DepositLayouts.chunkX(anchor);
+        int chunkZ = DepositLayouts.chunkZ(anchor);
+        if (level.getChunkSource().getChunkNow(chunkX, chunkZ) != null) {
+            // The initial index lookup already covered confirmed deposits in loaded chunks.
+            return CompletableFuture.completedFuture(List.of());
+        }
+        if (!FORECAST_SLOTS.tryAcquire()) return null;
+
+        var scanner = level.getChunkSource().chunkScanner();
+        return CompletableFuture.supplyAsync(
+                        () ->
+                                closed
+                                        ? Optional.<Supplier<List<DepositCandidate>>>empty()
+                                        : resolver.prepareCandidatesForCell(
+                                                level, cellX, cellZ, effectiveOre),
+                        Util.backgroundExecutor())
+                .<List<DepositCandidate>>thenCompose(
+                        plan -> {
+                            if (closed || plan.isEmpty())
+                                return CompletableFuture.completedFuture(List.of());
+                            // Do not touch the region file for an unrelated material, nor sample
+                            // terrain before
+                            // knowing whether the source has already passed ore decoration.
+                            return inspectDecoratedChunk(scanner, chunkX, chunkZ)
+                                    .thenApplyAsync(
+                                            decorated ->
+                                                    closed || decorated
+                                                            ? List.of()
+                                                            : plan.orElseThrow().get(),
+                                            Util.backgroundExecutor());
+                        })
+                .exceptionally(
+                        failure -> {
+                            OresAndDrillsMod.LOGGER.debug(
+                                    "Could not resolve ore-deposit cell [{}, {}] in {}",
+                                    cellX,
+                                    cellZ,
+                                    level.dimension().location(),
+                                    failure);
+                            return List.of();
+                        })
+                .whenComplete((unused, failure) -> FORECAST_SLOTS.release());
     }
 
     private void prepareSourceAttemptCell(int cellX, int cellZ) {
@@ -324,8 +411,13 @@ public final class IncrementalDepositSearch {
                     }
                 } else {
                     for (SmallDepositAttemptPlanner.Prediction prediction :
-                            SmallDepositLocate.predictions(
-                                    level, chunkX, chunkZ, effectiveOre, requestedTier)) {
+                            SmallDepositAttemptPlanner.predict(
+                                    level,
+                                    chunkX,
+                                    chunkZ,
+                                    effectiveOre,
+                                    requestedTier,
+                                    predictionSources)) {
                         predicted.add(prediction.candidate());
                         coverage.add(prediction.hostCoverage());
                     }
@@ -473,7 +565,7 @@ public final class IncrementalDepositSearch {
                         : decorated
                                 .thenApplyAsync(
                                         alreadyDecorated -> {
-                                            if (alreadyDecorated) return null;
+                                            if (closed || alreadyDecorated) return null;
                                             ValidationResult sampled =
                                                     terrainValidator.validate(
                                                             level, located, layout);
@@ -499,19 +591,26 @@ public final class IncrementalDepositSearch {
     }
 
     private CompletableFuture<Boolean> inspectDecoratedChunk(DepositCandidate candidate) {
+        return inspectDecoratedChunk(
+                level.getChunkSource().chunkScanner(),
+                candidate.sourceChunkX(),
+                candidate.sourceChunkZ());
+    }
+
+    private CompletableFuture<Boolean> inspectDecoratedChunk(
+            net.minecraft.world.level.chunk.storage.ChunkScanAccess scanner,
+            int chunkX,
+            int chunkZ) {
         CollectFields visitor = new CollectFields(new FieldSelector(StringTag.TYPE, "Status"));
-        return level.getChunkSource()
-                .chunkScanner()
-                .scanChunk(
-                        new ChunkPos(candidate.sourceChunkX(), candidate.sourceChunkZ()), visitor)
+        return scanner.scanChunk(new ChunkPos(chunkX, chunkZ), visitor)
                 .handle(
                         (ignored, failure) -> {
                             if (failure != null) {
                                 OresAndDrillsMod.LOGGER.debug(
                                         "Could not inspect saved status of ore-deposit source chunk"
                                                 + " [{}, {}] in {}",
-                                        candidate.sourceChunkX(),
-                                        candidate.sourceChunkZ(),
+                                        chunkX,
+                                        chunkZ,
                                         level.dimension().location(),
                                         failure);
                                 return false;

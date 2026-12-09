@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.feature.OreFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -43,10 +44,26 @@ public abstract class OreFeatureMixin {
                         || !DepositWorldgenGuard.blocksGravel(level, pos));
     }
 
-    /**
-     * TINY/SMALL deposit veins run the unmodified vanilla feature and take its positions instead of
-     * ore.
-     */
+    @WrapOperation(
+            method = "canPlaceOre",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/levelgen/structure/templatesystem/RuleTest;test(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/util/RandomSource;)Z"))
+    private static boolean oresAndDrills$checkDepositHost(
+            RuleTest rule,
+            BlockState host,
+            RandomSource random,
+            Operation<Boolean> original,
+            @Local(argsOnly = true) OreConfiguration config,
+            @Local(argsOnly = true) OreConfiguration.TargetBlockState target,
+            @Local(argsOnly = true) BlockPos.MutableBlockPos pos) {
+        return VanillaOreVein.checkedHost(
+                config, target, pos, host, original.call(rule, host, random));
+    }
+
+    /** TINY/SMALL deposit veins take the selected positions instead of writing ore. */
     @WrapOperation(
             method = "doPlace",
             at =

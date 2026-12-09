@@ -36,13 +36,57 @@ public record SurveyRecord(
         double[] geophoneZ,
         int level,
         SurveyMap map,
-        List<SurveyTarget> targets) {
+        List<SurveyTarget> targets,
+        String focusOre) {
     public static final int FORMAT = 2;
 
     private static final double SNR_SCALE = 64.0D;
     private static final double SIGMA_LOG_SCALE = 2048.0D;
     private static final double SIGMA_LOG_OFFSET = 16.0D;
     private static final double LATERAL_SCALE = 10.0D;
+
+    public SurveyRecord(
+            int id,
+            ResourceLocation dimension,
+            long gameTime,
+            long configHash,
+            SurveyMode mode,
+            double centerX,
+            double datumY,
+            double centerZ,
+            double radius,
+            int minY,
+            NaturalGeology.Setting setting,
+            double environment,
+            boolean wellTie,
+            long noiseSeed,
+            double[] geophoneX,
+            double[] geophoneZ,
+            int level,
+            SurveyMap map,
+            List<SurveyTarget> targets) {
+        this(
+                id,
+                dimension,
+                gameTime,
+                configHash,
+                mode,
+                centerX,
+                datumY,
+                centerZ,
+                radius,
+                minY,
+                setting,
+                environment,
+                wellTie,
+                noiseSeed,
+                geophoneX,
+                geophoneZ,
+                level,
+                map,
+                targets,
+                "");
+    }
 
     public SurveyRecord {
         geophoneX = geophoneX.clone();
@@ -76,6 +120,9 @@ public record SurveyRecord(
             targetList.add(saveTarget(target));
         }
         tag.put("Targets", targetList);
+        if (!focusOre.isEmpty()) {
+            tag.putString("FocusOre", focusOre);
+        }
         return tag;
     }
 
@@ -116,7 +163,8 @@ public record SurveyRecord(
                 fromBits(tag.getLongArray("GeophoneZ")),
                 ScannerUpgrade.clamp(tag.getInt("Level")),
                 map,
-                targets);
+                targets,
+                tag.getString("FocusOre"));
     }
 
     static CompoundTag saveTarget(SurveyTarget target) {

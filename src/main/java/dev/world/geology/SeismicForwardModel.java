@@ -70,6 +70,8 @@ public final class SeismicForwardModel {
      */
     private static final double ATTRIBUTION_SHARE = 0.5D;
 
+    static final float MINIMUM_COHERENT_ECHO = 3.0F;
+
     private SeismicForwardModel() {}
 
     /**
@@ -81,7 +83,8 @@ public final class SeismicForwardModel {
      * @param volume signed residual-to-noise ratio of every pixel and depth bin after migration,
      *     index {@code pixel * bins + bin}; what the LiDAR view draws its seismic points from
      */
-    public record Output(SurveyMap map, int[] sources, float[] volume, int bins) {}
+    public record Output(
+            SurveyMap map, int[] sources, float[] volume, int bins, int[] depthSources) {}
 
     /** Receiver geometry as seen from one column. */
     public record ArrayView(double geophoneReceivers, double allReceivers, double coverage) {
@@ -558,7 +561,13 @@ public final class SeismicForwardModel {
                 volume[cell] = noiseSigma[cell] > 0.0F ? signal[cell] / noiseSigma[cell] : 0.0F;
             }
         }
-        return new Output(map, sources, volume, bins);
+        // Reuse the attribution array after picking the ordinary map. Only detailed surveys can
+        // interpret weak coherent reflections by depth.
+        int[] depthSources =
+                input.mode() == SurveyMode.DETAILED
+                        ? attribution.measuredDepthSources(volume, noiseSigma)
+                        : new int[0];
+        return new Output(map, sources, volume, bins, depthSources);
     }
 
     /** Strongest single contribution to each pixel and depth bin, and who made it. */
@@ -586,6 +595,16 @@ public final class SeismicForwardModel {
 
         void offer(int cell, double value) {
             offer(cell, value, current);
+        }
+
+        int[] measuredDepthSources(float[] volume, float[] noiseSigma) {
+            for (int cell = 0; cell < source.length; cell++) {
+                source[cell] =
+                        source[cell] >= 0 && Math.abs(volume[cell]) >= MINIMUM_COHERENT_ECHO
+                                ? source(cell, noiseSigma[cell])
+                                : SOURCE_NONE;
+            }
+            return source;
         }
 
         int source(int cell, double sigma) {

@@ -5,6 +5,7 @@ import com.mojang.serialization.JsonOps;
 import dev.OresAndDrillsMod;
 import dev.drill.AdvancedMiningDrill;
 import dev.drill.ElectricMiningDrill;
+import dev.drill.UltimateMiningDrill;
 import dev.recipe.DrillMiningInput;
 import dev.recipe.DrillMiningRecipe;
 import dev.recipe.DrillMiningRecipes;
@@ -12,9 +13,11 @@ import dev.registry.ModBlockEntities;
 import dev.registry.ModBlocks;
 import dev.registry.ModRecipes;
 import dev.world.block.AbstractDrillBlock;
+import dev.world.block.DrillStructure;
 import dev.world.block.MiningDrillTier;
 import dev.world.block.entity.drill.DrillBit;
 import dev.world.block.entity.drill.OreScanner;
+import dev.world.level.levelgen.DataDrivenOreDepositBiomeModifier;
 import dev.world.level.levelgen.OreDepositData;
 import dev.world.level.levelgen.OreDepositOrePalette;
 import dev.world.level.levelgen.OreDepositRemovalGuard;
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -53,6 +57,74 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(OresAndDrillsMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DrillMiningRecipeGameTests {
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void wideDrillScanDoesNotLoadTerrain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).offset(900000, 10, 900000);
+        int x = origin.getX() >> 4;
+        int z = origin.getZ() >> 4;
+        helper.assertTrue(level.getChunkSource().getChunkNow(x, z) == null, "Fixture is loaded");
+
+        var targets =
+                OreScanner.scan(
+                        level,
+                        origin,
+                        Direction.NORTH,
+                        ModBlocks.ULTIMATE_STRUCTURE,
+                        UltimateMiningDrill.TIER);
+
+        helper.assertTrue(targets.isEmpty(), "Scanner reported an ore in an unloaded area");
+        helper.assertTrue(
+                level.getChunkSource().getChunkNow(x, z) == null, "Scanner loaded a chunk");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void largeDrillScansRecognizeTheExampleUraniumRecipe(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ResourceLocation recipeId = ResourceLocation.parse("ores_and_drills:uranium");
+        ResourceLocation oreId = ResourceLocation.parse("alexscaves:radrock_uranium_ore");
+        if (level.getRecipeManager().byKey(recipeId).isEmpty()
+                || !BuiltInRegistries.BLOCK.containsKey(oreId)) {
+            helper.succeed();
+            return;
+        }
+
+        Block ore = BuiltInRegistries.BLOCK.get(oreId);
+        BlockPos pos = helper.absolutePos(new BlockPos(1, 1, 1));
+        deposit(level, pos, ore, 16);
+        helper.assertTrue(
+                DataDrivenOreDepositBiomeModifier.explicitlyConfigured(level, ore)
+                        && !DataDrivenOreDepositBiomeModifier.explicitlyConfigured(
+                                level, Blocks.STONE),
+                "The example rule should select uranium and leave host rock out");
+        checkUraniumScan(helper, pos, ModBlocks.ADVANCED_STRUCTURE, AdvancedMiningDrill.TIER);
+        checkUraniumScan(helper, pos, ModBlocks.ULTIMATE_STRUCTURE, UltimateMiningDrill.TIER);
+        helper.succeed();
+    }
+
+    private static void checkUraniumScan(
+            GameTestHelper helper, BlockPos pos, DrillStructure structure, MiningDrillTier tier) {
+        ServerLevel level = helper.getLevel();
+        long started = System.nanoTime();
+        int scans = 32;
+        for (int scan = 0; scan < scans; scan++) {
+            var targets = OreScanner.scan(level, pos.above(2), Direction.NORTH, structure, tier);
+            helper.assertTrue(
+                    targets.stream()
+                            .anyMatch(
+                                    target ->
+                                            target.pos().equals(pos)
+                                                    && target.remainingInVein() == 16
+                                                    && target.requiredFluid() != null
+                                                    && target.requiredFluid().amount() == 100),
+                    "Drill did not read the uranium reserve and its 100 mB fluid requirement");
+        }
+        System.out.printf(
+                "Example uranium: %d scans for drill tier %d in %.2f ms%n",
+                scans, tier.recipeLevel(), (System.nanoTime() - started) / 1_000_000.0D);
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void directDataDrivenOreUsesOrdinaryDrillRecipe(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

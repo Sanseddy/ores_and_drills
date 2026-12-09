@@ -7,16 +7,20 @@ import dev.OresAndDrillsMod;
 import dev.registry.ModBlockTags;
 import dev.registry.ModWorldgen;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -56,9 +60,13 @@ public record DataDrivenOreDepositBiomeModifier(
         int priority)
         implements BiomeModifier {
     private static final Map<Holder<Biome>, RuleSession> ACTIVE_RULES =
-            java.util.Collections.synchronizedMap(new WeakHashMap<>());
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Registry<BiomeModifier>, List<DataDrivenOreDepositBiomeModifier>>
+            LOADED_RULES = Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile Map<List<String>, OreSelection> oreSelections =
+            new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, List<ConfiguredFeature<?, ?>>> DECORATION_FEATURES =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new ConcurrentHashMap<>();
 
     static List<OreDepositFeature.Configuration> compactConfigurations() {
         return DECORATION_FEATURES.values().stream()
@@ -310,7 +318,17 @@ public record DataDrivenOreDepositBiomeModifier(
     }
 
     public static boolean explicitlyConfigured(ServerLevel level, Block ore) {
-        return loadedRules(level).stream().anyMatch(rule -> rule.matchesUnifiedOre(ore));
+        for (DataDrivenOreDepositBiomeModifier rule : loadedRules(level)) {
+            if (rule.matchesUnifiedOre(ore)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static void invalidateOreSelections() {
+        oreSelections = new ConcurrentHashMap<>();
+        LOADED_RULES.clear();
     }
 
     /**
@@ -537,9 +555,13 @@ public record DataDrivenOreDepositBiomeModifier(
         }
 
         List<PlannedDeposit> candidates = new ArrayList<>();
-        level.registryAccess()
-                .registryOrThrow(Registries.BIOME)
-                .holders()
+        Registry<Biome> biomeRegistry = level.registryAccess().registryOrThrow(Registries.BIOME);
+        Set<Holder<Biome>> eligibleBiomes = new HashSet<>();
+        for (DataDrivenOreDepositBiomeModifier rule : rules) {
+            eligibleBiomes.addAll(selectedHolders(biomeRegistry, rule.biomes()));
+        }
+        eligibleBiomes.stream()
+                .sorted(Comparator.comparingInt(biome -> biomeRegistry.getId(biome.value())))
                 .forEach(
                         biome -> {
                             DataDrivenOreDepositBiomeModifier winner =
@@ -645,13 +667,13 @@ public record DataDrivenOreDepositBiomeModifier(
     }
 
     private static List<DataDrivenOreDepositBiomeModifier> loadedRules(ServerLevel level) {
-        return level
-                .registryAccess()
-                .registryOrThrow(NeoForgeRegistries.Keys.BIOME_MODIFIERS)
-                .stream()
-                .filter(DataDrivenOreDepositBiomeModifier.class::isInstance)
-                .map(DataDrivenOreDepositBiomeModifier.class::cast)
-                .toList();
+        return LOADED_RULES.computeIfAbsent(
+                level.registryAccess().registryOrThrow(NeoForgeRegistries.Keys.BIOME_MODIFIERS),
+                registry ->
+                        registry.stream()
+                                .filter(DataDrivenOreDepositBiomeModifier.class::isInstance)
+                                .map(DataDrivenOreDepositBiomeModifier.class::cast)
+                                .toList());
     }
 
     private boolean isWinner(Holder<Biome> biome, Block ore, OreDepositTier tier) {
@@ -680,26 +702,37 @@ public record DataDrivenOreDepositBiomeModifier(
     }
 
     boolean matchesOre(Block block) {
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
-        if (id == null) {
-            return false;
-        }
-        Holder<Block> holder = BuiltInRegistries.BLOCK.wrapAsHolder(block);
-        return matchesHolder(holder, ores, Registries.BLOCK);
+        return oreSelection().blocks().contains(block);
     }
 
     /** True when this rule selects any registered variant of the supplied unified material. */
     boolean matchesUnifiedOre(Block unifiedOre) {
-        String material = OreUnifier.materialKeyFor(unifiedOre);
-        if (material.isEmpty()) {
-            return matchesOre(unifiedOre);
-        }
-        return BuiltInRegistries.BLOCK.stream()
-                .anyMatch(
-                        candidate ->
-                                matchesOre(candidate)
-                                        && material.equals(OreUnifier.materialKeyFor(candidate)));
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(unifiedOre);
+        String material = id == null ? "" : OreUnifier.materialKeyFor(id);
+        OreSelection selection = oreSelection();
+        return material.isEmpty()
+                ? selection.blocks().contains(unifiedOre)
+                : selection.materials().contains(material);
     }
+
+    private OreSelection oreSelection() {
+        return oreSelections.computeIfAbsent(
+                ores,
+                selectors -> {
+                    Set<Block> blocks = new HashSet<>();
+                    Set<String> materials = new HashSet<>();
+                    for (Holder<Block> holder :
+                            selectedHolders(BuiltInRegistries.BLOCK, selectors)) {
+                        Block block = holder.value();
+                        blocks.add(block);
+                        materials.add(
+                                OreUnifier.materialKeyFor(BuiltInRegistries.BLOCK.getKey(block)));
+                    }
+                    return new OreSelection(Set.copyOf(blocks), Set.copyOf(materials));
+                });
+    }
+
+    private record OreSelection(Set<Block> blocks, Set<String> materials) {}
 
     boolean matchesDimension(ResourceLocation dimension) {
         return matchesId(dimension, dimensions);
@@ -730,8 +763,7 @@ public record DataDrivenOreDepositBiomeModifier(
     }
 
     private List<Block> matchingUnifiedOres() {
-        return BuiltInRegistries.BLOCK.stream()
-                .filter(this::matchesOre)
+        return oreSelection().blocks().stream()
                 .map(ore -> OreUnifier.canonicalMaterialBlockFor(ore).orElse(ore))
                 .distinct()
                 .sorted(Comparator.comparing(ore -> BuiltInRegistries.BLOCK.getKey(ore).toString()))
@@ -812,6 +844,24 @@ public record DataDrivenOreDepositBiomeModifier(
     private static boolean matchesId(ResourceLocation id, List<String> selectors) {
         return selectors.stream()
                 .anyMatch(selector -> !selector.startsWith("#") && selector.equals(id.toString()));
+    }
+
+    private static <T> Set<Holder<T>> selectedHolders(
+            Registry<T> registry, List<String> selectors) {
+        Set<Holder<T>> holders = new HashSet<>();
+        for (String selector : selectors) {
+            boolean tag = selector.startsWith("#");
+            ResourceLocation id = ResourceLocation.tryParse(tag ? selector.substring(1) : selector);
+            if (id == null) {
+                continue;
+            }
+            if (tag) {
+                registry.getTagOrEmpty(TagKey.create(registry.key(), id)).forEach(holders::add);
+            } else if (selector.equals(id.toString())) {
+                registry.getHolder(id).ifPresent(holders::add);
+            }
+        }
+        return holders;
     }
 
     private static <T> boolean matchesHolder(

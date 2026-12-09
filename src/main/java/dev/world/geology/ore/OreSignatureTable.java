@@ -370,6 +370,16 @@ public final class OreSignatureTable {
         return BuiltInRegistries.ITEM.getTag(tag).map(set -> set.size() > 0).orElse(false);
     }
 
+    public static String materialKey(String oreId) {
+        ResourceLocation id = ResourceLocation.tryParse(oreId);
+        return id == null
+                ? ""
+                : BuiltInRegistries.BLOCK
+                        .getOptional(id)
+                        .map(OreSignatureTable::materialOf)
+                        .orElse("");
+    }
+
     private static String materialOf(Block block) {
         String material = OreUnifier.materialKeyFor(block);
         if (!material.isEmpty()) {

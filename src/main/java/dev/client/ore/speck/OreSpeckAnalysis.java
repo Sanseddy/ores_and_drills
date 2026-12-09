@@ -2,12 +2,10 @@ package dev.client.ore.speck;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,16 +16,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Reads an original ore texture as a set of real ore specks.
  *
- * <p>A pixel is an ore pixel when its color is closer to the palette of the ore's drop item than to
- * the background rock of the same texture. The background is modelled from the texture itself:
- * pixels that are identical to a known host rock at the same position (vanilla and most modded ores
- * are painted over stone / deepslate / netherrack), plus the dominant colors among pixels that do
- * not almost exactly match the palette. A fixed distance threshold alone cannot work: a grey stone
- * tone can be closer to raw iron's browns than a fleck's own dark rim is. Touching ore pixels
- * (8-neighborhood) form one speck.
- *
- * <p>An overlay texture (a mostly transparent ore layer drawn over a separate rock texture, common
- * in resource packs and some mods) needs none of that: its opaque pixels are the ore.
+ * <p>Exact rock colors and small changes to an aligned rock background are excluded. Faint colors
+ * outside the rock palette count only when connected to a stronger mineral color. An overlay
+ * without a host contributes its visible pixels. An opaque surface with no reliable separation
+ * provides the original image for a procedural opening.
  *
  * <p>The analysis runs at a chosen resolution, so high resolution resource packs keep their detail;
  * speck types still count pixels of the 16x16 grid (see {@link OreSpeckType#forSize(int, int)}).
@@ -38,25 +30,11 @@ public final class OreSpeckAnalysis {
     /** Share of transparent pixels from which a texture is read as an ore overlay. */
     static final double OVERLAY_TRANSPARENT_SHARE = 0.25D;
 
-    static final int HOST_CHANNEL_TOLERANCE = 6;
-    static final double MINIMUM_HOST_MATCH_SHARE = 0.25D;
-
-    /** Pixels this close to the palette are certainly ore and never feed the background model. */
-    static final double SEED_DISTANCE = 20.0D;
-
-    /**
-     * Even when closer to the palette than to the background, a pixel this far from the palette is
-     * not ore.
-     */
-    static final double MAXIMUM_PALETTE_DISTANCE = 96.0D;
-
-    /** Share of the remaining non-seed pixels whose dominant colors are taken as background. */
-    static final double BACKGROUND_COVERAGE = 0.85D;
-
-    /**
-     * An unhosted match covering more than this share almost certainly matched the background rock.
-     */
-    static final double MAXIMUM_UNHOSTED_COVERAGE = 0.6D;
+    private static final double MINIMUM_POSITION_MATCH_SHARE = 0.25D;
+    private static final double MINIMUM_PALETTE_MATCH_SHARE = 0.5D;
+    private static final double ALIGNED_HOST_SHARE = 0.60D;
+    private static final int POSITION_COLOR_TOLERANCE = 6;
+    private static final int MINERAL_CORE_CONTRAST = 14;
 
     private static final int OPAQUE_ALPHA = 128;
 
@@ -65,11 +43,17 @@ public final class OreSpeckAnalysis {
     private final SortedMap<Integer, Integer> sizeHistogram;
     private final Source source;
     private final int resolution;
+    @Nullable private final ArgbImage proceduralTexture;
 
-    private OreSpeckAnalysis(List<OreSpeck> specks, Source source, int resolution) {
+    private OreSpeckAnalysis(
+            List<OreSpeck> specks,
+            Source source,
+            int resolution,
+            @Nullable ArgbImage proceduralTexture) {
         this.specks = List.copyOf(specks);
         this.source = source;
         this.resolution = resolution;
+        this.proceduralTexture = proceduralTexture;
         this.countsByType = new int[OreSpeckType.values().length];
         TreeMap<Integer, Integer> histogram = new TreeMap<>();
         for (OreSpeck speck : specks) {
@@ -84,249 +68,269 @@ public final class OreSpeckAnalysis {
     }
 
     public static OreSpeckAnalysis empty(int resolution) {
-        return new OreSpeckAnalysis(List.of(), Source.NONE, resolution);
+        return new OreSpeckAnalysis(List.of(), Source.NONE, resolution, null);
     }
 
     /** Analysis on the 16x16 grid. */
-    public static OreSpeckAnalysis analyze(
-            ArgbImage ore, @Nullable ArgbImage host, int[] paletteRgb) {
-        return analyze(ore, host, paletteRgb, GRID);
+    public static OreSpeckAnalysis analyze(ArgbImage ore, @Nullable ArgbImage host) {
+        return analyze(ore, host, GRID);
     }
 
     /**
-     * @param ore the original ore block texture (any size; brought to {@code resolution}, first
-     *     frame)
-     * @param host the host rock texture it was painted on, or {@code null} when unknown
-     * @param paletteRgb colors of the ore's drop item ({@code 0xRRGGBB})
+     * @param ore the original ore block texture (any size; brought to the target resolution)
+     * @param host the original host rock, or {@code null} if it could not be identified
      * @param resolution side of the square grid the specks are read and later placed on
      */
     public static OreSpeckAnalysis analyze(
-            ArgbImage ore, @Nullable ArgbImage host, int[] paletteRgb, int resolution) {
+            ArgbImage ore, @Nullable ArgbImage host, int resolution) {
         ArgbImage normalizedOre = ore.normalized(resolution);
-        ArgbImage normalizedHost = host == null ? null : host.normalized(resolution);
         int[] pixels = normalizedOre.pixels();
-        int pixelCount = pixels.length;
-        boolean[] opaque = new boolean[pixelCount];
+        Set<Integer> hostColors = host == null ? Set.of() : opaqueColors(host);
+        int[] hostPixels = host == null ? null : host.normalized(resolution).pixels();
+        boolean aligned = hostPixels != null && isAligned(pixels, hostPixels);
+        boolean[] mask = new boolean[pixels.length];
+        Map<Integer, Integer> contrast = new HashMap<>();
         int transparent = 0;
-        for (int index = 0; index < pixelCount; index++) {
-            opaque[index] = ArgbImage.alpha(pixels[index]) >= OPAQUE_ALPHA;
-            transparent += opaque[index] ? 0 : 1;
-        }
-        if (transparent >= pixelCount * OVERLAY_TRANSPARENT_SHARE) {
-            return transparent == pixelCount
-                    ? empty(resolution)
-                    : new OreSpeckAnalysis(
-                            connectedSpecks(normalizedOre, opaque), Source.OVERLAY, resolution);
-        }
-
-        boolean[] candidate = new boolean[pixelCount];
-        boolean[] knownBackground = new boolean[pixelCount];
-        for (int index = 0; index < pixelCount; index++) {
-            if (ArgbImage.alpha(pixels[index]) < OPAQUE_ALPHA) {
-                continue;
+        int rockMatches = 0;
+        int candidates = 0;
+        for (int index = 0; index < pixels.length; index++) {
+            int color = pixels[index];
+            if (ArgbImage.alpha(color) < OPAQUE_ALPHA) {
+                transparent++;
+            } else if (hostColors.contains(color & 0xFFFFFF)
+                    || aligned && closeColor(color, hostPixels[index])) {
+                rockMatches++;
+            } else {
+                mask[index] = true;
+                candidates++;
             }
-            knownBackground[index] =
-                    normalizedHost != null
-                            && sameHostPixel(pixels[index], normalizedHost.pixels()[index]);
-            candidate[index] = !knownBackground[index];
         }
 
-        double[] paletteDistance = new double[pixelCount];
-        boolean[] seed = new boolean[pixelCount];
-        for (int index = 0; index < pixelCount; index++) {
-            paletteDistance[index] =
-                    paletteRgb.length == 0
-                            ? Double.MAX_VALUE
-                            : distanceToPalette(pixels[index], paletteRgb);
-            seed[index] = candidate[index] && paletteDistance[index] <= SEED_DISTANCE;
-        }
-
-        if (!any(seed)) {
-            // The drop shares no colors with the block: with a known host, whatever differs from it
-            // is ore.
-            return normalizedHost != null && any(candidate)
-                    ? new OreSpeckAnalysis(
-                            connectedSpecks(normalizedOre, candidate),
-                            Source.HOST_DIFFERENCE,
-                            resolution)
-                    : empty(resolution);
-        }
-
-        int[] background = backgroundColors(pixels, knownBackground, candidate, seed);
-        boolean[] mask = new boolean[pixelCount];
-        for (int index = 0; index < pixelCount; index++) {
-            mask[index] =
-                    candidate[index]
-                            && paletteDistance[index] <= MAXIMUM_PALETTE_DISTANCE
-                            && paletteDistance[index]
-                                    < distanceToPalette(pixels[index], background);
-        }
-
-        if (normalizedHost == null && count(mask) > pixelCount * MAXIMUM_UNHOSTED_COVERAGE) {
+        int opaque = pixels.length - transparent;
+        if (opaque == 0) {
             return empty(resolution);
         }
-        return any(mask)
-                ? new OreSpeckAnalysis(
-                        connectedSpecks(normalizedOre, mask),
-                        normalizedHost != null ? Source.HOST_AND_PALETTE : Source.PALETTE,
-                        resolution)
-                : empty(resolution);
-    }
-
-    /**
-     * Exact colors of the known host pixels, then the most common color groups among the other
-     * non-seed pixels until the background covers {@link #BACKGROUND_COVERAGE} of all non-seed
-     * pixels: rock tones dominate those, while a rare off-palette ore tone (a fleck's rim) stays
-     * out of the background model. Known host pixels count first, so with a well-matched host the
-     * leftover ore rims are never added.
-     */
-    static int[] backgroundColors(
-            int[] pixels, boolean[] knownBackground, boolean[] candidate, boolean[] seed) {
-        Set<Integer> colors = new LinkedHashSet<>();
-        Map<Integer, List<Integer>> groups = new HashMap<>();
-        int nonSeed = 0;
-        int covered = 0;
-        for (int index = 0; index < pixels.length; index++) {
-            int rgb = pixels[index] & 0xFFFFFF;
-            if (knownBackground[index]) {
-                colors.add(rgb);
-                covered++;
-                nonSeed++;
-            } else if (candidate[index] && !seed[index]) {
-                int group =
-                        ((rgb >> 20) & 0xF) << 8 | ((rgb >> 12) & 0xF) << 4 | ((rgb >> 4) & 0xF);
-                groups.computeIfAbsent(group, ignored -> new ArrayList<>()).add(rgb);
-                nonSeed++;
+        boolean transparentOverlay = transparent >= pixels.length * OVERLAY_TRANSPARENT_SHARE;
+        if (rockMatches < opaque * MINIMUM_POSITION_MATCH_SHARE) {
+            if (!transparentOverlay) {
+                return new OreSpeckAnalysis(
+                        List.of(), Source.PROCEDURAL, resolution, normalizedOre);
+            }
+            // A mostly transparent layer carries its own mask when host evidence is weak.
+            for (int index = 0; index < pixels.length; index++) {
+                mask[index] = ArgbImage.alpha(pixels[index]) >= OPAQUE_ALPHA;
+            }
+            return fromSpecks(connectedSpecks(normalizedOre, mask), Source.OVERLAY, resolution);
+        }
+        List<OreSpeck> specks = new ArrayList<>();
+        for (OreSpeck speck : connectedSpecks(normalizedOre, mask)) {
+            int peak = peakContrast(speck, hostColors, contrast);
+            if (peak >= MINERAL_CORE_CONTRAST) {
+                specks.addAll(splitLargeSpeck(normalizedOre, speck, contrast, peak));
             }
         }
-
-        List<List<Integer>> ranked = new ArrayList<>(groups.values());
-        ranked.sort(Comparator.comparingInt((List<Integer> group) -> group.size()).reversed());
-        for (List<Integer> group : ranked) {
-            if (covered >= nonSeed * BACKGROUND_COVERAGE) {
-                break;
-            }
-            colors.addAll(group);
-            covered += group.size();
+        if (specks.isEmpty()) {
+            return candidates > 0 && !transparentOverlay
+                    ? new OreSpeckAnalysis(List.of(), Source.PROCEDURAL, resolution, normalizedOre)
+                    : empty(resolution);
         }
-        return colors.stream().mapToInt(Integer::intValue).toArray();
+        return new OreSpeckAnalysis(specks, Source.HOST_PALETTE, resolution, null);
     }
 
-    /**
-     * Picks the candidate texture sharing the most identical pixels (at the same positions) with
-     * the ore texture, or {@code null} when none shares at least {@link #MINIMUM_HOST_MATCH_SHARE}
-     * of them.
-     */
+    private static OreSpeckAnalysis fromSpecks(
+            List<OreSpeck> specks, Source source, int resolution) {
+        return specks.isEmpty()
+                ? empty(resolution)
+                : new OreSpeckAnalysis(specks, source, resolution, null);
+    }
+
+    /** Picks the rock whose exact colors cover the most ore-texture pixels. */
     @Nullable
     public static ArgbImage pickHost(ArgbImage ore, List<ArgbImage> candidates) {
         return pickHost(ore, candidates, GRID);
     }
 
     @Nullable
-    public static ArgbImage pickHost(ArgbImage ore, List<ArgbImage> candidates, int resolution) {
-        ArgbImage normalizedOre = ore.normalized(resolution);
+    public static ArgbImage pickHost(
+            ArgbImage ore, Iterable<ArgbImage> candidates, int resolution) {
+        int[] orePixels = ore.normalized(resolution).pixels();
         int opaque = 0;
-        for (int color : normalizedOre.pixels()) {
+        for (int color : orePixels) {
             if (ArgbImage.alpha(color) >= OPAQUE_ALPHA) {
                 opaque++;
             }
         }
 
         ArgbImage best = null;
-        int bestMatches = (int) Math.ceil(opaque * MINIMUM_HOST_MATCH_SHARE);
+        int bestMatches = 0;
+        int bestPositionMatches = 0;
         for (ArgbImage candidate : candidates) {
-            int matches = hostMatchCount(normalizedOre, candidate.normalized(resolution));
-            if (matches >= bestMatches && (best == null || matches > bestMatches)) {
+            Set<Integer> colors = opaqueColors(candidate);
+            int[] hostPixels = candidate.normalized(resolution).pixels();
+            int paletteMatches = 0;
+            int positionMatches = 0;
+            int nearbyPositions = 0;
+            for (int index = 0; index < orePixels.length; index++) {
+                int oreColor = orePixels[index];
+                if (ArgbImage.alpha(oreColor) < OPAQUE_ALPHA) {
+                    continue;
+                }
+                if (colors.contains(oreColor & 0xFFFFFF)) {
+                    paletteMatches++;
+                }
+                int hostColor = hostPixels[index];
+                if (closeColor(oreColor, hostColor)) {
+                    nearbyPositions++;
+                    if ((hostColor & 0xFFFFFF) == (oreColor & 0xFFFFFF)) {
+                        positionMatches++;
+                    }
+                }
+            }
+
+            // Repainted backgrounds can share a palette even if they barely match by position.
+            if (positionMatches < opaque * MINIMUM_POSITION_MATCH_SHARE
+                    && paletteMatches < opaque * MINIMUM_PALETTE_MATCH_SHARE
+                    && nearbyPositions < opaque * ALIGNED_HOST_SHARE) {
+                continue;
+            }
+            int matches =
+                    nearbyPositions >= opaque * ALIGNED_HOST_SHARE
+                            ? Math.max(paletteMatches, nearbyPositions)
+                            : paletteMatches;
+            if (matches > bestMatches
+                    || matches == bestMatches && positionMatches > bestPositionMatches) {
                 best = candidate;
                 bestMatches = matches;
+                bestPositionMatches = positionMatches;
             }
         }
         return best;
     }
 
-    static int hostMatchCount(ArgbImage normalizedOre, ArgbImage normalizedHost) {
-        int matches = 0;
-        for (int index = 0; index < normalizedOre.pixels().length; index++) {
-            int color = normalizedOre.pixels()[index];
-            if (ArgbImage.alpha(color) >= OPAQUE_ALPHA
-                    && sameHostPixel(color, normalizedHost.pixels()[index])) {
-                matches++;
+    private static boolean isAligned(int[] ore, int[] host) {
+        int opaque = 0;
+        int corresponding = 0;
+        for (int index = 0; index < ore.length; index++) {
+            if (ArgbImage.alpha(ore[index]) >= OPAQUE_ALPHA) {
+                opaque++;
+                if (closeColor(ore[index], host[index])) {
+                    corresponding++;
+                }
             }
         }
-        return matches;
+        return opaque > 0 && corresponding >= opaque * ALIGNED_HOST_SHARE;
+    }
+
+    private static boolean closeColor(int ore, int host) {
+        return ArgbImage.alpha(host) >= OPAQUE_ALPHA
+                && channelDifference(ore, host) <= POSITION_COLOR_TOLERANCE;
+    }
+
+    private static int peakContrast(
+            OreSpeck speck, Set<Integer> hostColors, Map<Integer, Integer> contrast) {
+        int peak = 0;
+        for (int pixel = 0; pixel < speck.size(); pixel++) {
+            int rgb = speck.pixelColor(pixel) & 0xFFFFFF;
+            int distance =
+                    contrast.computeIfAbsent(
+                            rgb,
+                            color ->
+                                    hostColors.stream()
+                                            .mapToInt(host -> channelDifference(color, host))
+                                            .min()
+                                            .orElse(0));
+            peak = Math.max(peak, distance);
+        }
+        return peak;
     }
 
     /**
-     * Last-resort templates for textures nothing could be detected on (unusual modded art, or a
-     * drop texture sharing no colors with the block): small hand-shaped specks shaded with the drop
-     * palette, so the deposit still reads as ore instead of plain rock.
+     * A shaded bridge can link several otherwise separate minerals. Find high contrast cores in
+     * broad components, then assign the intervening pixels by distance within the mask.
      */
-    public static OreSpeckAnalysis synthetic(int[] paletteRgb) {
-        return synthetic(paletteRgb, GRID);
+    private static List<OreSpeck> splitLargeSpeck(
+            ArgbImage image, OreSpeck speck, Map<Integer, Integer> contrast, int peak) {
+        int size = image.width();
+        int areaScale = OreSpeckType.areaScale(size);
+        if (Math.max(speck.width(), speck.height()) * 2 <= size || speck.size() < 16 * areaScale) {
+            return List.of(speck);
+        }
+
+        int coreThreshold = Math.max(24, (int) Math.ceil(0.35D * peak));
+        int[] labels = new int[size * size];
+        boolean[] core = new boolean[labels.length];
+        for (int pixel = 0; pixel < speck.size(); pixel++) {
+            int index = sourceIndex(speck, pixel, size);
+            labels[index] = -1;
+            core[index] = contrast.get(speck.pixelColor(pixel) & 0xFFFFFF) >= coreThreshold;
+        }
+        List<OreSpeck> markers =
+                connectedSpecks(image, core, false).stream()
+                        .filter(marker -> marker.size() >= 2 * areaScale)
+                        .toList();
+        if (markers.size() < 2) {
+            return List.of(speck);
+        }
+
+        List<List<Integer>> fragments = new ArrayList<>(markers.size());
+        Deque<Integer> frontier = new ArrayDeque<>();
+        for (int label = 0; label < markers.size(); label++) {
+            OreSpeck marker = markers.get(label);
+            List<Integer> fragment = new ArrayList<>();
+            fragments.add(fragment);
+            for (int pixel = 0; pixel < marker.size(); pixel++) {
+                int index = sourceIndex(marker, pixel, size);
+                labels[index] = label + 1;
+                fragment.add(index);
+                frontier.addLast(index);
+            }
+        }
+        while (!frontier.isEmpty()) {
+            int index = frontier.removeFirst();
+            int label = labels[index];
+            int x = index % size;
+            int y = index / size;
+            for (int ny = Math.max(0, y - 1); ny <= Math.min(size - 1, y + 1); ny++) {
+                for (int nx = Math.max(0, x - 1); nx <= Math.min(size - 1, x + 1); nx++) {
+                    int neighbor = ny * size + nx;
+                    if (labels[neighbor] == -1) {
+                        labels[neighbor] = label;
+                        fragments.get(label - 1).add(neighbor);
+                        frontier.addLast(neighbor);
+                    }
+                }
+            }
+        }
+        return fragments.stream().map(fragment -> createSpeck(image, fragment)).toList();
     }
 
-    /**
-     * Synthetic templates drawn at {@code resolution}: each 16x16 pixel of a shape becomes a square
-     * block.
-     */
-    public static OreSpeckAnalysis synthetic(int[] paletteRgb, int resolution) {
-        if (paletteRgb.length == 0) {
-            return empty(resolution);
-        }
-        int scale = Math.max(1, resolution / GRID);
+    private static int sourceIndex(OreSpeck speck, int pixel, int size) {
+        return (speck.originY() + speck.pixelY(pixel)) * size
+                + speck.originX()
+                + speck.pixelX(pixel);
+    }
 
-        int[] darkToLight =
-                Arrays.stream(paletteRgb)
-                        .boxed()
-                        .sorted(Comparator.comparingInt(color -> brightness(color)))
-                        .mapToInt(Integer::intValue)
-                        .toArray();
-        String[][] shapes = {
-            {".XX", "XXX", ".X."},
-            {"XX.", "XXX"},
-            {"XX", "X."},
-            {"XX", "XX"},
-            {".X", "XX"},
-            {"XX"},
-            {"X"},
-            {"X"}
-        };
+    private static int channelDifference(int first, int second) {
+        return Math.max(
+                Math.abs(ArgbImage.red(first) - ArgbImage.red(second)),
+                Math.max(
+                        Math.abs(ArgbImage.green(first) - ArgbImage.green(second)),
+                        Math.abs(ArgbImage.blue(first) - ArgbImage.blue(second))));
+    }
 
-        List<OreSpeck> specks = new ArrayList<>(shapes.length);
-        for (String[] shape : shapes) {
-            List<int[]> pixels = new ArrayList<>();
-            int width = shape[0].length();
-            int height = shape.length;
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    if (shape[y].charAt(x) == 'X') {
-                        pixels.add(new int[] {x, y});
-                    }
+    /** Reads the full palette of the first frame, including shades lost by downsampling. */
+    private static Set<Integer> opaqueColors(ArgbImage image) {
+        int frameSize = Math.min(image.width(), image.height());
+        Set<Integer> colors = new HashSet<>();
+        for (int y = 0; y < frameSize; y++) {
+            for (int x = 0; x < frameSize; x++) {
+                int color = image.get(x, y);
+                if (ArgbImage.alpha(color) >= OPAQUE_ALPHA) {
+                    colors.add(color & 0xFFFFFF);
                 }
             }
-
-            int count = pixels.size() * scale * scale;
-            int[] xs = new int[count];
-            int[] ys = new int[count];
-            int[] colors = new int[count];
-            int span = Math.max(1, width + height - 2);
-            int out = 0;
-            for (int[] cell : pixels) {
-                // Light from the top-left, like vanilla ore flecks.
-                double light = 1.0D - (cell[0] + cell[1]) / (double) span;
-                int shade = (int) Math.round(light * (darkToLight.length - 1));
-                int color = 0xFF000000 | (darkToLight[shade] & 0xFFFFFF);
-                for (int dy = 0; dy < scale; dy++) {
-                    for (int dx = 0; dx < scale; dx++) {
-                        xs[out] = cell[0] * scale + dx;
-                        ys[out] = cell[1] * scale + dy;
-                        colors[out++] = color;
-                    }
-                }
-            }
-            specks.add(OreSpeck.fromAbsolutePixels(xs, ys, colors, resolution));
         }
-        return new OreSpeckAnalysis(specks, Source.SYNTHETIC, resolution);
+        return colors;
     }
 
     /**
@@ -334,6 +338,11 @@ public final class OreSpeckAnalysis {
      * texture.
      */
     static List<OreSpeck> connectedSpecks(ArgbImage image, boolean[] mask) {
+        return connectedSpecks(image, mask, true);
+    }
+
+    private static List<OreSpeck> connectedSpecks(
+            ArgbImage image, boolean[] mask, boolean diagonal) {
         int width = image.width();
         int height = image.height();
         boolean[] visited = new boolean[mask.length];
@@ -357,6 +366,7 @@ public final class OreSpeckAnalysis {
                         int nx = x + dx;
                         int ny = y + dy;
                         if ((dx == 0 && dy == 0)
+                                || (!diagonal && dx != 0 && dy != 0)
                                 || nx < 0
                                 || ny < 0
                                 || nx >= width
@@ -372,70 +382,23 @@ public final class OreSpeckAnalysis {
                 }
             }
 
-            int[] xs = new int[component.size()];
-            int[] ys = new int[component.size()];
-            int[] colors = new int[component.size()];
-            for (int pixel = 0; pixel < component.size(); pixel++) {
-                int index = component.get(pixel);
-                xs[pixel] = index % width;
-                ys[pixel] = index / width;
-                colors[pixel] = image.pixels()[index];
-            }
-            specks.add(OreSpeck.fromAbsolutePixels(xs, ys, colors, width));
+            specks.add(createSpeck(image, component));
         }
         return specks;
     }
 
-    static double distanceToPalette(int argb, int[] paletteRgb) {
-        double best = Double.MAX_VALUE;
-        for (int color : paletteRgb) {
-            best = Math.min(best, colorDistance(argb, color));
+    private static OreSpeck createSpeck(ArgbImage image, List<Integer> component) {
+        int width = image.width();
+        int[] xs = new int[component.size()];
+        int[] ys = new int[component.size()];
+        int[] colors = new int[component.size()];
+        for (int pixel = 0; pixel < component.size(); pixel++) {
+            int index = component.get(pixel);
+            xs[pixel] = index % width;
+            ys[pixel] = index / width;
+            colors[pixel] = image.pixels()[index];
         }
-        return best;
-    }
-
-    /**
-     * Weighted RGB distance (green matters most to the eye), in roughly the same 0..255 units as a
-     * channel.
-     */
-    static double colorDistance(int first, int second) {
-        int red = ArgbImage.red(first) - ArgbImage.red(second);
-        int green = ArgbImage.green(first) - ArgbImage.green(second);
-        int blue = ArgbImage.blue(first) - ArgbImage.blue(second);
-        return Math.sqrt((2.0D * red * red + 4.0D * green * green + 3.0D * blue * blue) / 9.0D);
-    }
-
-    private static boolean sameHostPixel(int color, int hostColor) {
-        return ArgbImage.alpha(hostColor) >= OPAQUE_ALPHA
-                && Math.abs(ArgbImage.red(color) - ArgbImage.red(hostColor))
-                        <= HOST_CHANNEL_TOLERANCE
-                && Math.abs(ArgbImage.green(color) - ArgbImage.green(hostColor))
-                        <= HOST_CHANNEL_TOLERANCE
-                && Math.abs(ArgbImage.blue(color) - ArgbImage.blue(hostColor))
-                        <= HOST_CHANNEL_TOLERANCE;
-    }
-
-    private static int brightness(int rgb) {
-        return Math.max(ArgbImage.red(rgb), Math.max(ArgbImage.green(rgb), ArgbImage.blue(rgb)));
-    }
-
-    private static boolean any(boolean[] mask) {
-        for (boolean value : mask) {
-            if (value) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static int count(boolean[] mask) {
-        int count = 0;
-        for (boolean value : mask) {
-            if (value) {
-                count++;
-            }
-        }
-        return count;
+        return OreSpeck.fromAbsolutePixels(xs, ys, colors, width);
     }
 
     /** All specks of the original texture, ordered by position; this count is the "normal" fill. */
@@ -480,6 +443,11 @@ public final class OreSpeckAnalysis {
         return source;
     }
 
+    @Nullable
+    ArgbImage proceduralTexture() {
+        return proceduralTexture;
+    }
+
     public String summary() {
         return total()
                 + " specks (type1="
@@ -500,15 +468,12 @@ public final class OreSpeckAnalysis {
     }
 
     public enum Source {
-        /** Opaque pixels of a mostly transparent ore overlay texture. */
+        /** Opaque pixels of a separate ore overlay texture. */
         OVERLAY,
-        /** Non-host pixels matching the drop palette. */
-        HOST_AND_PALETTE,
-        /** Nothing matched the palette, so every non-host pixel counts as ore. */
-        HOST_DIFFERENCE,
-        /** No host could be identified; drop palette match only. */
-        PALETTE,
-        SYNTHETIC,
+        /** Opaque colors absent from the source rock's palette. */
+        HOST_PALETTE,
+        /** Solid ore surface with no matching rock colors. */
+        PROCEDURAL,
         NONE
     }
 }

@@ -60,7 +60,8 @@ public final class SurveyArchive extends FastSavedData {
                         record.geophoneZ(),
                         record.level(),
                         record.map(),
-                        record.targets());
+                        record.targets(),
+                        record.focusOre());
         records.add(numbered);
         while (records.size() > Math.max(1, capacity)) {
             records.removeFirst();

@@ -1,25 +1,23 @@
 package dev.world.level.levelgen;
 
 /**
- * Visual fill stages of an ore deposit block. Each stage carries a fill factor relative to the
- * "normal" look of the original ore texture: {@code 1.0} shows as many ore specks as were detected
- * on the original texture, lower factors remove specks, higher factors add extra ones.
+ * Visual fill stages of an ore deposit block. Speck fill factors are relative to the original ore
+ * texture: {@code 1.0} shows the detected specks, lower factors remove them and higher factors add
+ * extra ones. At the final stage, a procedural opening reveals the full block face.
  *
  * <p>The stage is derived from the absolute remaining amount through fixed ranges, so deposit tier,
  * ore type and a block's original amount do not take part here.
  */
 public final class OreVisualStages {
-    /** Nearly empty, depleted, normal, overfilled. */
-    private static final double[] FILL_FACTORS = {0.2D, 0.55D, 1.0D, 1.6D};
+    private static final double[] FILL_FACTORS = {
+        0.20D, 0.34D, 0.48D, 0.64D, 0.82D, 1.0D, 1.14D, 1.30D, 1.45D, 1.6D
+    };
+
+    /** Maximum remaining ore for each stage except the last, which has no visual upper bound. */
+    private static final int[] STAGE_MAXIMUM_ORE = {8, 18, 32, 48, 80, 128, 160, 200, 255};
 
     public static final int COUNT = FILL_FACTORS.length;
-    public static final int NORMAL_STAGE = 2;
-
-    /**
-     * Highest remaining amount shown by each stage but the last: 1-4, 5-24, 25-64, then 65 and more
-     * (up to {@link OreDepositData#MAXIMUM_ORE_AMOUNT}).
-     */
-    private static final int[] STAGE_MAXIMUM_ORE = {4, 24, 64};
+    public static final int NORMAL_STAGE = 5;
 
     private OreVisualStages() {}
 
@@ -37,7 +35,7 @@ public final class OreVisualStages {
     }
 
     public static double maximumFillFactor() {
-        return FILL_FACTORS[COUNT - 1];
+        return FILL_FACTORS[FILL_FACTORS.length - 1];
     }
 
     public static int clamp(int stage) {

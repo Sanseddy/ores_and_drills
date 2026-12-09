@@ -178,6 +178,7 @@ public final class OreUnifier {
         modPriorities = null;
         OBSERVED_BASE.clear();
         MATERIAL_KEYS.clear();
+        DataDrivenOreDepositBiomeModifier.invalidateOreSelections();
     }
 
     private static List<String> modPriorities() {

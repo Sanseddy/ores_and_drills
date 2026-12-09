@@ -17,14 +17,18 @@ final class BiomeNoiseCache {
 
     static Holder<Biome> get(ServerLevel level, int quartX, int quartY, int quartZ) {
         QuartKey key = new QuartKey(quartX, quartY, quartZ);
+        Map<QuartKey, Holder<Biome>> cache;
         synchronized (BY_LEVEL) {
-            Map<QuartKey, Holder<Biome>> cache =
-                    BY_LEVEL.computeIfAbsent(level, ignored -> newCache());
+            cache = BY_LEVEL.computeIfAbsent(level, ignored -> newCache());
             Holder<Biome> cached = cache.get(key);
             if (cached != null) return cached;
-            Holder<Biome> biome = level.getUncachedNoiseBiome(quartX, quartY, quartZ);
-            cache.put(key, biome);
-            return biome;
+        }
+
+        // A forecast worker must not hold the cache lock while the server needs a noise sample.
+        Holder<Biome> biome = level.getUncachedNoiseBiome(quartX, quartY, quartZ);
+        synchronized (BY_LEVEL) {
+            Holder<Biome> existing = cache.putIfAbsent(key, biome);
+            return existing == null ? biome : existing;
         }
     }
 

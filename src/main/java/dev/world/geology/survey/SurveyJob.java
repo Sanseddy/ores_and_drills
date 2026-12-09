@@ -26,6 +26,7 @@ import dev.world.geology.ore.OreSignatureTable;
 import dev.world.level.levelgen.ConfirmedDeposit;
 import dev.world.level.levelgen.ConfirmedDepositIndex;
 import dev.world.level.levelgen.DepositCandidate;
+import dev.world.level.levelgen.DepositLayouts;
 import dev.world.level.levelgen.DepositTierLayout;
 import dev.world.level.levelgen.OreDepositData;
 import dev.world.level.levelgen.OreDepositTier;
@@ -62,7 +63,11 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
  * without confirming it is discarded, exactly as {@code /locate} does.
  */
 public final class SurveyJob {
-    private static final int MAX_IN_FLIGHT = 2;
+    // A cold Medium scan previously fed only two expensive cells at a time, refilling
+    // them on the next server tick. Keep a bounded window without exhausting worker threads.
+    private static final int MAX_IN_FLIGHT =
+            Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors() / 2));
+    private static final int MAX_PENDING_STATUS = 96;
     private static final int CONFIRMED_PER_SLICE = 4;
     private static final int MAX_BODIES = 4096;
     private static final int MAX_SMALL_BODIES = MAX_BODIES / 2;
@@ -378,27 +383,48 @@ public final class SurveyJob {
             return true;
         }
         boolean progressed = false;
-        Iterator<CompletableFuture<List<DepositCandidate>>> running = inFlight.iterator();
-        while (running.hasNext()) {
-            CompletableFuture<List<DepositCandidate>> future = running.next();
-            if (!future.isDone()) {
-                continue;
-            }
-            running.remove();
+        // Consume in cell order so a scheduling race cannot change which bodies survive the cap.
+        while (awaitingStatus.size() < MAX_PENDING_STATUS
+                && !inFlight.isEmpty()
+                && inFlight.peekFirst().isDone()) {
+            CompletableFuture<List<DepositCandidate>> future = inFlight.removeFirst();
             progressed = true;
             for (DepositCandidate candidate : future.join()) {
                 considerCandidate(candidate);
             }
         }
-        while (inFlight.size() < MAX_IN_FLIGHT && cellCursor < cells.size()) {
+        int submitted = 0;
+        while (submitted++ < MAX_IN_FLIGHT
+                && inFlight.size() < MAX_IN_FLIGHT
+                && cellCursor < cells.size()
+                && awaitingStatus.size() < MAX_PENDING_STATUS
+                && bodies.size() < MAX_BODIES) {
             Cell cell = cells.get(cellCursor++);
             boolean exact = request.mode() == SurveyMode.DETAILED;
+            long anchor = DepositLayouts.anchorChunkKey(cell.tier(), cell.cellX(), cell.cellZ());
+            boolean loadedSource =
+                    level.getChunkSource()
+                                    .getChunkNow(
+                                            DepositLayouts.chunkX(anchor),
+                                            DepositLayouts.chunkZ(anchor))
+                            != null;
+            // The automatic source has already generated when its anchor is loaded. A
+            // datapack rule can place its source elsewhere, so still check those when configured.
+            if (loadedSource && dataDrivenOres.isEmpty()) {
+                progressed = true;
+                continue;
+            }
+            boolean includeAutomatic = !loadedSource;
             inFlight.add(
                     cache.get(
                             level,
-                            new ForecastCache.Key(cell.tier(), cell.cellX(), cell.cellZ(), exact),
-                            // Other surveys may share this forecast, so it always completes even
-                            // if this survey is cancelled meanwhile.
+                            new ForecastCache.Key(
+                                    cell.tier(),
+                                    cell.cellX(),
+                                    cell.cellZ(),
+                                    exact,
+                                    includeAutomatic),
+                            // Other surveys share this forecast even if this one is cancelled.
                             () ->
                                     SeismicDepositForecast.predict(
                                             level,
@@ -406,14 +432,15 @@ public final class SurveyJob {
                                             cell.cellX(),
                                             cell.cellZ(),
                                             dataDrivenOres,
-                                            exact)));
+                                            exact,
+                                            includeAutomatic)));
             progressed = true;
         }
         Iterator<PendingCandidate> waiting = awaitingStatus.iterator();
         while (waiting.hasNext()) {
             PendingCandidate pending = waiting.next();
             if (!pending.decorated().isDone()) {
-                continue;
+                break;
             }
             waiting.remove();
             progressed = true;
@@ -437,7 +464,9 @@ public final class SurveyJob {
                 forecastDeposits++;
             }
         }
-        if (cellCursor >= cells.size() && inFlight.isEmpty() && awaitingStatus.isEmpty()) {
+        if ((cellCursor >= cells.size() || bodies.size() >= MAX_BODIES)
+                && inFlight.isEmpty()
+                && awaitingStatus.isEmpty()) {
             caveSnapshot = CaveSnapshot.create(level, request, minY);
             if (caveSnapshot == null) {
                 startModel();
@@ -629,7 +658,8 @@ public final class SurveyJob {
                                 return null;
                             }
                             List<SurveyTarget> targets =
-                                    SurveyInterpretation.interpret(input, output, ores, table);
+                                    SurveyInterpretation.interpret(
+                                            input, output, ores, table, request.focusOre());
                             CaveAnalysis.Result caves = null;
                             if (snapshot != null) {
                                 CaveAnalysis.resolveUnknown(
@@ -647,7 +677,10 @@ public final class SurveyJob {
                             return new Modelled(
                                     output.map(),
                                     targets,
-                                    LidarExtraction.anomalies(input, output, targets),
+                                    // Focus ranks identified targets; it must not throw away the
+                                    // raw scan.
+                                    LidarExtraction.anomalies(
+                                            input, output, targets, !request.focusOre().isEmpty()),
                                     LidarExtraction.cellSize(input.pixelSize()),
                                     caves);
                         },
@@ -723,9 +756,7 @@ public final class SurveyJob {
     private void fail(Throwable throwable) {
         failure = throwable;
         stage = Stage.FAILED;
-        for (CompletableFuture<List<DepositCandidate>> future : inFlight) {
-            future.cancel(false);
-        }
+        // The forecast cache shares these futures with other stations.
         inFlight.clear();
         awaitingStatus.clear();
     }

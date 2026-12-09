@@ -15,9 +15,7 @@ class OreSpeckResolutionTest {
         ArgbImage ore =
                 SpeckTestTextures.ore(
                         host, SpeckTestTextures.EXAMPLE_MAP, SpeckTestTextures.IRON_PALETTE);
-        OreSpeckAnalysis analysis =
-                OreSpeckAnalysis.analyze(
-                        upscale(ore, 2), upscale(host, 2), SpeckTestTextures.IRON_PALETTE, 32);
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(upscale(ore, 2), upscale(host, 2), 32);
 
         assertEquals(32, analysis.resolution());
         assertEquals(11, analysis.total());
@@ -36,7 +34,6 @@ class OreSpeckResolutionTest {
                                 SpeckTestTextures.EXAMPLE_MAP,
                                 SpeckTestTextures.IRON_PALETTE),
                         SpeckTestTextures.host(),
-                        SpeckTestTextures.IRON_PALETTE,
                         32);
 
         assertEquals(11, analysis.total());
@@ -49,9 +46,7 @@ class OreSpeckResolutionTest {
         ArgbImage ore =
                 SpeckTestTextures.ore(
                         host, SpeckTestTextures.EXAMPLE_MAP, SpeckTestTextures.IRON_PALETTE);
-        OreSpeckAnalysis analysis =
-                OreSpeckAnalysis.analyze(
-                        upscale(ore, 2), upscale(host, 2), SpeckTestTextures.IRON_PALETTE, 32);
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(upscale(ore, 2), upscale(host, 2), 32);
         OreSpeckLayout layout =
                 OreSpeckLayout.plan(analysis, 7L, OreVisualStages.maximumFillFactor());
 
@@ -106,23 +101,27 @@ class OreSpeckResolutionTest {
                 }
             }
         }
-        OreSpeckAnalysis analysis =
-                OreSpeckAnalysis.analyze(new ArgbImage(16, 16, pixels), null, new int[0]);
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(new ArgbImage(16, 16, pixels), null);
 
         assertEquals(OreSpeckAnalysis.Source.OVERLAY, analysis.source());
         assertEquals(11, analysis.total());
     }
 
     @Test
-    void syntheticTemplatesScaleWithResolution() {
-        OreSpeckAnalysis small = OreSpeckAnalysis.synthetic(SpeckTestTextures.IRON_PALETTE, 16);
-        OreSpeckAnalysis large = OreSpeckAnalysis.synthetic(SpeckTestTextures.IRON_PALETTE, 32);
+    void usesHostShadesThatWouldDisappearDuringDownsampling() {
+        int[] hostPixels = new int[32 * 32];
+        java.util.Arrays.fill(hostPixels, 0xFF808080);
+        hostPixels[0] = 0xFF707070;
+        int[] orePixels = new int[16 * 16];
+        java.util.Arrays.fill(orePixels, 0xFF707070);
+        orePixels[16] = 0xFFB0846B;
 
-        assertEquals(small.total(), large.total());
-        assertEquals(small.totalPixels() * 4, large.totalPixels());
-        for (OreSpeckType type : OreSpeckType.values()) {
-            assertEquals(small.count(type), large.count(type));
-        }
+        OreSpeckAnalysis analysis =
+                OreSpeckAnalysis.analyze(
+                        new ArgbImage(16, 16, orePixels), new ArgbImage(32, 32, hostPixels));
+
+        assertEquals(1, analysis.totalPixels());
+        assertEquals(0xFFB0846B, analysis.specks().getFirst().pixelColor(0));
     }
 
     private static ArgbImage upscale(ArgbImage image, int factor) {

@@ -49,12 +49,27 @@ public final class SeismicDepositForecast {
             int cellZ,
             List<ResourceLocation> dataDrivenOres,
             boolean exact) {
+        return predict(level, tier, cellX, cellZ, dataDrivenOres, exact, true);
+    }
+
+    /** Automatic plans use the fixed anchor; datapack sources can be elsewhere in the cell. */
+    public static List<DepositCandidate> predict(
+            ServerLevel level,
+            OreDepositTier tier,
+            int cellX,
+            int cellZ,
+            List<ResourceLocation> dataDrivenOres,
+            boolean exact,
+            boolean includeAutomatic) {
         List<DepositCandidate> candidates = new ArrayList<>();
         long anchor = DepositLayouts.anchorChunkKey(tier, cellX, cellZ);
         int chunkX = DepositLayouts.chunkX(anchor);
         int chunkZ = DepositLayouts.chunkZ(anchor);
         Optional<OreDepositFeature.SelectedMaterial> selected =
-                OreDepositFeature.predictedCompactMaterial(level, chunkX, chunkZ, tier.index());
+                includeAutomatic
+                        ? OreDepositFeature.predictedCompactMaterial(
+                                level, chunkX, chunkZ, tier.index())
+                        : Optional.empty();
         if (selected.isPresent() && !isDataDriven(level, selected.get().oreId())) {
             OreDepositFeature.SelectedMaterial material = selected.get();
             if (exact) {

@@ -22,7 +22,8 @@ final class ForecastCache {
     static final int CAPACITY = 4096;
 
     /** {@code exact}: see {@link dev.world.level.levelgen.SeismicDepositForecast#predict}. */
-    record Key(OreDepositTier tier, int cellX, int cellZ, boolean exact) {}
+    record Key(
+            OreDepositTier tier, int cellX, int cellZ, boolean exact, boolean includeAutomatic) {}
 
     private final Map<Key, List<DepositCandidate>> completed =
             new LinkedHashMap<>(256, 0.75F, true) {
@@ -32,13 +33,21 @@ final class ForecastCache {
                 }
             };
     private final Map<Key, CompletableFuture<List<DepositCandidate>>> loading = new HashMap<>();
+    private long generation;
 
     synchronized CompletableFuture<List<DepositCandidate>> get(
             ServerLevel level, Key key, Supplier<List<DepositCandidate>> loader) {
         List<DepositCandidate> done = completed.get(key);
         if (done == null && !key.exact()) {
             // An exact forecast is at least as good as a coarse one for the same cell.
-            done = completed.get(new Key(key.tier(), key.cellX(), key.cellZ(), true));
+            done =
+                    completed.get(
+                            new Key(
+                                    key.tier(),
+                                    key.cellX(),
+                                    key.cellZ(),
+                                    true,
+                                    key.includeAutomatic()));
         }
         if (done != null) {
             return CompletableFuture.completedFuture(done);
@@ -47,6 +56,7 @@ final class ForecastCache {
         if (pending != null) {
             return pending;
         }
+        long generationAtStart = generation;
         CompletableFuture<List<DepositCandidate>> future =
                 CompletableFuture.supplyAsync(loader, Util.backgroundExecutor())
                         .exceptionally(
@@ -63,13 +73,13 @@ final class ForecastCache {
                 future.thenApply(
                         candidates -> {
                             synchronized (ForecastCache.this) {
-                                loading.remove(key);
-                                // Null marks a cancelled or failed forecast: never cache it.
-                                if (candidates == null) {
-                                    return List.of();
+                                if (generation == generationAtStart) {
+                                    loading.remove(key);
+                                    if (candidates != null) {
+                                        completed.put(key, candidates);
+                                    }
                                 }
-                                completed.put(key, candidates);
-                                return candidates;
+                                return candidates == null ? List.of() : candidates;
                             }
                         });
         if (!stored.isDone()) {
@@ -83,6 +93,7 @@ final class ForecastCache {
     }
 
     synchronized void clear() {
+        generation++;
         completed.clear();
         loading.clear();
     }

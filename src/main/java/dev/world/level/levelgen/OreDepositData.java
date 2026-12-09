@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.compat.avaritia.AvaritiaDepositTools;
 import dev.network.OreDepositRemainingPayload;
 import dev.registry.ModAttachments;
 import dev.registry.ModBlocks;
@@ -595,6 +596,20 @@ public final class OreDepositData {
         return result;
     }
 
+    /** Medium and large reserves represent individual items, not whole vanilla ore blocks. */
+    public static boolean hasSingleItemYield(ServerLevel level, BlockPos pos) {
+        OreDepositChunkData.Entry entry = entry(level, pos);
+        return entry != null && hasSingleItemYield(entry.tier());
+    }
+
+    private static boolean hasSingleItemYield(int tier) {
+        return tier == OreDepositTier.MEDIUM.index() || tier == OreDepositTier.LARGE.index();
+    }
+
+    private static ItemStack limitUnitDrop(ItemStack stack, int tier) {
+        return stack.getCount() > 1 && hasSingleItemYield(tier) ? stack.copyWithCount(1) : stack;
+    }
+
     public static boolean mineByPlayer(
             ServerLevel level, BlockPos pos, BlockState state, Player player) {
         return mineByPlayer(level, pos, state, player, true);
@@ -639,7 +654,8 @@ public final class OreDepositData {
 
         ItemStack mined = mineOne(level, pos, player, tool);
         if (!mined.isEmpty()) {
-            Block.popResourceFromFace(level, pos, minedDropFace(pos, player), mined);
+            ItemStack drop = AvaritiaDepositTools.smelt(level, pos, oreState, player, tool, mined);
+            Block.popResourceFromFace(level, pos, minedDropFace(pos, player), drop);
         }
 
         if (damageTool) {
@@ -685,7 +701,7 @@ public final class OreDepositData {
         if (!dev.recipe.DrillMiningRecipes.requiresFluidOutsideDrills(
                 level, oreState(oreBlockId))) {
             for (int unit = 0; unit < amount; unit++) {
-                ItemStack drop = dropFor(level, pos, oreBlockId);
+                ItemStack drop = limitUnitDrop(dropFor(level, pos, oreBlockId), entry.tier());
                 if (!drop.isEmpty()) {
                     drops.add(drop);
                 }
@@ -886,10 +902,22 @@ public final class OreDepositData {
         if (oreBlockId == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack result =
-                recipeResult == null
-                        ? dropFor(level, pos, oreBlockId, player, tool)
-                        : recipeResult.copy();
+        ItemStack result;
+        if (recipeResult != null) {
+            result = limitUnitDrop(recipeResult.copy(), entry.tier());
+        } else if (tool.isEmpty() || !hasSingleItemYield(entry.tier())) {
+            result = limitUnitDrop(dropFor(level, pos, oreBlockId, player, tool), entry.tier());
+        } else {
+            // Constrain the base stack before Fortune applies, not the enchanted result.
+            BlockState ore = oreState(oreBlockId);
+            result =
+                    ore.isAir()
+                            ? ItemStack.EMPTY
+                            : OreDepositDrops.singleBaseDrop(level, pos, ore, player, tool);
+            if (result.isEmpty() && !ore.isAir()) {
+                result = new ItemStack(ore.getBlock().asItem());
+            }
+        }
         if (result.isEmpty()) {
             return ItemStack.EMPTY;
         }

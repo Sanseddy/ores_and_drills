@@ -1,8 +1,11 @@
 package dev.world.block.entity.drill;
 
+import dev.recipe.DrillMiningFluid;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,12 +31,11 @@ public final class PreviewGrid {
         List<PreviewEntry> previews = new ArrayList<>();
 
         for (OreScanner.Target target : targets) {
-            ItemStack preview = target.result().copy();
+            ItemStack preview = target.result();
             if (preview.isEmpty()) {
                 continue;
             }
 
-            preview.setCount(1);
             PreviewEntry existing = findExisting(previews, preview);
             if (existing != null) {
                 existing.include(
@@ -83,6 +85,7 @@ public final class PreviewGrid {
         private int minCount;
         private int maxCount;
         private double totalAverageLoot;
+        private final Set<DrillMiningFluid> seenRequirements = new HashSet<>();
         private final List<FluidStack> requiredFluids = new ArrayList<>();
         private boolean acceptsSameNamedFluidAlternatives;
 
@@ -91,7 +94,7 @@ public final class PreviewGrid {
                 int minCount,
                 int maxCount,
                 int remainingInVein,
-                dev.recipe.DrillMiningFluid requiredFluid) {
+                DrillMiningFluid requiredFluid) {
             this.stack = stack;
             this.minCount = Math.max(1, minCount);
             this.maxCount = Math.max(this.minCount, maxCount);
@@ -108,10 +111,7 @@ public final class PreviewGrid {
         }
 
         private void include(
-                int minCount,
-                int maxCount,
-                int remainingInVein,
-                dev.recipe.DrillMiningFluid requiredFluid) {
+                int minCount, int maxCount, int remainingInVein, DrillMiningFluid requiredFluid) {
             int clampedMin = Math.max(1, minCount);
             int clampedMax = Math.max(clampedMin, maxCount);
             this.minCount = Math.min(this.minCount, clampedMin);
@@ -120,8 +120,10 @@ public final class PreviewGrid {
             includeFluid(requiredFluid);
         }
 
-        private void includeFluid(dev.recipe.DrillMiningFluid requiredFluid) {
-            if (requiredFluid == null) return;
+        private void includeFluid(DrillMiningFluid requiredFluid) {
+            if (requiredFluid == null || !seenRequirements.add(requiredFluid)) {
+                return;
+            }
             acceptsSameNamedFluidAlternatives |= requiredFluid.hasSameNamedAlternatives();
             // A fluid tag (e.g. c:sulfuric_acid) is one requirement even when several mods fill it
             // with differently named liquids, so only its first display stack names it in the

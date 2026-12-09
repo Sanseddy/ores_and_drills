@@ -29,7 +29,35 @@ public record SurveyRequest(
         double environment,
         boolean wellTie,
         int level,
-        int analyzer) {
+        int analyzer,
+        String focusOre) {
+    public SurveyRequest(
+            UUID stationId,
+            ResourceLocation dimension,
+            long worldSeed,
+            SurveyMode mode,
+            BlockPos station,
+            int radius,
+            List<BlockPos> geophones,
+            double environment,
+            boolean wellTie,
+            int level,
+            int analyzer) {
+        this(
+                stationId,
+                dimension,
+                worldSeed,
+                mode,
+                station,
+                radius,
+                geophones,
+                environment,
+                wellTie,
+                level,
+                analyzer,
+                "");
+    }
+
     public SurveyRequest(
             UUID stationId,
             ResourceLocation dimension,
@@ -77,7 +105,9 @@ public record SurveyRequest(
 
     /** Identity of the whole job: the seismic configuration plus the analyser. */
     public long jobHash() {
-        return SeedHash.combine(configHash(), 0x43415645L, analyzer);
+        long hash = SeedHash.combine(configHash(), 0x43415645L, analyzer);
+        // Filtering the same acquisition is not an independent measurement.
+        return focusOre.isEmpty() ? hash : SeedHash.combine(hash, SeedHash.hash(focusOre));
     }
 
     /** Seed of the analyser's errors: deterministic per configuration and analyser level. */

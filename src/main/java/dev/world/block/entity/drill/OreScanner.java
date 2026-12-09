@@ -8,10 +8,12 @@ import dev.world.block.DrillStructure;
 import dev.world.block.MiningDrillTier;
 import dev.world.level.levelgen.OreDepositData;
 import dev.world.level.levelgen.OreDepositFeature;
-import dev.world.level.levelgen.OreTags;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -20,9 +22,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public final class OreScanner {
     private static final int DROP_RANGE_SAMPLES = 64;
@@ -94,9 +98,33 @@ public final class OreScanner {
         List<ConeMiningOrder.Cell> cells =
                 ConeMiningOrder.of(structure.size(), structure.miningAreaMargin(), SCAN_DEPTH);
         List<Target> targets = new ArrayList<>();
+        var chunks = new Long2ObjectOpenHashMap<LevelChunk>();
+        Map<Block, Optional<DrillMiningRecipe>> recipes = new IdentityHashMap<>();
+        var chunkSource = level.getChunkSource();
         for (ConeMiningOrder.Cell cell : cells) {
-            BlockPos columnTop = structure.offset(origin, facing, cell.x(), 0, cell.z()).below();
-            scanBlock(level, columnTop.below(cell.depth()), cell.stage(), tier, targets);
+            BlockPos targetPos =
+                    structure.offset(origin, facing, cell.x(), 0, cell.z()).below(cell.depth() + 1);
+            if (level.isOutsideBuildHeight(targetPos)) {
+                continue;
+            }
+
+            // A drill may reach across a chunk border without owning a chunk ticket.
+            long chunkKey = ChunkPos.asLong(targetPos);
+            LevelChunk chunk = chunks.get(chunkKey);
+            if (chunk == null && !chunks.containsKey(chunkKey)) {
+                chunk = chunkSource.getChunkNow(targetPos.getX() >> 4, targetPos.getZ() >> 4);
+                chunks.put(chunkKey, chunk);
+            }
+            if (chunk != null) {
+                scanBlock(
+                        level,
+                        targetPos,
+                        chunk.getBlockState(targetPos),
+                        cell.stage(),
+                        tier,
+                        recipes,
+                        targets);
+            }
         }
         return targets;
     }
@@ -104,24 +132,39 @@ public final class OreScanner {
     private static void scanBlock(
             ServerLevel level,
             BlockPos targetPos,
+            BlockState targetState,
             int funnelStage,
             MiningDrillTier tier,
+            Map<Block, Optional<DrillMiningRecipe>> recipes,
             List<Target> targets) {
-        BlockState targetState = level.getBlockState(targetPos);
         BlockState source = harvestCheckState(level, targetPos, targetState);
-        if ((!OreTags.isOre(targetState) && DrillMiningRecipes.find(level, source) == null)
-                || !tier.canHarvest(source)) {
+        DrillMiningRecipe recipe =
+                recipes.computeIfAbsent(
+                                source.getBlock(),
+                                block ->
+                                        Optional.ofNullable(DrillMiningRecipes.find(level, source)))
+                        .orElse(null);
+        if (recipe == null || !tier.canHarvest(source)) {
             return;
         }
 
-        ItemStack result = miningResultFor(level, targetPos, targetState);
+        ItemStack result = miningResultFor(level, targetPos, targetState, recipe);
         if (result.isEmpty()) {
             return;
         }
 
-        DropRange range = dropRangeFor(level, targetPos, targetState, result);
+        // Do not share the underlying ore block's drop range with capped deposit units.
+        boolean singleItem =
+                targetState.is(ModBlocks.ORE_DEPOSIT.get())
+                        && OreDepositData.hasSingleItemYield(level, targetPos);
+        if (singleItem) {
+            result = result.copyWithCount(1);
+        }
+        DropRange range =
+                singleItem
+                        ? new DropRange(result.copy(), 1, 1)
+                        : dropRangeFor(level, targetPos, targetState, recipe, result);
         int remainingInVein = remainingInVein(level, targetPos, targetState);
-        DrillMiningRecipe recipe = DrillMiningRecipes.find(level, source);
         targets.add(
                 new Target(
                         targetPos,
@@ -129,7 +172,7 @@ public final class OreScanner {
                         range.minCount(),
                         range.maxCount(),
                         remainingInVein,
-                        recipe == null ? null : recipe.fluid().orElse(null),
+                        recipe.fluid().orElse(null),
                         funnelStage));
     }
 
@@ -177,10 +220,10 @@ public final class OreScanner {
     }
 
     private static ItemStack miningResultFor(
-            ServerLevel level, BlockPos targetPos, BlockState targetState) {
-        DrillMiningRecipe recipe =
-                DrillMiningRecipes.find(level, harvestCheckState(level, targetPos, targetState));
-        if (recipe == null) return ItemStack.EMPTY;
+            ServerLevel level,
+            BlockPos targetPos,
+            BlockState targetState,
+            DrillMiningRecipe recipe) {
         if (recipe.result().isPresent()) return recipe.result().get().copy();
         if (targetState.is(ModBlocks.ORE_DEPOSIT.get())) {
             return OreDepositData.previewResult(level, targetPos);
@@ -197,10 +240,12 @@ public final class OreScanner {
     }
 
     private static DropRange dropRangeFor(
-            ServerLevel level, BlockPos targetPos, BlockState targetState, ItemStack expected) {
-        DrillMiningRecipe recipe =
-                DrillMiningRecipes.find(level, harvestCheckState(level, targetPos, targetState));
-        if (recipe != null && recipe.result().isPresent())
+            ServerLevel level,
+            BlockPos targetPos,
+            BlockState targetState,
+            DrillMiningRecipe recipe,
+            ItemStack expected) {
+        if (recipe.result().isPresent())
             return new DropRange(expected.copy(), expected.getCount(), expected.getCount());
         ResourceLocation cacheKey = dropRangeCacheKey(level, targetPos, targetState);
         DropRange cached = DROP_RANGE_CACHE.get(cacheKey);
@@ -214,11 +259,10 @@ public final class OreScanner {
 
         int min = expected.getCount();
         int max = expected.getCount();
-        ItemStack preview = expected.copy();
-        preview.setCount(1);
+        ItemStack preview = expected.copyWithCount(1);
 
         for (int sample = 0; sample < DROP_RANGE_SAMPLES; sample++) {
-            ItemStack sampled = miningResultFor(level, targetPos, targetState);
+            ItemStack sampled = miningResultFor(level, targetPos, targetState, recipe);
             if (sampled.isEmpty() || !sameResult(preview, sampled)) {
                 continue;
             }
@@ -249,10 +293,6 @@ public final class OreScanner {
             return false;
         }
 
-        ItemStack normalizedFirst = first.copy();
-        ItemStack normalizedSecond = second.copy();
-        normalizedFirst.setCount(1);
-        normalizedSecond.setCount(1);
-        return ItemStack.isSameItemSameComponents(normalizedFirst, normalizedSecond);
+        return ItemStack.isSameItemSameComponents(first, second);
     }
 }

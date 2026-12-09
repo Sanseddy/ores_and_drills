@@ -10,26 +10,34 @@ import dev.client.geology.lidar.LidarObjectActions;
 import dev.client.geology.lidar.LidarQuality;
 import dev.client.geology.lidar.LidarRenderer;
 import dev.client.geology.lidar.LidarView;
+import dev.network.SeismicFocusPayload;
 import dev.network.SeismicStationRequestPayload;
 import dev.network.SeismicSurveyListPayload;
 import dev.network.SeismicSurveyMapPayload;
 import dev.world.geology.CaveAnalyzer;
+import dev.world.geology.OreFocus;
 import dev.world.geology.ScannerUpgrade;
 import dev.world.geology.SurveyMode;
 import dev.world.geology.SurveyPreset;
 import dev.world.geology.UpgradeModuleItem;
 import dev.world.geology.lidar.LidarCoverage;
 import dev.world.geology.lidar.LidarObject;
+import dev.world.geology.ore.OreSignatureTable;
 import dev.world.geology.station.SeismicStationBlockEntity;
 import dev.world.geology.station.SeismicStationMenu;
 import dev.world.geology.station.StationState;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -44,6 +52,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Station console in the style of vanilla containers. The left side is the interactive LiDAR view:
@@ -85,6 +94,16 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     private final List<Button> tabButtons = new ArrayList<>();
     private PresetSlider presetSlider;
     private Button startButton;
+    private Button focusButton;
+    private Button resetFocusButton;
+    private List<String> focusOptions = List.of();
+    private final Set<String> focusOres = new HashSet<>();
+    private final Map<String, String> materialKeys = new HashMap<>();
+    private Set<String> selectedMaterials = Set.of();
+    @Nullable private Set<Integer> filteredOreObjects;
+    private int filterObjectVersion = -1;
+    private final OreFilterPopup orePopup = new OreFilterPopup();
+    private int popupMouseButton = -1;
     private Button stopButton;
     private Button modeButton;
     private Button resetViewButton;
@@ -129,11 +148,37 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             tabButtons.add(button);
         }
         presetSlider = addRenderableWidget(new PresetSlider());
-        startButton =
-                button(
-                        text("start"),
-                        text("start.hint"),
-                        () -> click(SeismicStationMenu.BUTTON_PRESET + presetSlider.index()));
+        startButton = button(text("start"), text("start.hint"), this::startSurvey);
+        focusOptions =
+                menu.focusOres().stream()
+                        .sorted(
+                                Comparator.comparing(
+                                        ore -> SurveyText.blockName(ore).getString(),
+                                        String.CASE_INSENSITIVE_ORDER))
+                        .toList();
+        focusOres.clear();
+        focusOres.addAll(SeismicClientData.oreFilter(minecraft.level, menu.stationPos()));
+        focusOres.retainAll(focusOptions);
+        refreshFocusMaterials();
+        orePopup.close();
+        focusAvailable = true;
+        focusButton =
+                addRenderableWidget(
+                        new OreControlButton(
+                                Component.empty(),
+                                text("focus.hint"),
+                                false,
+                                this::toggleFocusPopup));
+        resetFocusButton =
+                addRenderableWidget(
+                        new OreControlButton(
+                                text("focus.reset"),
+                                text("focus.reset"),
+                                true,
+                                () -> {
+                                    focusOres.clear();
+                                    onFocusChanged();
+                                }));
         stopButton =
                 button(
                         text("stop"),
@@ -171,6 +216,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
         entries.add(new TextEntry(this::equipmentSummary, scan));
         entries.add(new WidgetEntry(presetSlider, scan));
         entries.add(new TextEntry(this::presetLines, scan));
+        entries.add(new FocusEntry(scan));
         entries.add(new RowEntry(startButton, stopButton, scan));
         entries.add(new BarEntry(this::progressLabel, this::progressFraction, 0xFF3FA34D, scan));
         entries.add(new TextEntry(this::frontLines, scan));
@@ -320,7 +366,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             seenRevision = SeismicClientData.revision();
             onDataChanged();
         }
-        if (map().object(selectedObject) == null) {
+        if (selected() == null) {
             selectedObject = -1;
         }
         updateWidgets();
@@ -352,7 +398,44 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     @Nullable
     private LidarObject selected() {
-        return map().object(selectedObject);
+        LidarObject object = map().object(selectedObject);
+        return object != null && isOreVisible(object) ? object : null;
+    }
+
+    private boolean matchesFocus(String ore) {
+        return !hasOreFilter()
+                || (!ore.isEmpty()
+                        && (focusOres.contains(ore)
+                                || selectedMaterials.contains(materialKey(ore))));
+    }
+
+    private String materialKey(String ore) {
+        return materialKeys.computeIfAbsent(ore, OreSignatureTable::materialKey);
+    }
+
+    private boolean isOreVisible(LidarObject object) {
+        return object.kind().cave()
+                || !hasOreFilter()
+                || object.candidates().stream()
+                        .anyMatch(candidate -> matchesFocus(candidate.oreId()));
+    }
+
+    @Nullable
+    private Set<Integer> oreObjects(ClientLidarMap map) {
+        if (!hasOreFilter()) {
+            return null;
+        }
+        if (filteredOreObjects == null || filterObjectVersion != map.objectVersion()) {
+            Set<Integer> objects = new HashSet<>();
+            for (LidarObject object : map.objects()) {
+                if (!object.kind().cave() && isOreVisible(object)) {
+                    objects.add(object.id());
+                }
+            }
+            filteredOreObjects = Set.copyOf(objects);
+            filterObjectVersion = map.objectVersion();
+        }
+        return filteredOreObjects;
     }
 
     private void onDataChanged() {
@@ -398,7 +481,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     private List<LidarObject> browsable() {
         List<LidarObject> objects = new ArrayList<>();
         for (LidarObject object : map().objects()) {
-            if (object.kind().cave() ? lastMode.caves() : lastMode.ores()) {
+            if (object.kind().cave() ? lastMode.caves() : lastMode.ores() && isOreVisible(object)) {
                 objects.add(object);
             }
         }
@@ -425,6 +508,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     }
 
     private void select(int objectId) {
+        LidarObject object = map().object(objectId);
+        if (object != null && !isOreVisible(object)) {
+            return;
+        }
         selectedObject = objectId;
         if (objectId >= 0) {
             tab = Tab.OBJECT;
@@ -480,6 +567,92 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                 menu.value(SeismicStationMenu.DATA_REGIONAL_RADIUS));
     }
 
+    private void startSurvey() {
+        if (focusOres.isEmpty() || !ScannerUpgrade.namesOres(level())) {
+            click(SeismicStationMenu.BUTTON_PRESET + presetSlider.index());
+        } else {
+            PacketDistributor.sendToServer(
+                    new SeismicFocusPayload(
+                            menu.containerId, presetSlider.index(), OreFocus.encode(focusOres)));
+        }
+    }
+
+    private void toggleFocusPopup() {
+        if (orePopup.isOpen()) {
+            orePopup.close();
+        } else {
+            orePopup.open(font, text("focus.search"), focusOptions, focusPopupBounds());
+        }
+        updateFocusButton();
+    }
+
+    private void toggleOre(String ore) {
+        if (!focusOres.remove(ore)) {
+            focusOres.add(ore);
+        }
+        onFocusChanged();
+    }
+
+    private void onFocusChanged() {
+        SeismicClientData.setOreFilter(minecraft.level, menu.stationPos(), focusOres);
+        refreshFocusMaterials();
+        if (selected() == null) selectedObject = -1;
+        updateWidgets();
+    }
+
+    private boolean hasOreFilter() {
+        return !focusOres.isEmpty() && ScannerUpgrade.namesOres(level());
+    }
+
+    private void refreshFocusMaterials() {
+        Set<String> keys = new HashSet<>();
+        for (String ore : focusOres) {
+            String key = materialKey(ore);
+            if (!key.isEmpty()) {
+                keys.add(key);
+            }
+        }
+        selectedMaterials = Set.copyOf(keys);
+        filteredOreObjects = null;
+    }
+
+    private void updateFocusButton() {
+        boolean available = ScannerUpgrade.namesOres(level());
+        focusButton.active = available && !focusOptions.isEmpty();
+        resetFocusButton.active = focusButton.active && !focusOres.isEmpty();
+        if (!focusButton.active) {
+            orePopup.close();
+        }
+        Component name =
+                switch (focusOres.size()) {
+                    case 0 -> text("focus.all");
+                    case 1 -> SurveyText.blockName(focusOres.iterator().next());
+                    default -> text("focus.count", focusOres.size());
+                };
+        focusButton.setMessage(text("focus", name));
+        if (focusButton.active != focusAvailable) {
+            focusAvailable = focusButton.active;
+            focusButton.setTooltip(
+                    Tooltip.create(text(focusAvailable ? "focus.hint" : "focus.locked")));
+        }
+    }
+
+    private boolean focusAvailable = true;
+
+    private Rect focusPopupBounds() {
+        return orePopup.bounds(
+                focusButton.getX(),
+                focusButton.getY(),
+                resetFocusButton.getRight(),
+                focusButton.getBottom(),
+                height,
+                focusOptions.size());
+    }
+
+    private boolean focusPopupVisible() {
+        return orePopup.isOpen() && focusButton.visible && focusButton.active;
+    }
+
     private void updateWidgets() {
         if (startButton == null) {
             return;
@@ -495,6 +668,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
         stopButton.active = busy;
         presetSlider.active = !busy;
         presetSlider.refresh();
+        updateFocusButton();
         modeButton.setMessage(text("display", text("display." + key(lastMode))));
         qualityButton.setMessage(
                 text(
@@ -757,11 +931,76 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                                 SurveyText.percent(
                                         report.metric(SeismicSurveyMapPayload.METRIC_DEPTH_ERROR))),
                         VanillaUi.TEXT));
+        List<SeismicSurveyMapPayload.Target> visibleTargets =
+                !hasOreFilter()
+                        ? report.targets()
+                        : report.targets().stream()
+                                .filter(
+                                        target ->
+                                                target.candidates().stream()
+                                                        .anyMatch(
+                                                                candidate ->
+                                                                        matchesFocus(
+                                                                                candidate.oreId())))
+                                .toList();
+        Set<String> reportFocus = OreFocus.decode(report.focusOre());
+        if (!reportFocus.isEmpty()) {
+            lines.add(
+                    Line.of(
+                            text(
+                                    "focus",
+                                    reportFocus.size() == 1
+                                            ? SurveyText.blockName(reportFocus.iterator().next())
+                                            : text("focus.count", reportFocus.size())),
+                            VanillaUi.TEXT_ACCENT));
+            if (report.targets().isEmpty()) {
+                lines.add(Line.of(text("focus.none"), VanillaUi.TEXT_DIM));
+            }
+            for (SeismicSurveyMapPayload.Target target :
+                    visibleTargets.stream().limit(5).toList()) {
+                var lead =
+                        target.candidates().stream()
+                                .filter(
+                                        candidate ->
+                                                reportFocus.contains(candidate.oreId())
+                                                        && matchesFocus(candidate.oreId()))
+                                .max(
+                                        Comparator.comparingDouble(
+                                                SeismicSurveyMapPayload.Candidate::probability))
+                                .orElse(null);
+                if (lead == null) {
+                    continue;
+                }
+                double probability = lead.probability();
+                String percent =
+                        probability > 0.0D && probability < 0.001D
+                                ? "<" + SurveyText.number(0.1D, 1)
+                                : "≈" + SurveyText.number(probability * 100.0D, 1);
+                int x = Math.round(target.x());
+                int z = Math.round(target.z());
+                lines.add(
+                        Line.of(
+                                target.depthKnown()
+                                        ? text("focus.lead", percent, x, Math.round(target.y()), z)
+                                        : text("focus.lead_surface", percent, x, z),
+                                VanillaUi.TEXT));
+                if (reportFocus.size() > 1) {
+                    Line line = lines.removeLast();
+                    lines.add(
+                            Line.of(
+                                    SurveyText.blockName(lead.oreId())
+                                            .copy()
+                                            .append(": ")
+                                            .append(line.text()),
+                                    VanillaUi.TEXT));
+                }
+            }
+        }
         lines.add(
                 Line.of(
                         text(
                                 "survey.targets",
-                                report.targets().size(),
+                                visibleTargets.size(),
                                 SurveyText.number(
                                         report.metric(SeismicSurveyMapPayload.METRIC_PEAK), 1)),
                         VanillaUi.TEXT));
@@ -913,9 +1152,26 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                                 menu.value(SeismicStationMenu.DATA_RADIUS),
                                 menu.value(SeismicStationMenu.DATA_CAVE_RADIUS))
                         : LidarView.Fronts.NONE;
-        view.render(graphics, font, rect, map, lastMode, fronts, marks(), selectedObject);
-        if (map.objects().isEmpty() && map.sampleCount() == 0) {
-            Component hint = text(state.surveying() ? "view.waiting" : "view.empty");
+        Set<Integer> allowedOreObjects = oreObjects(map);
+        view.render(
+                graphics,
+                font,
+                rect,
+                map,
+                lastMode,
+                fronts,
+                marks(),
+                selected() == null ? -1 : selectedObject,
+                allowedOreObjects);
+        boolean empty = map.objects().isEmpty() && map.sampleCount() == 0;
+        boolean noFilterMatches =
+                !state.surveying() && lastMode.ores()
+                        && allowedOreObjects != null && allowedOreObjects.isEmpty()
+                        && (!lastMode.caves() || map.objects().stream().noneMatch(o -> o.kind().cave()));
+        if (empty || noFilterMatches) {
+            Component hint = text(empty
+                    ? (state.surveying() ? "view.waiting" : "view.empty")
+                    : "view.filtered_empty");
             List<String> parts = TextFit.wrap(hint.getString(), rect.width() - 16, measure);
             int lineHeight = font.lineHeight + 2;
             int y = rect.centerY() - parts.size() * lineHeight / 2;
@@ -1018,8 +1274,26 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
+        // A popup must be drawn after container items/tooltips and take priority over their hover.
+        boolean popup = focusPopupVisible();
+        super.render(graphics, popup ? -10000 : mouseX, popup ? -10000 : mouseY, partialTick);
+        if (focusPopupVisible()) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 400);
+            orePopup.render(
+                    graphics,
+                    font,
+                    measure,
+                    focusPopupBounds(),
+                    focusOres,
+                    text("focus.no_matches"),
+                    mouseX,
+                    mouseY,
+                    partialTick);
+            graphics.pose().popPose();
+        } else {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
     }
 
     // ------------------------------------------------------------------------------------------
@@ -1027,6 +1301,21 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (focusPopupVisible()) {
+            Rect bounds = focusPopupBounds();
+            if (bounds.contains(mouseX, mouseY)) {
+                if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+                    orePopup.click(bounds, mouseX, mouseY, button, this::toggleOre);
+                }
+            } else if (resetFocusButton.isMouseOver(mouseX, mouseY)) {
+                resetFocusButton.mouseClicked(mouseX, mouseY, button);
+            } else {
+                orePopup.close();
+                updateFocusButton();
+            }
+            popupMouseButton = button;
+            return true;
+        }
         // The container screen treats any click on its panel as a slot click; the view sits on
         // the panel, so it goes first, after the one button drawn over it. A click on that button
         // while it is inactive must not reach the view either.
@@ -1047,6 +1336,9 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     @Override
     public boolean mouseDragged(
             double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (popupMouseButton == button) {
+            return true;
+        }
         if (view.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
             return true;
         }
@@ -1055,6 +1347,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (popupMouseButton == button) {
+            popupMouseButton = -1;
+            return true;
+        }
         int picked = view.mouseReleased(mouseX, mouseY, button);
         if (picked != Integer.MIN_VALUE) {
             if (picked >= 0) {
@@ -1069,6 +1365,13 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (focusPopupVisible()) {
+            Rect bounds = focusPopupBounds();
+            if (bounds.contains(mouseX, mouseY) && scrollY != 0.0D) {
+                orePopup.scroll(bounds, scrollY);
+            }
+            return true;
+        }
         if (view.mouseScrolled(mouseX, mouseY, scrollY)) {
             return true;
         }
@@ -1079,6 +1382,30 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (focusPopupVisible()) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_TAB) {
+                orePopup.close();
+                updateFocusButton();
+                return keyCode == GLFW.GLFW_KEY_ESCAPE
+                        || super.keyPressed(keyCode, scanCode, modifiers);
+            }
+            orePopup.key(focusPopupBounds(), keyCode, scanCode, modifiers, this::toggleOre);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char character, int modifiers) {
+        if (focusPopupVisible()) {
+            orePopup.charTyped(character, modifiers);
+            return true;
+        }
+        return super.charTyped(character, modifiers);
     }
 
     private static Component text(String key, Object... args) {
@@ -1149,6 +1476,92 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                 }
             }
         }
+    }
+
+    private final class OreControlButton extends Button {
+        private static final String[] RESET = {
+            "...###...",
+            "..#...#.#",
+            ".#.....##",
+            ".#....###",
+            ".#.......",
+            "..#...#..",
+            "...###..."
+        };
+        private final boolean reset;
+
+        private OreControlButton(Component label, Component hint, boolean reset, Runnable action) {
+            super(0, 0, 10, BUTTON_HEIGHT, label, button -> action.run(), DEFAULT_NARRATION);
+            setTooltip(Tooltip.create(hint));
+            this.reset = reset;
+        }
+
+        @Override
+        public void renderString(GuiGraphics graphics, Font font, int color) {
+            int cy = getY() + getHeight() / 2;
+            if (reset) {
+                int left = getX() + (getWidth() - RESET[0].length()) / 2;
+                for (int row = 0; row < RESET.length; row++) {
+                    for (int col = 0; col < RESET[row].length(); col++) {
+                        if (RESET[row].charAt(col) == '#') {
+                            int x = left + col;
+                            int y = cy - 3 + row;
+                            graphics.fill(x, y, x + 1, y + 1, color);
+                        }
+                    }
+                }
+                return;
+            }
+            String label =
+                    TextFit.ellipsize(
+                            getMessage().getString(), Math.max(1, getWidth() - 27), measure);
+            graphics.drawCenteredString(
+                    font, label, getX() + (getWidth() - 12) / 2, cy - font.lineHeight / 2, color);
+            int cx = getRight() - 9;
+            for (int step = 0; step < 4; step++) {
+                if (orePopup.isOpen()) {
+                    int y = cy - 2 + step;
+                    graphics.fill(cx - 3 + step, y, cx + 4 - step, y + 1, color);
+                } else {
+                    int x = cx - 2 + step;
+                    graphics.fill(x, cy - step, x + 1, cy + step + 1, color);
+                }
+            }
+        }
+    }
+
+    private final class FocusEntry implements Entry {
+        private final BooleanSupplier condition;
+
+        private FocusEntry(BooleanSupplier condition) {
+            this.condition = condition;
+        }
+
+        @Override
+        public boolean shown() {
+            return condition.getAsBoolean();
+        }
+
+        @Override
+        public int height(int width) {
+            return BUTTON_HEIGHT;
+        }
+
+        @Override
+        public void place(Rect rect, boolean visible) {
+            focusButton.visible = visible;
+            resetFocusButton.visible = visible;
+            if (!visible) {
+                orePopup.close();
+            }
+            int width = Math.max(0, rect.width() - GAP - BUTTON_HEIGHT);
+            focusButton.setRectangle(width, BUTTON_HEIGHT, rect.x(), rect.y());
+            resetFocusButton.setRectangle(
+                    BUTTON_HEIGHT, BUTTON_HEIGHT, rect.x() + width + GAP, rect.y());
+        }
+
+        @Override
+        public void render(GuiGraphics graphics) {}
     }
 
     private static final class WidgetEntry implements Entry {

@@ -52,6 +52,14 @@ public final class LidarExtraction {
 
     public static List<LidarMap.Keyed> anomalies(
             SurveyInput input, SeismicForwardModel.Output output, List<SurveyTarget> targets) {
+        return anomalies(input, output, targets, false);
+    }
+
+    public static List<LidarMap.Keyed> anomalies(
+            SurveyInput input,
+            SeismicForwardModel.Output output,
+            List<SurveyTarget> targets,
+            boolean prioritizeTargets) {
         SurveyMap map = output.map();
         int resolution = map.resolution();
         int bins = output.bins();
@@ -131,9 +139,17 @@ public final class LidarExtraction {
             }
         }
         List<LidarMap.Keyed> result = new ArrayList<>(best.values());
-        result.sort(
+        Comparator<LidarMap.Keyed> order =
                 Comparator.comparingDouble((LidarMap.Keyed keyed) -> -keyed.intensity())
-                        .thenComparingLong(LidarMap.Keyed::key));
+                        .thenComparingLong(LidarMap.Keyed::key);
+        // Keep measured background for Reset, but reserve the point budget for selected leads
+        // first.
+        if (prioritizeTargets) {
+            order =
+                    Comparator.comparing((LidarMap.Keyed point) -> point.sample().object() <= 0)
+                            .thenComparing(order);
+        }
+        result.sort(order);
         int limit = maxAnomalies(input.level());
         return result.size() > limit ? List.copyOf(result.subList(0, limit)) : result;
     }

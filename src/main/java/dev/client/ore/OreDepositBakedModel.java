@@ -84,14 +84,23 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
     }
 
     public static void replaceModels(ModelEvent.ModifyBakingResult event) {
+        int resolution =
+                event.getTextureGetter()
+                        .apply(
+                                new Material(
+                                        TextureAtlas.LOCATION_BLOCKS,
+                                        OreSpeckTextureSource.oreLocation(0, 0, 0)))
+                        .contents()
+                        .width();
+        int variants = OreFaceSlots.variantCount(resolution);
         TextureAtlasSprite[][][] oreSprites =
-                new TextureAtlasSprite[OreDepositOrePalette.MAX_ORES]
-                        [OreSpeckTextureSource.VARIANTS][OreVisualStages.COUNT];
+                new TextureAtlasSprite[OreDepositOrePalette.MAX_ORES][variants]
+                        [OreVisualStages.COUNT];
         TextureAtlasSprite[][][] traceSprites =
-                new TextureAtlasSprite[OreDepositOrePalette.MAX_ORES]
-                        [OreSpeckTextureSource.VARIANTS][OreVisualStages.COUNT];
+                new TextureAtlasSprite[OreDepositOrePalette.MAX_ORES][variants]
+                        [OreVisualStages.COUNT];
         for (int oreIndex = 0; oreIndex < OreDepositOrePalette.MAX_ORES; oreIndex++) {
-            for (int variant = 0; variant < OreSpeckTextureSource.VARIANTS; variant++) {
+            for (int variant = 0; variant < variants; variant++) {
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
                     oreSprites[oreIndex][variant][stage] =
                             event.getTextureGetter()
@@ -191,13 +200,13 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
      * faces of one deposit) show different layouts. Depends only on the position, so a block keeps
      * its look as it depletes.
      */
-    private static int variantFor(long packedPos, @Nullable Direction side) {
+    private int variantFor(long packedPos, @Nullable Direction side) {
         return OreSpeckLayout.variantFor(
                 BlockPos.getX(packedPos),
                 BlockPos.getY(packedPos),
                 BlockPos.getZ(packedPos),
                 side == null ? 0 : side.ordinal() + 1,
-                OreSpeckTextureSource.VARIANTS);
+                oreSprites[0].length * 2);
     }
 
     @Override
@@ -256,23 +265,21 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
                 visual != null
                         ? OreVisualStages.clamp(visual.initialStage())
                         : OreVisualStages.NORMAL_STAGE;
-        if (visual != null
-                && visual.tier() < OreDepositTier.MEDIUM.index()
-                && OreDepositOrePalette.clientVanillaLikeGeneration()) {
-            // Small vanilla-like blocks hold about one ore each, which the absolute ranges would
-            // show as nearly empty. An untouched block shows every speck of the ore texture
-            // instead; mining removes specks from there.
-            stage = OreVisualStages.clamp(OreVisualStages.NORMAL_STAGE + stage - initialStage);
-            initialStage = OreVisualStages.NORMAL_STAGE;
-        }
+        int oreIndex = visual != null ? visual.oreIndex() : -1;
+        boolean relativeSpeckFill =
+                visual != null
+                        && visual.tier() < OreDepositTier.MEDIUM.index()
+                        && OreDepositOrePalette.clientVanillaLikeGeneration();
         Key key =
                 new Key(
                         OreDepositStonePalette.clientRevision(),
                         visual != null ? Math.max(0, visual.baseIndex()) : 0,
-                        visual != null ? visual.oreIndex() : -1,
+                        oreIndex,
+                        OreSpeckTextureSource.slotsFor(oreIndex),
                         variantFor(packedPos, side),
                         stage,
                         initialStage,
+                        relativeSpeckFill,
                         exhausted || visual != null && visual.depleted(),
                         pass,
                         side);
@@ -305,45 +312,59 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
         // the block's initial specks, then the specks that remain. Both come from the same
         // arrangement variant and speck layouts are nested, so every remaining speck sits exactly
         // on top of its own trace.
-        boolean validOre = key.oreIndex() >= 0 && key.oreIndex() < oreSprites.length;
+        if (key.oreIndex() < 0 || key.oreIndex() >= oreSprites.length) {
+            return List.copyOf(baseQuads);
+        }
         List<BakedQuad> quads = new ArrayList<>(baseQuads.size() * 3);
         quads.addAll(baseQuads);
-        int layer = 1;
-        if (validOre && key.depleted()) {
-            quads.addAll(
-                    traceOverlayQuads(
-                            baseQuads,
-                            traceSprites[key.oreIndex()][key.variant()][key.initialStage()]));
-            layer++;
+        int variants = oreSprites[key.oreIndex()].length;
+        int positionVariant = key.variant() % variants;
+        boolean mirror = key.variant() >= variants;
+        if (key.depleted()) {
+            for (BakedQuad quad : baseQuads) {
+                int face = quad.getDirection().ordinal();
+                if (!key.slots().procedural(face)) {
+                    int variant = key.slots().variant(face, positionVariant, variants);
+                    int stage =
+                            key.relativeSpeckFill()
+                                    ? OreVisualStages.NORMAL_STAGE
+                                    : key.initialStage();
+                    int brightness =
+                            spriteBrightnessCache.computeIfAbsent(
+                                    quad.getSprite(), OreDepositBakedModel::averageBrightness);
+                    quads.add(
+                            overlayQuad(
+                                    quad,
+                                    traceSprites[key.oreIndex()][variant][stage],
+                                    1,
+                                    TRACE_TINT,
+                                    DepletionOpacity.vertexAlpha(brightness),
+                                    mirror));
+                }
+            }
         }
-        if (validOre && !exhausted) {
-            quads.addAll(
-                    overlayQuads(
-                            baseQuads,
-                            oreSprites[key.oreIndex()][key.variant()][key.stage()],
-                            layer,
-                            0xFF,
-                            0xFF));
+        if (!exhausted) {
+            int relativeStage =
+                    OreVisualStages.clamp(
+                            OreVisualStages.NORMAL_STAGE + key.stage() - key.initialStage());
+            for (BakedQuad quad : baseQuads) {
+                int face = quad.getDirection().ordinal();
+                int variant = key.slots().variant(face, positionVariant, variants);
+                int stage =
+                        key.relativeSpeckFill() && !key.slots().procedural(face)
+                                ? relativeStage
+                                : key.stage();
+                quads.add(
+                        overlayQuad(
+                                quad,
+                                oreSprites[key.oreIndex()][variant][stage],
+                                key.depleted() ? 2 : 1,
+                                0xFF,
+                                0xFF,
+                                !key.slots().procedural(face) && mirror));
+            }
         }
         return List.copyOf(quads);
-    }
-
-    private List<BakedQuad> traceOverlayQuads(
-            List<BakedQuad> baseQuads, TextureAtlasSprite sprite) {
-        int averageBrightness =
-                Math.round(
-                        (float)
-                                baseQuads.stream()
-                                        .mapToInt(
-                                                quad ->
-                                                        spriteBrightnessCache.computeIfAbsent(
-                                                                quad.getSprite(),
-                                                                OreDepositBakedModel
-                                                                        ::averageBrightness))
-                                        .average()
-                                        .orElse(128.0D));
-        return overlayQuads(
-                baseQuads, sprite, 1, TRACE_TINT, DepletionOpacity.vertexAlpha(averageBrightness));
     }
 
     private static int averageBrightness(TextureAtlasSprite sprite) {
@@ -371,23 +392,6 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
         return alphaWeight == 0L
                 ? 128
                 : (int) ((weightedBrightness + alphaWeight / 2L) / alphaWeight);
-    }
-
-    /**
-     * {@code tint} is a grey level multiplied into the sprite colors; {@code vertexAlpha} scales
-     * its opacity.
-     */
-    private static List<BakedQuad> overlayQuads(
-            List<BakedQuad> baseQuads,
-            TextureAtlasSprite sprite,
-            int layer,
-            int tint,
-            int vertexAlpha) {
-        List<BakedQuad> quads = new ArrayList<>(baseQuads.size());
-        for (BakedQuad baseQuad : baseQuads) {
-            quads.add(overlayQuad(baseQuad, sprite, layer, tint, vertexAlpha));
-        }
-        return List.copyOf(quads);
     }
 
     /**
@@ -432,14 +436,14 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
             TextureAtlasSprite overlaySprite,
             int layer,
             int tint,
-            int vertexAlpha) {
+            int vertexAlpha,
+            boolean mirror) {
         int[] vertices = Arrays.copyOf(baseQuad.getVertices(), baseQuad.getVertices().length);
-        TextureAtlasSprite baseSprite = baseQuad.getSprite();
         Direction direction = baseQuad.getDirection();
 
         for (int vertex = 0; vertex < 4; vertex++) {
             int offset = vertex * IQuadTransformer.STRIDE;
-            remapUv(vertices, offset, baseSprite, overlaySprite);
+            OreQuadUv.mapOverlayVertex(vertices, offset, direction, overlaySprite, mirror);
             vertices[offset + IQuadTransformer.COLOR] =
                     vertexAlpha << 24 | tint << 16 | tint << 8 | tint;
             offsetPosition(vertices, offset, direction, layer);
@@ -452,20 +456,6 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
                 overlaySprite,
                 baseQuad.isShade(),
                 baseQuad.hasAmbientOcclusion());
-    }
-
-    private static void remapUv(
-            int[] vertices,
-            int vertexOffset,
-            TextureAtlasSprite baseSprite,
-            TextureAtlasSprite overlaySprite) {
-        int uvOffset = vertexOffset + IQuadTransformer.UV0;
-        float baseU = Float.intBitsToFloat(vertices[uvOffset]);
-        float baseV = Float.intBitsToFloat(vertices[uvOffset + 1]);
-        float relativeU = baseSprite.getUOffset(baseU);
-        float relativeV = baseSprite.getVOffset(baseV);
-        vertices[uvOffset] = Float.floatToRawIntBits(overlaySprite.getU(relativeU));
-        vertices[uvOffset + 1] = Float.floatToRawIntBits(overlaySprite.getV(relativeV));
     }
 
     private static void offsetPosition(
@@ -489,9 +479,11 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
             int stonePaletteRevision,
             int base,
             int oreIndex,
+            OreFaceSlots slots,
             int variant,
             int stage,
             int initialStage,
+            boolean relativeSpeckFill,
             boolean depleted,
             LayerPass pass,
             @Nullable Direction side) {}

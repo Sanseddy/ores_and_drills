@@ -1,11 +1,13 @@
 package dev.client.ore.speck;
 
+import dev.world.level.levelgen.OreVisualStages;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Re-places the specks detected on an original ore texture onto a fresh 16x16 grid and derives
@@ -19,8 +21,8 @@ import java.util.Random;
  * so on.
  *
  * <ul>
- *   <li>Normal ({@code fill == 1}): every original speck exactly once, real shapes and colors,
- *       placed at random inside the inner 14x14 area, largest type first.
+ *   <li>Normal ({@code fill == 1}): each variant places original specks or connected pieces of them
+ *       inside the inner 14x14 area, with the original pixel colors.
  *   <li>Depleted ({@code fill < 1}): whole specks disappear in a fixed random order, type 1 specks
  *       first, so the last ones left are always at least type 2. When that would be too coarse (too
  *       few specks, or one speck holding most of the ore) a smooth noise mask instead clips the
@@ -42,6 +44,23 @@ public final class OreSpeckLayout {
         OreSpeckType.TYPE_4, OreSpeckType.TYPE_3, OreSpeckType.TYPE_2, OreSpeckType.TYPE_1
     };
 
+    private enum Pattern {
+        SCATTERED,
+        CLUSTERED,
+        CORNER,
+        FRAGMENTED,
+        DIAGONAL_POCKETS,
+        TWO_CLUSTERS,
+        WIDE_POCKETS,
+        TALL_POCKETS,
+        THREE_CLUSTERS,
+        OFFSET_POCKETS,
+        EDGE_POCKETS,
+        STAGGERED_POCKETS;
+
+        private static final Pattern[] BY_VARIANT = values();
+    }
+
     private final int size;
     private final int baseCount;
     private final List<Placement> normal;
@@ -53,6 +72,8 @@ public final class OreSpeckLayout {
 
     private final List<Placement> extras;
     private final boolean noiseMode;
+    private final boolean pixelBudget;
+    @Nullable private final OreExposure opening;
 
     /** Pixel indices of the normal state, most noise-resistant first (noise mode only). */
     private final int[] noiseOrder;
@@ -64,14 +85,18 @@ public final class OreSpeckLayout {
             int[] keepRank,
             List<Placement> extras,
             boolean noiseMode,
-            int[] noiseOrder) {
+            boolean pixelBudget,
+            int[] noiseOrder,
+            @Nullable OreExposure opening) {
         this.size = size;
         this.baseCount = baseCount;
         this.normal = List.copyOf(normal);
         this.keepRank = keepRank;
         this.extras = List.copyOf(extras);
         this.noiseMode = noiseMode;
+        this.pixelBudget = pixelBudget;
         this.noiseOrder = noiseOrder;
+        this.opening = opening;
     }
 
     /**
@@ -79,22 +104,68 @@ public final class OreSpeckLayout {
      *     planned
      */
     public static OreSpeckLayout plan(OreSpeckAnalysis analysis, long seed, double maximumFill) {
-        Random random = new Random(seed);
-        int baseCount = analysis.total();
-        int size = analysis.resolution();
-        Grid grid = new Grid(size);
+        return plan(analysis, seed, maximumFill, Pattern.SCATTERED, false);
+    }
 
-        List<Placement> normal = new ArrayList<>(baseCount);
+    /** Cycles through different distributions within one model face group. */
+    public static OreSpeckLayout planVariant(
+            OreSpeckAnalysis analysis, long seed, double maximumFill, int variant) {
+        return plan(
+                analysis,
+                seed,
+                maximumFill,
+                Pattern.BY_VARIANT[Math.floorMod(variant, Pattern.BY_VARIANT.length)],
+                true);
+    }
+
+    private static OreSpeckLayout plan(
+            OreSpeckAnalysis analysis,
+            long seed,
+            double maximumFill,
+            Pattern pattern,
+            boolean pixelBudget) {
+        Random random = new Random(seed);
+        int size = analysis.resolution();
+        ArgbImage proceduralTexture = analysis.proceduralTexture();
+        if (proceduralTexture != null) {
+            return new OreSpeckLayout(
+                    size,
+                    0,
+                    List.of(),
+                    new int[0],
+                    List.of(),
+                    false,
+                    pixelBudget,
+                    new int[0],
+                    new OreExposure(proceduralTexture, seed, pattern.ordinal()));
+        }
+        Grid grid = new Grid(size, PlacementBias.forPattern(pattern, size, random));
+        int minimumFragmentSize = OreSpeckType.TYPE_2.minimumPixels(size);
+        List<OreSpeck> templates = new ArrayList<>(analysis.total());
         for (OreSpeckType type : PLACEMENT_ORDER) {
             List<OreSpeck> ofType = new ArrayList<>(analysis.specksOf(type));
             Collections.shuffle(ofType, random);
             for (OreSpeck speck : ofType) {
-                Placement placement = grid.place(speck, false, random);
-                if (placement != null) {
-                    normal.add(placement);
-                }
+                int targetSize =
+                        switch (pattern) {
+                            case FRAGMENTED -> Math.max(minimumFragmentSize, speck.size() / 2);
+                            case DIAGONAL_POCKETS,
+                                            WIDE_POCKETS,
+                                            TALL_POCKETS,
+                                            OFFSET_POCKETS,
+                                            EDGE_POCKETS,
+                                            STAGGERED_POCKETS ->
+                                    OreSpeckType.TYPE_3.maximumPixels(size);
+                            default -> speck.size();
+                        };
+                templates.addAll(speck.partition(targetSize, random));
             }
         }
+        if (pixelBudget) {
+            templates.sort(Comparator.comparingInt(OreSpeck::size).reversed());
+        }
+        List<Placement> normal = grid.placeNormal(templates, random);
+        int baseCount = templates.size();
 
         // Visible specks (type 2 and larger) stay longest; 1-2 pixel specks are only an addition on
         // top of them, so a nearly empty block never shows a couple of lone pixels.
@@ -112,22 +183,62 @@ public final class OreSpeckLayout {
             keepRank[removal.get(rank)] = rank;
         }
 
-        List<Placement> extras = new ArrayList<>();
-        int extraCount = baseCount == 0 ? 0 : extrasFor(maximumFill, baseCount);
-        for (int index = 0; index < extraCount; index++) {
-            OreSpeck template = extraTemplate(analysis, index, baseCount, random);
-            if (template == null) {
-                break;
-            }
-            Placement placement = grid.place(template, true, random);
-            if (placement != null) {
-                extras.add(placement);
-            }
-        }
+        List<Placement> extras =
+                placeExtras(analysis, maximumFill, random, grid, baseCount, pixelBudget);
 
         boolean noiseMode = useNoiseMode(normal);
-        int[] noiseOrder = noiseMode ? noiseOrder(normal, random, size) : new int[0];
-        return new OreSpeckLayout(size, baseCount, normal, keepRank, extras, noiseMode, noiseOrder);
+        int[] noiseOrder =
+                pixelBudget
+                        ? balancedPixelOrder(normal, analysis.totalPixels(), size, random)
+                        : noiseMode ? noiseOrder(normal, random, size) : new int[0];
+        return new OreSpeckLayout(
+                size,
+                baseCount,
+                normal,
+                keepRank,
+                extras,
+                noiseMode,
+                pixelBudget,
+                noiseOrder,
+                null);
+    }
+
+    private static List<Placement> placeExtras(
+            OreSpeckAnalysis analysis,
+            double maximumFill,
+            Random random,
+            Grid grid,
+            int baseCount,
+            boolean pixelBudget) {
+        List<Placement> extras = new ArrayList<>();
+        if (baseCount == 0) {
+            return extras;
+        }
+        int basePixels = analysis.totalPixels();
+        int remaining = pixelBudget ? extraPixels(maximumFill, basePixels, grid.size) : 0;
+        int count = extrasFor(maximumFill, baseCount);
+        for (int index = 0; pixelBudget ? remaining > 0 : index < count; index++) {
+            OreSpeck template = extraTemplate(analysis, index, baseCount, random);
+            if (pixelBudget && template.size() > remaining) {
+                template = template.cropped(remaining, random);
+            }
+            Placement placement = grid.place(template, true, random);
+            if (pixelBudget && placement == null) {
+                placement = grid.place(template.cropped(1, random), true, random);
+            }
+            if (placement != null) {
+                extras.add(placement);
+                remaining -= placement.speck().size();
+            } else if (pixelBudget) {
+                break;
+            }
+        }
+        return extras;
+    }
+
+    private static int extraPixels(double fill, int basePixels, int size) {
+        long targetCoverage = Math.round(fill * basePixels);
+        return (int) Math.max(0, Math.min(size * size, targetCoverage) - basePixels);
     }
 
     /**
@@ -244,6 +355,79 @@ public final class OreSpeckLayout {
         return pixels.stream().mapToInt(entry -> entry[0]).toArray();
     }
 
+    private static int[] balancedPixelOrder(
+            List<Placement> normal, int pixelCount, int size, Random random) {
+        int[] exposed = sparseCores(normal, pixelCount, size);
+        long[] ranks = new long[pixelCount];
+        int index = 0;
+        for (int fragment = 0; fragment < normal.size(); fragment++) {
+            Placement placement = normal.get(fragment);
+            int[] growth = placement.speck().growthOrder();
+            double offset = 0.25D + random.nextDouble() * 0.5D;
+            for (int rank = 0; rank < growth.length; rank++) {
+                // Start with a few connected cores. Additional pixels are interleaved by
+                // each fragment's visible share to keep the later stages spread out.
+                long progress =
+                        rank < exposed[fragment]
+                                ? rank - (long) pixelCount
+                                : Math.round((rank + offset) * 1_000_000D / growth.length);
+                ranks[index++] = (progress << 32) | pixelIndex(placement, growth[rank], size);
+            }
+        }
+        Arrays.sort(ranks);
+        return Arrays.stream(ranks).mapToInt(rank -> (int) rank).toArray();
+    }
+
+    private static int[] sparseCores(List<Placement> normal, int pixelCount, int size) {
+        int[] exposed = new int[normal.size()];
+        int budget = (int) Math.round(pixelCount * OreVisualStages.fillFactor(0));
+        if (budget < 2) {
+            return exposed;
+        }
+        int areaScale = OreSpeckType.areaScale(size);
+        int coreCount =
+                Math.min(
+                        normal.size(),
+                        Math.max(1, Math.min(4, (budget + 2 * areaScale) / (4 * areaScale))));
+        List<Placement> centers = new ArrayList<>(coreCount);
+        for (int core = 0; core < coreCount; core++) {
+            int quota = budget / coreCount + (core < budget % coreCount ? 1 : 0);
+            int best = -1;
+            double bestScore = Double.NEGATIVE_INFINITY;
+            for (int index = 0; index < normal.size(); index++) {
+                if (exposed[index] != 0) {
+                    continue;
+                }
+                Placement candidate = normal.get(index);
+                int coverage = Math.min(quota, candidate.speck().size());
+                double score = coverage * size * 4.0D + coreSpacing(candidate, centers, size);
+                if (score > bestScore) {
+                    best = index;
+                    bestScore = score;
+                }
+            }
+            Placement chosen = normal.get(best);
+            exposed[best] = Math.min(quota, chosen.speck().size());
+            centers.add(chosen);
+        }
+        return exposed;
+    }
+
+    private static double coreSpacing(Placement candidate, List<Placement> centers, int size) {
+        if (centers.isEmpty()) {
+            return candidate.speck().size() / (double) (size * size);
+        }
+        double x = candidate.x() + candidate.speck().width() / 2.0D;
+        double y = candidate.y() + candidate.speck().height() / 2.0D;
+        double nearest = Double.POSITIVE_INFINITY;
+        for (Placement chosen : centers) {
+            double dx = x - chosen.x() - chosen.speck().width() / 2.0D;
+            double dy = y - chosen.y() - chosen.speck().height() / 2.0D;
+            nearest = Math.min(nearest, Math.hypot(dx, dy));
+        }
+        return nearest;
+    }
+
     private static double smoothNoise(double[] values, int lattice, double x, double y) {
         int cellX = Math.min(lattice - 2, (int) Math.floor(x));
         int cellY = Math.min(lattice - 2, (int) Math.floor(y));
@@ -310,18 +494,33 @@ public final class OreSpeckLayout {
         return result;
     }
 
-    /**
-     * The ore overlay for this fill factor: original speck colors on a transparent grid of {@link
-     * #size()}.
-     */
+    public boolean hasProceduralOpening() {
+        return opening != null;
+    }
+
+    public ArgbImage renderOreForStage(int stage) {
+        return opening == null
+                ? renderOre(OreVisualStages.fillFactor(stage))
+                : opening.render(OreVisualStages.clamp(stage));
+    }
+
+    public ArgbImage renderTraceForStage(int stage) {
+        // Mining a solid ore surface exposes the host rock again.
+        return opening == null
+                ? renderTrace(OreVisualStages.fillFactor(stage))
+                : ArgbImage.blank(size, size);
+    }
+
+    /** The speck overlay for this fill factor, in its original colors. */
     public ArgbImage renderOre(double fill) {
+        if (pixelBudget) {
+            return renderByCoverage(fill);
+        }
         int[] pixels = new int[size * size];
         for (Placement placement : placementsFor(fill)) {
             OreSpeck speck = placement.speck();
             for (int pixel = 0; pixel < speck.size(); pixel++) {
-                int x = placement.x() + speck.pixelX(pixel);
-                int y = placement.y() + speck.pixelY(pixel);
-                pixels[y * size + x] = speck.pixelColor(pixel);
+                pixels[pixelIndex(placement, pixel, size)] = speck.pixelColor(pixel);
             }
         }
 
@@ -333,6 +532,43 @@ public final class OreSpeckLayout {
             }
         }
         return new ArgbImage(size, size, pixels);
+    }
+
+    private ArgbImage renderByCoverage(double fill) {
+        int[] pixels = new int[size * size];
+        if (fill <= 0.0D || normal.isEmpty()) {
+            return new ArgbImage(size, size, pixels);
+        }
+        for (Placement placement : normal) {
+            for (int pixel = 0; pixel < placement.speck().size(); pixel++) {
+                pixels[pixelIndex(placement, pixel, size)] = placement.speck().pixelColor(pixel);
+            }
+        }
+        int normalPixels = noiseOrder.length;
+        if (fill < 1.0D) {
+            int keep = Math.max(1, (int) Math.round(fill * normalPixels));
+            for (int index = keep; index < normalPixels; index++) {
+                pixels[noiseOrder[index]] = 0;
+            }
+        }
+        int remaining = extraPixels(fill, normalPixels, size);
+        for (Placement placement : extras) {
+            int visible = Math.min(remaining, placement.speck().size());
+            for (int pixel = 0; pixel < visible; pixel++) {
+                pixels[pixelIndex(placement, pixel, size)] = placement.speck().pixelColor(pixel);
+            }
+            remaining -= visible;
+            if (remaining == 0) {
+                break;
+            }
+        }
+        return new ArgbImage(size, size, pixels);
+    }
+
+    private static int pixelIndex(Placement placement, int pixel, int size) {
+        return (placement.y() + placement.speck().pixelY(pixel)) * size
+                + placement.x()
+                + placement.speck().pixelX(pixel);
     }
 
     /**
@@ -398,7 +634,7 @@ public final class OreSpeckLayout {
         return Math.max(1, size / BASE_SIZE);
     }
 
-    /** Number of specks detected on the original texture: the normal fill. */
+    /** Number of specks planned for the normal fill before space constraints. */
     public int baseCount() {
         return baseCount;
     }
@@ -418,17 +654,106 @@ public final class OreSpeckLayout {
     /** One speck at its final top-left position on the generated texture. */
     public record Placement(OreSpeck speck, int x, int y, boolean extra) {}
 
+    /** Shapes the distribution of speck centers while Grid checks their actual outlines. */
+    @FunctionalInterface
+    private interface PlacementBias {
+        double cost(double x, double y, int placed);
+
+        @Nullable
+        static PlacementBias forPattern(Pattern pattern, int size, Random random) {
+            double[][] pockets =
+                    switch (pattern) {
+                        case SCATTERED, FRAGMENTED -> null;
+                        case CLUSTERED -> new double[][] {{0.42D, 0.45D}, {0.72D, 0.67D}};
+                        case CORNER ->
+                                new double[][] {{0.24D, 0.24D}, {0.68D, 0.70D}, {0.31D, 0.56D}};
+                        case DIAGONAL_POCKETS ->
+                                new double[][] {{0.24D, 0.26D}, {0.76D, 0.68D}, {0.49D, 0.57D}};
+                        case TWO_CLUSTERS -> new double[][] {{0.26D, 0.67D}, {0.76D, 0.27D}};
+                        case WIDE_POCKETS ->
+                                new double[][] {{0.22D, 0.36D}, {0.76D, 0.59D}, {0.52D, 0.28D}};
+                        case TALL_POCKETS ->
+                                new double[][] {{0.36D, 0.22D}, {0.59D, 0.76D}, {0.28D, 0.52D}};
+                        case THREE_CLUSTERS ->
+                                new double[][] {{0.25D, 0.27D}, {0.76D, 0.23D}, {0.53D, 0.73D}};
+                        case OFFSET_POCKETS ->
+                                new double[][] {
+                                    {0.22D, 0.51D}, {0.46D, 0.22D}, {0.78D, 0.63D}, {0.39D, 0.76D}
+                                };
+                        case EDGE_POCKETS ->
+                                new double[][] {
+                                    {0.20D, 0.37D}, {0.69D, 0.21D}, {0.81D, 0.66D}, {0.40D, 0.77D}
+                                };
+                        case STAGGERED_POCKETS ->
+                                new double[][] {
+                                    {0.27D, 0.23D}, {0.79D, 0.38D}, {0.21D, 0.61D}, {0.63D, 0.77D}
+                                };
+                    };
+            if (pockets == null) {
+                return null;
+            }
+            boolean flipX = random.nextBoolean();
+            boolean flipY = random.nextBoolean();
+            for (double[] pocket : pockets) {
+                pocket[0] = pocketPosition(pocket[0], size, flipX, random);
+                pocket[1] = pocketPosition(pocket[1], size, flipY, random);
+            }
+            return (x, y, placed) -> {
+                double[] target = pockets[placed % pockets.length];
+                double dx = x - target[0];
+                double dy = y - target[1];
+                return (dx * dx + dy * dy) / size;
+            };
+        }
+
+        private static double pocketPosition(
+                double position, int size, boolean flip, Random random) {
+            return ((flip ? 1.0D - position : position) + (random.nextDouble() - 0.5D) * 0.12D)
+                    * size;
+        }
+    }
+
     /** Occupancy of the generated texture while specks are being placed. */
     private static final class Grid {
         private final int size;
         private final int scale;
         private final boolean[] occupied;
         private final List<double[]> centers = new ArrayList<>();
+        @Nullable private final PlacementBias bias;
+        private int paintedPixels;
+        private int leftPixels;
+        private int upperPixels;
 
-        Grid(int size) {
+        Grid(int size, @Nullable PlacementBias bias) {
             this.size = size;
             this.scale = scaleOf(size);
             this.occupied = new boolean[size * size];
+            this.bias = bias;
+        }
+
+        List<Placement> placeNormal(List<OreSpeck> templates, Random random) {
+            List<Placement> placements = new ArrayList<>(templates.size());
+            for (OreSpeck speck : templates) {
+                Placement placement = place(speck, false, random);
+                if (placement == null) {
+                    // The original coordinates always fit, even when a dense face defeats packing.
+                    Arrays.fill(occupied, false);
+                    centers.clear();
+                    paintedPixels = 0;
+                    leftPixels = 0;
+                    upperPixels = 0;
+                    placements.clear();
+                    for (OreSpeck original : templates) {
+                        mark(original, original.originX(), original.originY());
+                        placements.add(
+                                new Placement(
+                                        original, original.originX(), original.originY(), false));
+                    }
+                    return placements;
+                }
+                placements.add(placement);
+            }
+            return placements;
         }
 
         /**
@@ -437,6 +762,15 @@ public final class OreSpeckLayout {
          * rather than being dropped.
          */
         Placement place(OreSpeck speck, boolean extra, Random random) {
+            if (bias != null && !extra) {
+                List<int[]> candidates = candidates(speck, 0, size, false);
+                if (candidates.isEmpty()) {
+                    return null;
+                }
+                int[] chosen = weightedCandidate(speck, candidates, random, bias, true);
+                mark(speck, chosen[0], chosen[1]);
+                return new Placement(speck, chosen[0], chosen[1], false);
+            }
             int[][] attempts =
                     extra
                             ? new int[][] {{0, size, 1}, {0, size, 0}}
@@ -449,7 +783,10 @@ public final class OreSpeckLayout {
             for (int[] attempt : attempts) {
                 List<int[]> candidates = candidates(speck, attempt[0], attempt[1], attempt[2] == 1);
                 if (!candidates.isEmpty()) {
-                    int[] chosen = bestCandidate(speck, candidates, random);
+                    int[] chosen =
+                            bias == null
+                                    ? bestCandidate(speck, candidates, random)
+                                    : weightedCandidate(speck, candidates, random, bias, false);
                     mark(speck, chosen[0], chosen[1]);
                     return new Placement(speck, chosen[0], chosen[1], extra);
                 }
@@ -516,10 +853,56 @@ public final class OreSpeckLayout {
             return best;
         }
 
+        private int[] weightedCandidate(
+                OreSpeck speck,
+                List<int[]> candidates,
+                Random random,
+                PlacementBias bias,
+                boolean preferGap) {
+            int[] best = null;
+            double bestCost = Double.POSITIVE_INFINITY;
+            for (int[] candidate : candidates) {
+                double x = candidate[0] + speck.width() / 2.0D;
+                double y = candidate[1] + speck.height() / 2.0D;
+                double cost =
+                        bias.cost(x, y, centers.size())
+                                + balanceCost(x, y)
+                                + random.nextDouble() * scale;
+                if (preferGap
+                        && cost < bestCost
+                        && !fits(speck, candidate[0], candidate[1], true)) {
+                    cost += 2.5D * scale;
+                }
+                if (cost < bestCost) {
+                    bestCost = cost;
+                    best = candidate;
+                }
+            }
+            return best;
+        }
+
+        private double balanceCost(double x, double y) {
+            int xSide = x < size / 2.0D ? leftPixels : paintedPixels - leftPixels;
+            int ySide = y < size / 2.0D ? upperPixels : paintedPixels - upperPixels;
+            // Balance the overall silhouette while allowing each pocket to have its own density.
+            int imbalance =
+                    Math.max(0, 2 * xSide - paintedPixels) + Math.max(0, 2 * ySide - paintedPixels);
+            return 7.0D * scale * imbalance / Math.max(1, paintedPixels);
+        }
+
         private void mark(OreSpeck speck, int x, int y) {
             for (int pixel = 0; pixel < speck.size(); pixel++) {
-                occupied[(y + speck.pixelY(pixel)) * size + x + speck.pixelX(pixel)] = true;
+                int px = x + speck.pixelX(pixel);
+                int py = y + speck.pixelY(pixel);
+                occupied[py * size + px] = true;
+                if (px < size / 2) {
+                    leftPixels++;
+                }
+                if (py < size / 2) {
+                    upperPixels++;
+                }
             }
+            paintedPixels += speck.size();
             centers.add(new double[] {x + speck.width() / 2.0D, y + speck.height() / 2.0D});
         }
     }

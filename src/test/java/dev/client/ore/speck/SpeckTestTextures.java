@@ -55,6 +55,6 @@ final class SpeckTestTextures {
 
     static OreSpeckAnalysis exampleAnalysis() {
         ArgbImage host = host();
-        return OreSpeckAnalysis.analyze(ore(host, EXAMPLE_MAP, IRON_PALETTE), host, IRON_PALETTE);
+        return OreSpeckAnalysis.analyze(ore(host, EXAMPLE_MAP, IRON_PALETTE), host);
     }
 }

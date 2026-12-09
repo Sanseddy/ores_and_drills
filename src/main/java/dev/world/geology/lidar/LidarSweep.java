@@ -50,6 +50,7 @@ public final class LidarSweep {
     private final Set<Integer> matched = new HashSet<>();
     private final Set<Integer> caveObjects = new HashSet<>();
     private boolean finished;
+    private final boolean focused;
 
     private record Task(long bucket, double distance, boolean cave) {}
 
@@ -60,7 +61,19 @@ public final class LidarSweep {
             List<LidarObject> targets,
             List<LidarSample> caveSamples,
             List<LidarObject> caves) {
+        this(map, context, anomalies, targets, caveSamples, caves, false);
+    }
+
+    public LidarSweep(
+            LidarMap map,
+            Context context,
+            List<LidarMap.Keyed> anomalies,
+            List<LidarObject> targets,
+            List<LidarSample> caveSamples,
+            List<LidarObject> caves,
+            boolean focused) {
         this.context = context;
+        this.focused = focused;
         this.targets = List.copyOf(targets);
         this.caves = List.copyOf(caves);
         this.targetIds = new int[targets.size()];
@@ -183,7 +196,8 @@ public final class LidarSweep {
                 bucket,
                 mapped,
                 sample ->
-                        covers(sample.x(), sample.z(), context.radius())
+                        !focused
+                                && covers(sample.x(), sample.z(), context.radius())
                                 && sample.y() <= context.topY()
                                 && sample.y() >= context.bottomY(),
                 context.cell(),
@@ -245,7 +259,8 @@ public final class LidarSweep {
                             context.config(),
                             context.time(),
                             context.staleTicks(),
-                            context.prior());
+                            context.prior(),
+                            focused);
             id = map.putObject(merged.withId(match.id()), context.config());
         }
         matched.add(id);
@@ -308,7 +323,8 @@ public final class LidarSweep {
             revealCave(map, i);
         }
         for (LidarObject old : map.objects()) {
-            if (old.kind() == LidarObject.Kind.TARGET
+            if (!focused
+                    && old.kind() == LidarObject.Kind.TARGET
                     && !matched.contains(old.id())
                     && covers(old.x(), old.z(), context.radius())) {
                 if (map.objectConfig(old.id()) == context.config()) {

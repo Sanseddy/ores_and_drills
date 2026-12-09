@@ -194,6 +194,12 @@ public final class SmallDepositAttemptPlanner {
         if (tier.index() >= OreDepositFeature.TIER_MEDIUM) {
             return List.of();
         }
+        return predict(level, chunkX, chunkZ, oreId, tier, predictionSources(level, materialKey));
+    }
+
+    /** Source definitions are stable for a locate job; do not rebuild this index per chunk. */
+    static Map<String, Map<ResourceLocation, OreDepositFeature.Configuration>> predictionSources(
+            ServerLevel level, String materialKey) {
         Map<String, Map<ResourceLocation, OreDepositFeature.Configuration>> bySource =
                 new TreeMap<>();
         for (Map.Entry<ResourceLocation, List<OreDepositFeature.Configuration>> entry :
@@ -214,6 +220,17 @@ public final class SmallDepositAttemptPlanner {
                         .put(entry.getKey(), config);
             }
         }
+        bySource.replaceAll((key, configs) -> Map.copyOf(configs));
+        return java.util.Collections.unmodifiableMap(bySource);
+    }
+
+    static List<Prediction> predict(
+            ServerLevel level,
+            int chunkX,
+            int chunkZ,
+            ResourceLocation oreId,
+            OreDepositTier tier,
+            Map<String, Map<ResourceLocation, OreDepositFeature.Configuration>> bySource) {
         if (bySource.isEmpty()) {
             return List.of();
         }

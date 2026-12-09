@@ -9,6 +9,7 @@ import dev.client.drill.DrillGeoRenderer;
 import dev.registry.ModBlockEntities;
 import dev.registry.ModBlocks;
 import dev.registry.ModMenuTypes;
+import dev.registry.ModSounds;
 import dev.util.ProgressMath;
 import dev.world.block.AbstractDrillBlock;
 import dev.world.block.AbstractDrillPartBlock;
@@ -30,6 +31,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
@@ -162,6 +164,11 @@ public final class BurnerMiningDrill {
         @Override
         protected DrillBit drillBit() {
             return DRILL_BIT;
+        }
+
+        @Override
+        public SoundEvent workSound() {
+            return ModSounds.BURNER_MINING_DRILL_WORK.get();
         }
 
         @Override

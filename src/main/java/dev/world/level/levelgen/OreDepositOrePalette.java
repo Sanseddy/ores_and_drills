@@ -3,6 +3,7 @@ package dev.world.level.levelgen;
 import dev.OresAndDrillsMod;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -17,6 +18,8 @@ public final class OreDepositOrePalette {
     private static volatile List<ResourceLocation> availableIdsCache;
     private static volatile List<ResourceLocation> clientIds = List.of();
     private static volatile List<ResourceLocation> clientDropIds = List.of();
+    private static volatile Map<ResourceLocation, List<ResourceLocation>> clientSourceHosts =
+            Map.of();
     private static volatile boolean clientVanillaLikeGeneration;
     private static final AtomicInteger CLIENT_REVISION = new AtomicInteger();
 
@@ -86,6 +89,18 @@ public final class OreDepositOrePalette {
     public static ResourceLocation dropIdForOre(ResourceLocation oreId) {
         int index = clientIds.indexOf(oreId);
         return index >= 0 && index < clientDropIds.size() ? clientDropIds.get(index) : null;
+    }
+
+    public static List<ResourceLocation> sourceHostIds(ResourceLocation oreId) {
+        return clientSourceHosts.getOrDefault(oreId, List.of());
+    }
+
+    public static synchronized void applyClientSourceHosts(
+            Map<ResourceLocation, List<ResourceLocation>> hosts) {
+        if (!clientSourceHosts.equals(hosts)) {
+            clientSourceHosts = Map.copyOf(hosts);
+            CLIENT_REVISION.incrementAndGet();
+        }
     }
 
     /** Number of authoritative ore/drop slots currently synchronized by the logical server. */

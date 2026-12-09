@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ class OreSpeckAnalysisTest {
         assertEquals(2, analysis.count(OreSpeckType.TYPE_3));
         assertEquals(1, analysis.count(OreSpeckType.TYPE_4));
         assertEquals(Map.of(1, 4, 2, 1, 3, 2, 4, 1, 5, 1, 8, 1, 10, 1), analysis.sizeHistogram());
-        assertEquals(OreSpeckAnalysis.Source.HOST_AND_PALETTE, analysis.source());
+        assertEquals(OreSpeckAnalysis.Source.HOST_PALETTE, analysis.source());
     }
 
     @Test
@@ -60,9 +60,7 @@ class OreSpeckAnalysisTest {
         map[5] = ".....x..........";
         OreSpeckAnalysis analysis =
                 OreSpeckAnalysis.analyze(
-                        SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE),
-                        host,
-                        SpeckTestTextures.IRON_PALETTE);
+                        SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE), host);
 
         assertEquals(1, analysis.total());
         assertEquals(OreSpeckType.TYPE_2, analysis.specks().get(0).type());
@@ -74,30 +72,74 @@ class OreSpeckAnalysisTest {
         ArgbImage host = SpeckTestTextures.host();
         OreSpeckAnalysis analysis =
                 OreSpeckAnalysis.analyze(
-                        SpeckTestTextures.ore(host, SpeckTestTextures.EXAMPLE_MAP, silver),
-                        host,
-                        silver);
+                        SpeckTestTextures.ore(host, SpeckTestTextures.EXAMPLE_MAP, silver), host);
 
         assertEquals(11, analysis.total());
     }
 
     @Test
-    void detectsDistinctlyColoredOreWithoutKnownHost() {
-        int[] diamond = {0x4AEDD9, 0xA1FBE8, 0x1AAAA7};
-        ArgbImage ore =
-                SpeckTestTextures.ore(
-                        SpeckTestTextures.host(), SpeckTestTextures.EXAMPLE_MAP, diamond);
-        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(ore, null, diamond);
+    void opaqueTextureWithoutRockMatchesUsesProceduralOpening() {
+        int[] pixels = new int[256];
+        Arrays.fill(pixels, 0xFFBB8866);
+        ArgbImage ore = new ArgbImage(16, 16, pixels);
 
-        assertEquals(11, analysis.total());
-        assertEquals(OreSpeckAnalysis.Source.PALETTE, analysis.source());
+        for (ArgbImage host : Arrays.asList(null, SpeckTestTextures.host())) {
+            OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(ore, host);
+            assertEquals(0, analysis.total());
+            assertEquals(OreSpeckAnalysis.Source.PROCEDURAL, analysis.source());
+            assertArrayEquals(pixels, analysis.proceduralTexture().pixels());
+        }
+    }
+
+    @Test
+    void aTextureContainingOnlyHostRockHasNoOreSurface() {
+        ArgbImage host = SpeckTestTextures.host();
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(host, host);
+
+        assertEquals(OreSpeckAnalysis.Source.NONE, analysis.source());
+        assertNull(analysis.proceduralTexture());
+    }
+
+    @Test
+    void incidentalRockColorDoesNotTurnAnOpaqueSurfaceIntoASpeck() {
+        ArgbImage host = SpeckTestTextures.host();
+        int[] pixels = new int[256];
+        Arrays.fill(pixels, 0xFFBB8866);
+        pixels[0] = host.get(0, 0);
+
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(new ArgbImage(16, 16, pixels), host);
+        assertEquals(OreSpeckAnalysis.Source.PROCEDURAL, analysis.source());
+        assertArrayEquals(pixels, analysis.proceduralTexture().pixels());
+    }
+
+    @Test
+    void excludesRearrangedRockColorsAndKeepsNearButDistinctOreShades() {
+        int[] hostPixels = new int[256];
+        Arrays.fill(hostPixels, 0, 128, 0xFF808080);
+        Arrays.fill(hostPixels, 128, 256, 0xFF909090);
+        ArgbImage host = new ArgbImage(16, 16, hostPixels);
+
+        int[] orePixels = new int[256];
+        Arrays.fill(orePixels, 0, 128, 0xFF909090);
+        Arrays.fill(orePixels, 128, 256, 0xFF808080);
+        orePixels[100] = 0xFF818080;
+        orePixels[101] = 0xFFBD9880;
+        ArgbImage ore = new ArgbImage(16, 16, orePixels);
+
+        assertSame(host, OreSpeckAnalysis.pickHost(ore, List.of(host)));
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(ore, host);
+
+        assertEquals(1, analysis.total());
+        assertEquals(2, analysis.totalPixels());
+        assertEquals(0xFF818080, analysis.specks().getFirst().pixelColor(0));
+        assertEquals(0xFFBD9880, analysis.specks().getFirst().pixelColor(1));
     }
 
     @Test
     void picksTheHostTextureTheOreWasPaintedOn() {
         ArgbImage stone = SpeckTestTextures.host();
         int[] otherPixels = new int[256];
-        java.util.Arrays.fill(otherPixels, 0xFF3A2020);
+        Arrays.fill(otherPixels, 0xFF3A2020);
         ArgbImage netherrack = new ArgbImage(16, 16, otherPixels);
         ArgbImage ore =
                 SpeckTestTextures.ore(
@@ -108,26 +150,74 @@ class OreSpeckAnalysisTest {
     }
 
     @Test
+    void recognizesAnAlignedRecoloredHostAndKeepsOnlyShadesAttachedToMineral() {
+        int[] hostPixels = new int[256];
+        int[] orePixels = new int[256];
+        for (int index = 0; index < hostPixels.length; index++) {
+            hostPixels[index] = (index & 1) == 0 ? 0xFF808080 : 0xFFA0A0A0;
+            orePixels[index] = hostPixels[index] + 0x040404;
+        }
+        orePixels[51] = 0xFF50DDBD;
+        orePixels[52] = 0xFF8A8080;
+        orePixels[170] = 0xFF8A8080;
+        ArgbImage host = new ArgbImage(16, 16, hostPixels);
+        ArgbImage ore = new ArgbImage(16, 16, orePixels);
+
+        assertSame(host, OreSpeckAnalysis.pickHost(ore, List.of(host)));
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(ore, host);
+        assertEquals(1, analysis.total());
+        assertEquals(2, analysis.totalPixels());
+        assertEquals(0xFF8A8080, analysis.specks().getFirst().pixelColor(1));
+    }
+
+    @Test
+    void splitsTwoMineralCoresJoinedByShadingWithoutLosingTheirOriginalPixels() {
+        int[] hostPixels = new int[256];
+        Arrays.fill(hostPixels, 0xFF808080);
+        int[] orePixels = hostPixels.clone();
+        for (int y = 6; y <= 8; y++) {
+            Arrays.fill(orePixels, y * 16 + 2, y * 16 + 4, 0xFF4CDDC2);
+            Arrays.fill(orePixels, y * 16 + 10, y * 16 + 12, 0xFF4CDDC2);
+        }
+        Arrays.fill(orePixels, 7 * 16 + 4, 7 * 16 + 10, 0xFF8A8080);
+
+        OreSpeckAnalysis analysis =
+                OreSpeckAnalysis.analyze(
+                        new ArgbImage(16, 16, orePixels), new ArgbImage(16, 16, hostPixels));
+        assertEquals(2, analysis.total());
+        int[] reconstructed = hostPixels.clone();
+        for (OreSpeck speck : analysis.specks()) {
+            for (int pixel = 0; pixel < speck.size(); pixel++) {
+                int x = speck.originX() + speck.pixelX(pixel);
+                int y = speck.originY() + speck.pixelY(pixel);
+                reconstructed[y * 16 + x] = speck.pixelColor(pixel);
+            }
+        }
+        assertArrayEquals(orePixels, reconstructed);
+    }
+
+    @Test
     void higherResolutionTexturesAreReadOnTheSixteenPixelGrid() {
         ArgbImage host = SpeckTestTextures.host();
         ArgbImage ore =
                 SpeckTestTextures.ore(
                         host, SpeckTestTextures.EXAMPLE_MAP, SpeckTestTextures.IRON_PALETTE);
-        OreSpeckAnalysis analysis =
-                OreSpeckAnalysis.analyze(
-                        upscale(ore), upscale(host), SpeckTestTextures.IRON_PALETTE);
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(upscale(ore), upscale(host));
 
         assertEquals(11, analysis.total());
     }
 
     @Test
-    void syntheticTemplatesCoverEveryTypeExceptTheLargest() {
-        OreSpeckAnalysis analysis = OreSpeckAnalysis.synthetic(SpeckTestTextures.IRON_PALETTE);
+    void availableHostPaletteStillFiltersTexturesWithTransparentPixels() {
+        ArgbImage host = SpeckTestTextures.host();
+        int[] pixels = host.pixels().clone();
+        Arrays.fill(pixels, 0, 64, 0);
+        pixels[80] = 0xFFBB8866;
 
-        assertTrue(analysis.count(OreSpeckType.TYPE_1) > 0);
-        assertTrue(analysis.count(OreSpeckType.TYPE_2) > 0);
-        assertTrue(analysis.count(OreSpeckType.TYPE_3) > 0);
-        assertEquals(0, OreSpeckAnalysis.synthetic(new int[0]).total());
+        OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(new ArgbImage(16, 16, pixels), host);
+
+        assertEquals(OreSpeckAnalysis.Source.HOST_PALETTE, analysis.source());
+        assertEquals(1, analysis.totalPixels());
     }
 
     @Test
@@ -144,7 +234,7 @@ class OreSpeckAnalysisTest {
 
     private static String[] emptyMap() {
         String[] map = new String[16];
-        java.util.Arrays.fill(map, "................");
+        Arrays.fill(map, "................");
         return map;
     }
 

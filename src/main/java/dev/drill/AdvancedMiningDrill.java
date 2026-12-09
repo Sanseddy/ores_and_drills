@@ -10,6 +10,7 @@ import dev.client.drill.DrillGeoRenderer;
 import dev.registry.ModBlockEntities;
 import dev.registry.ModBlocks;
 import dev.registry.ModMenuTypes;
+import dev.registry.ModSounds;
 import dev.world.block.AbstractDrillBlock;
 import dev.world.block.AbstractDrillPartBlock;
 import dev.world.block.DrillStructure;
@@ -26,6 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -155,6 +157,11 @@ public final class AdvancedMiningDrill {
         @Override
         protected DrillBit drillBit() {
             return DRILL_BIT;
+        }
+
+        @Override
+        public SoundEvent workSound() {
+            return ModSounds.ADVANCED_MINING_DRILL_WORK.get();
         }
 
         public static void tick(

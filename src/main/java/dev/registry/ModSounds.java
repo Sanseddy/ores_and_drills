@@ -11,6 +11,15 @@ public final class ModSounds {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(Registries.SOUND_EVENT, OresAndDrillsMod.MOD_ID);
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> BURNER_MINING_DRILL_WORK =
+            register("block.burner_mining_drill.work");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELECTRIC_MINING_DRILL_WORK =
+            register("block.electric_mining_drill.work");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> ADVANCED_MINING_DRILL_WORK =
+            register("block.advanced_mining_drill.work");
+
     /**
      * Looped while an ultimate drill works; its range comes from {@code attenuation_distance} in
      * sounds.json.

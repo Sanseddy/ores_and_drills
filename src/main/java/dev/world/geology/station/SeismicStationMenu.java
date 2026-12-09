@@ -4,10 +4,14 @@ import dev.config.SeismicSurveyConfig;
 import dev.registry.ModBlocks;
 import dev.registry.ModMenuTypes;
 import dev.world.geology.GeologySavedData;
+import dev.world.geology.OreFocus;
 import dev.world.geology.SurveyMode;
 import dev.world.geology.SurveyPreset;
 import dev.world.geology.lidar.LidarMap;
 import dev.world.geology.lidar.LidarSync;
+import dev.world.geology.ore.OreSignature;
+import dev.world.geology.ore.OreSignatureTable;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -79,6 +83,7 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
     private final BlockPos pos;
     private final BlockPos site;
     private final ContainerData data;
+    private final List<String> focusOres;
 
     /** Client side. */
     public SeismicStationMenu(
@@ -88,7 +93,8 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
                 ContainerLevelAccess.NULL,
                 buffer.readBlockPos(),
                 buffer.readBlockPos(),
-                new SimpleContainerData(DATA_COUNT));
+                new SimpleContainerData(DATA_COUNT),
+                buffer.readList(buf -> buf.readUtf()));
     }
 
     private SeismicStationMenu(
@@ -96,12 +102,14 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
             ContainerLevelAccess access,
             BlockPos pos,
             BlockPos site,
-            ContainerData data) {
+            ContainerData data,
+            List<String> focusOres) {
         super(ModMenuTypes.SEISMIC_STATION.get(), containerId);
         this.access = access;
         this.pos = pos.immutable();
         this.site = site.immutable();
         this.data = data;
+        this.focusOres = List.copyOf(focusOres);
         addDataSlots(data);
     }
 
@@ -109,6 +117,12 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
         BlockPos origin = station.getBlockPos();
         BlockPos site = station.currentSite();
         ServerLevel level = (ServerLevel) station.getLevel();
+        List<String> ores =
+                OreSignatureTable.forAnalysis(level.dimension().location()).stream()
+                        .map(OreSignature::oreId)
+                        .distinct()
+                        .sorted()
+                        .toList();
         player.openMenu(
                 new SimpleMenuProvider(
                         (id, inventory, menuPlayer) ->
@@ -117,13 +131,35 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
                                         ContainerLevelAccess.create(level, origin),
                                         origin,
                                         site,
-                                        new StationData(station)),
+                                        new StationData(station),
+                                        ores),
                         TITLE),
                 buffer -> {
                     buffer.writeBlockPos(origin);
                     buffer.writeBlockPos(site);
+                    buffer.writeCollection(ores, (buf, ore) -> buf.writeUtf(ore));
                 });
         SeismicStationViewers.sendSurveyList(player, station);
+    }
+
+    public List<String> focusOres() {
+        return focusOres;
+    }
+
+    public void startFocused(ServerPlayer player, int preset, String ore) {
+        if (preset < 0
+                || preset >= SurveyPreset.COUNT
+                || !stillValid(player)
+                || player.isSpectator()
+                || !player.mayBuild()
+                || ore.isEmpty()
+                || !focusOres.containsAll(OreFocus.decode(ore))) {
+            return;
+        }
+        SeismicStationBlockEntity station = station(player);
+        if (station != null) {
+            station.startSurvey(preset, ore);
+        }
     }
 
     public BlockPos stationPos() {

@@ -9,6 +9,7 @@ import dev.client.ore.speck.ArgbImage;
 import dev.client.ore.speck.OreSpeckLayout;
 import dev.world.level.levelgen.OreDepositOrePalette;
 import dev.world.level.levelgen.OreVisualStages;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -26,13 +27,13 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Generates the ore deposit overlays from each ore's own texture: for every palette slot, several
- * random arrangements of the original specks ({@link #VARIANTS}), each in every visual stage. A
- * block picks an arrangement per face from its position, so neighboring deposits look different.
- * Every ore sprite has a colorless (zero saturation) twin used as the trace of the initial state
- * once a deposit has been mined.
+ * random arrangements of the original specks, each in every visual stage. A block picks an
+ * arrangement per face from its position, so neighboring deposits look different. Every ore sprite
+ * has a colorless (zero saturation) twin used as the trace of the initial state once a deposit has
+ * been mined.
  *
  * <p>Everything is read through the active resource packs: the ore's block texture (including
- * overlay-style models), its drop item and the rock textures. Sprites are generated at the packs'
+ * overlay-style models) and the original rock textures. Sprites are generated at the packs'
  * resolution (16 or 32, see {@link OreSpeckLibrary#resolutionFor}), and a resource reload
  * regenerates all of them.
  *
@@ -45,12 +46,8 @@ public record OreSpeckTextureSource() implements SpriteSource {
     public static final ResourceLocation ID =
             ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID, "ore_specks");
     public static final SpriteSourceType TYPE = new SpriteSourceType(CODEC);
-
-    /**
-     * Arrangements per ore; every one costs {@code MAX_ORES x stage count x 2} pre-stitched
-     * sprites.
-     */
-    public static final int VARIANTS = 8;
+    private static volatile OreFaceSlots[] faceSlots =
+            new OreFaceSlots[OreDepositOrePalette.MAX_ORES];
 
     public static ResourceLocation oreLocation(int oreIndex, int variant, int stage) {
         return ResourceLocation.fromNamespaceAndPath(
@@ -64,28 +61,37 @@ public record OreSpeckTextureSource() implements SpriteSource {
                 "block/generated/ore_specks/trace/" + oreIndex + "/" + variant + "/" + stage);
     }
 
+    static OreFaceSlots slotsFor(int oreIndex) {
+        OreFaceSlots[] slots = faceSlots;
+        if (oreIndex >= 0 && oreIndex < slots.length && slots[oreIndex] != null) {
+            return slots[oreIndex];
+        }
+        return OreFaceSlots.UNIFORM;
+    }
+
     @Override
     public void run(ResourceManager resourceManager, Output output) {
         OreDepositOreColors.clearCache();
         OreMapColors.clearCache();
         OreSpeckLibrary.clearCache();
         int resolution = OreSpeckLibrary.resolutionFor(resourceManager);
+        int variants = OreFaceSlots.variantCount(resolution);
         int generated = 0;
         for (int oreIndex = 0; oreIndex < OreDepositOrePalette.MAX_ORES; oreIndex++) {
             List<OreSpeckLayout> layouts =
                     OreSpeckLibrary.layoutsFor(
-                            resourceManager, oreIdAt(oreIndex), null, VARIANTS, resolution);
-            for (int variant = 0; variant < VARIANTS; variant++) {
+                            resourceManager, oreIdAt(oreIndex), variants, resolution);
+            for (int variant = 0; variant < variants; variant++) {
+                OreSpeckLayout layout = layouts.get(variant);
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                    double fill = OreVisualStages.fillFactor(stage);
                     addSprite(
                             output,
                             oreLocation(oreIndex, variant, stage),
-                            layouts.get(variant).renderOre(fill));
+                            layout.renderOreForStage(stage));
                     addSprite(
                             output,
                             traceLocation(oreIndex, variant, stage),
-                            layouts.get(variant).renderTrace(fill));
+                            layout.renderTraceForStage(stage));
                     generated += 2;
                 }
             }
@@ -121,9 +127,9 @@ public record OreSpeckTextureSource() implements SpriteSource {
     }
 
     /**
-     * Regenerates the slots from the server-resolved ores and loot drops directly in the block
-     * atlas. Returns false when called before the atlas/render thread is ready so the client tick
-     * handler can retry.
+     * Regenerates the slots from the server-resolved ore IDs directly in the block atlas. Returns
+     * false when called before the atlas/render thread is ready so the client tick handler can
+     * retry.
      */
     public static boolean applySyncedPalette() {
         if (!RenderSystem.isOnRenderThread()) {
@@ -145,35 +151,46 @@ public record OreSpeckTextureSource() implements SpriteSource {
         }
         // Same size the slots were stitched with during the last resource reload.
         int resolution = firstSlot.contents().width();
+        int variants = OreFaceSlots.variantCount(resolution);
 
         OreDepositOreColors.clearCache();
         OreMapColors.clearCache();
         OreSpeckLibrary.clearCache();
         atlas.bind();
+        OreFaceSlots[] slots = new OreFaceSlots[OreDepositOrePalette.MAX_ORES];
+        OreBakedFaces models = new OreBakedFaces();
         int updated = 0;
         for (int oreIndex = 0; oreIndex < slotCount; oreIndex++) {
-            List<OreSpeckLayout> layouts =
-                    OreSpeckLibrary.layoutsFor(
+            OreSpeckLibrary.FaceLayouts faces =
+                    OreSpeckLibrary.bakedLayoutsFor(
                             resourceManager,
-                            oreIdAt(oreIndex),
-                            OreDepositOrePalette.dropIdAt(oreIndex),
-                            VARIANTS,
-                            resolution);
-            for (int variant = 0; variant < VARIANTS; variant++) {
+                            OreDepositOrePalette.oreAt(oreIndex),
+                            resolution,
+                            models);
+            if (!OreFaceSlots.UNIFORM.equals(faces.slots())) {
+                slots[oreIndex] = faces.slots();
+            }
+            for (int variant = 0; variant < variants; variant++) {
+                OreSpeckLayout layout = faces.layouts().get(variant);
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                    double fill = OreVisualStages.fillFactor(stage);
                     updated +=
                             replaceSpritePixels(
                                     atlas,
                                     oreLocation(oreIndex, variant, stage),
-                                    layouts.get(variant).renderOre(fill));
+                                    layout.renderOreForStage(stage));
                     updated +=
                             replaceSpritePixels(
                                     atlas,
                                     traceLocation(oreIndex, variant, stage),
-                                    layouts.get(variant).renderTrace(fill));
+                                    layout.renderTraceForStage(stage));
                 }
             }
+        }
+        boolean faceMappingChanged = !Arrays.equals(faceSlots, slots);
+        faceSlots = slots;
+        if (faceMappingChanged && minecraft.level != null) {
+            // Compiled chunks can still point at an earlier assignment of faces to slots.
+            minecraft.levelRenderer.allChanged();
         }
         OresAndDrillsMod.LOGGER.debug(
                 "Ore deposit: regenerated {} speck sprites in place", updated);

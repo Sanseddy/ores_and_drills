@@ -9,30 +9,7 @@
     "#minecraft:base_stone_nether",
     "#minecraft:stone_ore_replaceables",
     "#minecraft:deepslate_ore_replaceables",
-    {
-      "id": "create:limestone",
-      "required": false
-    },
-    {
-      "id": "create:asurine",
-      "required": false
-    },
-    {
-      "id": "create:scoria",
-      "required": false
-    },
-    {
-      "id": "create:veridium",
-      "required": false
-    },
-    {
-      "id": "create:crimsite",
-      "required": false
-    },
-    {
-      "id": "create:ochrum",
-      "required": false
-    },
+    "#minecraft:dripstone_replaceable_blocks",
     {
       "id": "alexscaves:radrock",
       "required": false

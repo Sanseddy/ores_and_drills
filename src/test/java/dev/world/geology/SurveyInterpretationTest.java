@@ -12,6 +12,7 @@ import dev.world.geology.lidar.LidarSample;
 import dev.world.geology.ore.OreIdentification;
 import dev.world.geology.ore.OreSignature;
 import dev.world.geology.ore.VanillaOres;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -126,6 +127,154 @@ class SurveyInterpretationTest {
                     attached >= near * 0.9D,
                     "level " + level + ": " + attached + " of " + near + " points attached");
         }
+    }
+
+    @Test
+    void focusedScanCanReportAVeryRareButMeasuredMineralAtItsUnchangedProbability() {
+        SurveyInput input = survey(ScannerUpgrade.MAX_LEVEL);
+        SeismicForwardModel.Output output = SeismicForwardModel.run(input, () -> false);
+        assertNotNull(output);
+        // Keep the physical deposit identical but make that mineral extremely rare; only the
+        // prior changes. The station must not confuse low prevalence with poor signal fit.
+        List<OreSignature> rareTable =
+                VanillaOres.table().stream()
+                        .map(
+                                ore ->
+                                        ore.oreId().equals(IRON.oreId())
+                                                ? new OreSignature(
+                                                        ore.traits(), ore.mineral(), 0.00005D)
+                                                : ore)
+                        .toList();
+        var deposits =
+                Map.of(DEPOSIT, new SurveyInterpretation.DepositOre(IRON.oreId(), IRON.mineral()));
+        var focused =
+                SurveyInterpretation.interpret(input, output, deposits, rareTable, IRON.oreId());
+        var lead =
+                deposit(focused).candidates().stream()
+                        .filter(candidate -> candidate.oreId().equals(IRON.oreId()))
+                        .findFirst()
+                        .orElseThrow();
+        assertTrue(lead.probability() > 0.0D && lead.probability() < 0.005D);
+        int object = focused.indexOf(deposit(focused)) + 1;
+        assertTrue(
+                LidarExtraction.anomalies(input, output, focused, true).stream()
+                        .anyMatch(point -> point.sample().object() == object));
+    }
+
+    @Test
+    void coherentDeepEchoBecomesAWeakZoneInsteadOfBeingSilentlyDiscarded() {
+        var diamond = VanillaOres.signature("diamond");
+        var bodies =
+                DepositBodies.bodies(
+                        DEPOSIT,
+                        2,
+                        0,
+                        -56,
+                        0,
+                        12.5D,
+                        12.5D,
+                        6,
+                        diamond.mineral(),
+                        NaturalGeology.host(SurveyFixtures.SETTING, -56),
+                        1.0D);
+        var input =
+                new SurveyInput(
+                        SurveyMode.DETAILED,
+                        0,
+                        64,
+                        0,
+                        256,
+                        -59,
+                        SurveyFixtures.SETTING,
+                        new double[0],
+                        new double[0],
+                        1,
+                        false,
+                        bodies,
+                        List.of(),
+                        null,
+                        777L,
+                        ScannerUpgrade.MAX_LEVEL);
+        var deposits =
+                Map.of(
+                        DEPOSIT,
+                        new SurveyInterpretation.DepositOre(diamond.oreId(), diamond.mineral()));
+        int resolution = input.resolution();
+        int pixels = resolution * resolution;
+        int bins = input.bins();
+        int pixel = resolution / 2 * resolution + resolution / 2;
+        int bin = bins - 2;
+        int cell = pixel * bins + bin;
+        float[] amplitude = new float[pixels];
+        float[] sigma = new float[pixels];
+        Arrays.fill(sigma, 1.0F);
+        short[] depth = new short[pixels];
+        float[] lateral = new float[pixels];
+        Arrays.fill(lateral, (float) input.pixelSize());
+        var map =
+                new SurveyMap(
+                        input.mode(),
+                        input.centerX(),
+                        input.centerZ(),
+                        input.radius(),
+                        resolution,
+                        amplitude,
+                        sigma,
+                        depth,
+                        new byte[pixels],
+                        lateral,
+                        null);
+        int[] sources = new int[pixels];
+        int[] depthSources = new int[pixels * bins];
+        Arrays.fill(sources, SeismicForwardModel.SOURCE_NONE);
+        Arrays.fill(depthSources, SeismicForwardModel.SOURCE_NONE);
+        float[] volume = new float[pixels * bins];
+        // Stronger shallow echo in the same column is not an ore.
+        amplitude[pixel] = 5.3F;
+        depth[pixel] = 62;
+        sources[pixel] = SeismicForwardModel.SOURCE_CAVITY;
+        volume[pixel * bins] = 5.3F;
+        // A patch at a different depth, with the strengths observed in a dropped scan.
+        depthSources[cell] = 0;
+        volume[cell] = -3.0860F;
+        volume[cell + bins] = -3.0844F;
+        volume[cell + resolution * bins] = -3.0814F;
+        volume[cell + (resolution + 1) * bins] = -3.0804F;
+        var output = new SeismicForwardModel.Output(map, sources, volume, bins, depthSources);
+        var target =
+                deposit(
+                        SurveyInterpretation.interpret(
+                                input, output, deposits, VanillaOres.table()));
+        assertEquals(SurveyTarget.Detail.FOOTPRINT, target.detail());
+        assertEquals(input.datumY() - (bin + 0.5D) * input.binHeight(), target.y());
+        assertEquals(3.086D, target.intensity(), 1e-6);
+        assertTrue(target.candidates().stream().anyMatch(c -> c.oreId().equals(diamond.oreId())));
+        assertEquals(
+                SurveyTarget.Detail.FOOTPRINT,
+                deposit(
+                                SurveyInterpretation.interpret(
+                                        input,
+                                        output,
+                                        deposits,
+                                        VanillaOres.table(),
+                                        diamond.oreId()))
+                        .detail());
+        assertTrue(
+                LidarExtraction.anomalies(input, output, List.of(target)).stream()
+                        .anyMatch(point -> point.sample().object() == 1));
+
+        // One isolated cell, or neighbours with inconsistent polarity, are not a reflection.
+        volume[cell + (resolution + 1) * bins] *= -1.0F;
+        assertTrue(
+                SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table())
+                        .stream()
+                        .noneMatch(t -> t.key() == DEPOSIT));
+        volume[cell + (resolution + 1) * bins] *= -1.0F;
+        depthSources[cell] = SeismicForwardModel.SOURCE_NONE;
+        assertTrue(
+                SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table())
+                        .stream()
+                        .noneMatch(t -> t.key() == DEPOSIT));
     }
 
     @Test

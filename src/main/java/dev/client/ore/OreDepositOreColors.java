@@ -30,10 +30,7 @@ import net.minecraft.world.level.block.Block;
 
 /**
  * Resolves the colors of the item most likely dropped by an original ore block. The complete
- * frequency-weighted average colors the ore map, while the most common palette entries let {@link
- * OreSpeckLibrary} recognize which pixels of the original ore texture are ore specks. Only depends
- * on {@link ResourceManager} (no {@code ItemRenderer}/baked-model access) since this is also
- * resolved during atlas stitching, which runs before model baking in the reload order.
+ * frequency-weighted average colors the ore map. Colors are read from item resources.
  *
  * <p>Keyed by the ore block's own {@link ResourceLocation}, not a per-world {@code oreIndex}:
  * block-tag data (which {@link OreDepositOrePalette#availableIds()} partly depends on) isn't bound
@@ -51,15 +48,8 @@ public final class OreDepositOreColors {
 
     private static final Map<ResourceLocation, TextureColorAverager.Analysis> CACHE =
             new ConcurrentHashMap<>();
-    private static final Map<ResourceLocation, TextureColorAverager.Analysis> DROP_CACHE =
-            new ConcurrentHashMap<>();
 
     private OreDepositOreColors() {}
-
-    public static int[] paletteForOre(
-            ResourceManager resourceManager, ResourceLocation oreBlockId) {
-        return colorsForOre(resourceManager, oreBlockId).palette();
-    }
 
     /** Frequency-weighted RGB average of the ore's drop-item texture, or {@code -1} if absent. */
     public static int averageColorForOre(
@@ -69,37 +59,11 @@ public final class OreDepositOreColors {
 
     static void clearCache() {
         CACHE.clear();
-        DROP_CACHE.clear();
-    }
-
-    /** Resolves colors directly from the item id selected by the server-side loot table. */
-    static int[] paletteForDrop(ResourceManager resourceManager, ResourceLocation dropId) {
-        if (dropId == null) {
-            return TextureColorAverager.Analysis.EMPTY.palette();
-        }
-        return colorsForDrop(resourceManager, dropId).palette();
     }
 
     private static TextureColorAverager.Analysis colorsForOre(
             ResourceManager resourceManager, ResourceLocation oreBlockId) {
         return CACHE.computeIfAbsent(oreBlockId, id -> resolveColors(resourceManager, id));
-    }
-
-    private static TextureColorAverager.Analysis colorsForDrop(
-            ResourceManager resourceManager, ResourceLocation dropId) {
-        return DROP_CACHE.computeIfAbsent(
-                dropId,
-                id -> {
-                    TextureColorAverager.Analysis colors = colorsForItem(resourceManager, id);
-                    if (colors == null) {
-                        OresAndDrillsMod.LOGGER.debug(
-                                "Ore deposit: no texture found for synchronized drop {} - specks"
-                                        + " are detected without a palette",
-                                id);
-                        return TextureColorAverager.Analysis.EMPTY;
-                    }
-                    return colors;
-                });
     }
 
     private static TextureColorAverager.Analysis resolveColors(
@@ -120,8 +84,7 @@ public final class OreDepositOreColors {
         TextureColorAverager.Analysis colors = colorsForItem(resourceManager, displayDropId);
         if (colors == null) {
             OresAndDrillsMod.LOGGER.debug(
-                    "Ore deposit: no texture found for {} (resolved drop {}) - specks are detected"
-                            + " without a palette",
+                    "Ore map: no item texture found for {} (resolved drop {})",
                     oreBlockId,
                     displayDropId);
             return TextureColorAverager.Analysis.EMPTY;

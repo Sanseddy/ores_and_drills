@@ -6,6 +6,7 @@ import dev.world.level.levelgen.OreDepositPaletteData;
 import dev.world.level.levelgen.OreDepositStonePalette;
 import dev.world.level.levelgen.OreGenerationSummary;
 import dev.world.level.levelgen.OreTags;
+import dev.world.level.levelgen.ReplaceOreFeaturesBiomeModifier;
 import dev.world.level.storage.OreMapWorldId;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 public final class OreDepositPaletteSync {
     private OreDepositPaletteSync() {}
@@ -41,10 +43,17 @@ public final class OreDepositPaletteSync {
                 new OreGenerationSummaryPayload(
                         OreGenerationSummary.entries(),
                         OreGenerationSummary.replacedFeatures(level.registryAccess()));
+        OreDepositSourceHostsPayload sourceHosts =
+                new OreDepositSourceHostsPayload(
+                        ReplaceOreFeaturesBiomeModifier.sourceHosts(level.registryAccess(), ores));
         event.getRelevantPlayers()
                 .forEach(
                         player -> {
                             PacketDistributor.sendToPlayer(player, worldId);
+                            if (NetworkRegistry.hasChannel(
+                                    player.connection, OreDepositSourceHostsPayload.TYPE.id())) {
+                                PacketDistributor.sendToPlayer(player, sourceHosts);
+                            }
                             PacketDistributor.sendToPlayer(player, payload);
                             PacketDistributor.sendToPlayer(player, summary);
                         });

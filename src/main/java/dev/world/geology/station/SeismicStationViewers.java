@@ -205,6 +205,7 @@ public final class SeismicStationViewers {
         return new SeismicSurveyMapPayload(
                 station,
                 record.id(),
+                record.focusOre(),
                 record.mode().ordinal(),
                 record.level(),
                 map.centerX(),

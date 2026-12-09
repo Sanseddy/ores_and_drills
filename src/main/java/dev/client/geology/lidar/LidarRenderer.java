@@ -17,7 +17,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.IntUnaryOperator;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.FrustumIntersection;
@@ -49,6 +52,9 @@ public final class LidarRenderer implements AutoCloseable {
     private int highlightVersion = -1;
     private VertexBuffer overlay;
     private int lastVersion = -1;
+    private int filteredVersion = -1;
+    private int filterGeneration;
+    @Nullable private Set<Integer> visibleOres;
 
     /** Which layers a frame shows. */
     public enum Mode {
@@ -98,6 +104,8 @@ public final class LidarRenderer implements AutoCloseable {
         private int revision;
         private Part ore;
         private Part cave;
+        private Part filteredOre;
+        private int filterGeneration = -1;
         private float minX;
         private float minY;
         private float minZ;
@@ -113,6 +121,15 @@ public final class LidarRenderer implements AutoCloseable {
             if (cave != null) {
                 cave.close();
             }
+            clearFiltered();
+        }
+
+        private void clearFiltered() {
+            if (filteredOre != null) {
+                filteredOre.close();
+                filteredOre = null;
+            }
+            filterGeneration = -1;
         }
     }
 
@@ -165,6 +182,7 @@ public final class LidarRenderer implements AutoCloseable {
             ClientLidarMap map,
             LidarQuality quality,
             IntUnaryOperator objectColor,
+            @Nullable Set<Integer> oreFilter,
             float columnTop,
             float columnBottom) {
         if (time() > 30_000.0F || quality != builtQuality) {
@@ -176,6 +194,14 @@ public final class LidarRenderer implements AutoCloseable {
             bodiesVersion = -1;
             highlightVersion = -1;
             lastVersion = -1;
+            filteredVersion = -1;
+        }
+        if (!Objects.equals(visibleOres, oreFilter)) {
+            visibleOres = oreFilter;
+            filterGeneration++;
+            filteredVersion = -1;
+            bodiesVersion = -1;
+            meshes.values().forEach(Mesh::clearFiltered);
         }
         if (map.version() != lastVersion) {
             Iterator<Map.Entry<Long, Mesh>> iterator = meshes.entrySet().iterator();
@@ -207,6 +233,30 @@ public final class LidarRenderer implements AutoCloseable {
                 lastVersion = map.version();
             }
         }
+        if (visibleOres != null && filteredVersion != map.version()) {
+            int rebuilt = 0;
+            boolean pending = lastVersion != map.version();
+            for (Map.Entry<Long, Mesh> entry : meshes.entrySet()) {
+                Mesh mesh = entry.getValue();
+                if (mesh.filterGeneration == filterGeneration) {
+                    continue;
+                }
+                if (rebuilt == REBUILDS_PER_FRAME) {
+                    pending = true;
+                    break;
+                }
+                ClientLidarMap.Bucket bucket = map.buckets().get(entry.getKey());
+                if (bucket == null || mesh.revision != bucket.revision()) {
+                    continue;
+                }
+                mesh.filteredOre = buildFilteredOre(bucket, quality, objectColor, visibleOres);
+                mesh.filterGeneration = filterGeneration;
+                rebuilt++;
+            }
+            if (!pending) {
+                filteredVersion = map.version();
+            }
+        }
         int objectsVersion = map.objectVersion() * 31 + quality.ordinal();
         if (objectsVersion != bodiesVersion) {
             bodiesVersion = objectsVersion;
@@ -215,6 +265,11 @@ public final class LidarRenderer implements AutoCloseable {
             }
             PointList list = new PointList(originX, originY, originZ, epoch);
             for (LidarObject object : map.objects()) {
+                if (visibleOres != null
+                        && !object.kind().cave()
+                        && !visibleOres.contains(object.id())) {
+                    continue;
+                }
                 LidarPoints.body(
                         object,
                         columnTop,
@@ -281,6 +336,30 @@ public final class LidarRenderer implements AutoCloseable {
         mesh.ore = part(ore.points);
         mesh.cave = part(cave.points);
         return mesh;
+    }
+
+    private Part buildFilteredOre(
+            ClientLidarMap.Bucket bucket,
+            LidarQuality quality,
+            IntUnaryOperator colors,
+            Set<Integer> allowed) {
+        if (allowed.isEmpty()) {
+            return null;
+        }
+        PointList ore = new PointList(originX, originY, originZ, epoch);
+        for (int i = 0; i < bucket.samples().size(); i++) {
+            LidarSample sample = bucket.samples().get(i);
+            if (sample.kind().layer() == LidarSample.Layer.ORE
+                    && allowed.contains(sample.object())) {
+                LidarPoints.sample(
+                        sample,
+                        bucket.born()[i],
+                        quality.density(),
+                        colors.applyAsInt(sample.object()),
+                        ore);
+            }
+        }
+        return part(ore.points);
     }
 
     private static Part part(List<float[]> points) {
@@ -396,7 +475,9 @@ public final class LidarRenderer implements AutoCloseable {
         for (Mesh mesh : visible) {
             for (Part part :
                     new Part[] {
-                        frame.mode().ores() ? mesh.ore : null,
+                        frame.mode().ores()
+                                ? (visibleOres == null ? mesh.ore : mesh.filteredOre)
+                                : null,
                         frame.mode().caves() ? mesh.cave : null
                     }) {
                 if (part == null || part.full == null) {

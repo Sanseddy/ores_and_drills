@@ -8,7 +8,8 @@ import dev.OresAndDrillsMod;
 import dev.client.ore.speck.ArgbImage;
 import dev.client.ore.speck.OreSpeckAnalysis;
 import dev.client.ore.speck.OreSpeckLayout;
-import dev.world.level.levelgen.OreUnifier;
+import dev.world.level.levelgen.OreDepositOrePalette;
+import dev.world.level.levelgen.OreDepositStonePalette;
 import dev.world.level.levelgen.OreVisualStages;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,27 +24,27 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * Turns an ore block into its speck layout: reads the ore's own block texture, identifies the host
- * rock it was painted on, detects the specks with the drop palette and plans every fill state from
- * them. Cached per (ore, drop, resolution) and cleared on every resource reload, so resource pack
- * changes apply.
+ * rock it was painted on, removes its palette and plans every fill state from the remaining specks.
+ * Layouts are cached by ore and resolution and cleared on resource reload.
  */
 final class OreSpeckLibrary {
-    /**
-     * Rocks ore textures are commonly painted on; their pixels are excluded from speck detection.
-     */
+    private static final ResourceLocation STONE_TEXTURE =
+            ResourceLocation.withDefaultNamespace("block/stone");
+
+    /** Common hosts, available even before the world's block tags arrive. */
     private static final List<ResourceLocation> HOST_TEXTURES =
             List.of(
-                    ResourceLocation.withDefaultNamespace("block/stone"),
+                    STONE_TEXTURE,
                     ResourceLocation.withDefaultNamespace("block/deepslate"),
                     ResourceLocation.withDefaultNamespace("block/netherrack"),
                     ResourceLocation.withDefaultNamespace("block/end_stone"),
@@ -68,7 +69,7 @@ final class OreSpeckLibrary {
     static final int MAXIMUM_RESOLUTION = 32;
 
     private static final Map<Key, List<OreSpeckLayout>> CACHE = new ConcurrentHashMap<>();
-    private static volatile List<ArgbImage> hostImages;
+    private static volatile Map<ResourceLocation, ArgbImage> hostImages;
 
     private OreSpeckLibrary() {}
 
@@ -83,7 +84,7 @@ final class OreSpeckLibrary {
      * generated on this grid so they line up with the pixels of the rock they are drawn on.
      */
     static int resolutionFor(ResourceManager resourceManager) {
-        ArgbImage stone = readImage(resourceManager, HOST_TEXTURES.get(0));
+        ArgbImage stone = readImage(resourceManager, STONE_TEXTURE);
         int frame = stone == null ? OreSpeckAnalysis.GRID : Math.min(stone.width(), stone.height());
         int resolution = OreSpeckAnalysis.GRID;
         while (resolution * 2 <= Math.min(frame, MAXIMUM_RESOLUTION)) {
@@ -95,61 +96,156 @@ final class OreSpeckLibrary {
     /**
      * {@code variants} different arrangements of the same detected specks; the ore is analyzed only
      * once.
-     *
-     * @param dropId the server-resolved loot drop, or {@code null} before a world palette is known
-     *     (the drop is then guessed from the client-visible data)
      */
     static List<OreSpeckLayout> layoutsFor(
             ResourceManager resourceManager,
             @Nullable ResourceLocation oreId,
-            @Nullable ResourceLocation dropId,
             int variants,
             int resolution) {
         if (oreId == null) {
             return Collections.nCopies(
                     variants, OreSpeckLayout.plan(OreSpeckAnalysis.empty(resolution), 0L, 1.0D));
         }
-        ResourceLocation airId = BuiltInRegistries.ITEM.getKey(Items.AIR);
-        ResourceLocation effectiveDrop = dropId == null || dropId.equals(airId) ? null : dropId;
         return CACHE.computeIfAbsent(
-                new Key(oreId, effectiveDrop, variants, resolution),
-                key -> buildLayouts(resourceManager, key));
+                new Key(oreId, variants, resolution), key -> buildLayouts(resourceManager, key));
     }
 
+    static FaceLayouts bakedLayoutsFor(
+            ResourceManager resources, @Nullable Block ore, int resolution, OreBakedFaces models) {
+        ResourceLocation oreId = ore == null ? null : BuiltInRegistries.BLOCK.getKey(ore);
+        int variants = OreFaceSlots.variantCount(resolution);
+        Map<Direction, List<OreBakedFaces.Layer>> oreFaces =
+                ore == null ? Map.of() : models.layers(ore);
+        if (oreFaces.isEmpty()) {
+            List<OreSpeckLayout> layouts = layoutsFor(resources, oreId, variants, resolution);
+            return new FaceLayouts(
+                    layouts, OreFaceSlots.uniform(layouts.getFirst().hasProceduralOpening()));
+        }
+
+        List<ResourceLocation> hostIds = OreDepositOrePalette.sourceHostIds(oreId);
+        List<Map<Direction, List<OreBakedFaces.Layer>>> hostFaces =
+                hostIds.stream()
+                        .filter(BuiltInRegistries.BLOCK::containsKey)
+                        .map(BuiltInRegistries.BLOCK::get)
+                        .map(models::layers)
+                        .filter(faces -> !faces.isEmpty())
+                        .toList();
+        Map<ResourceLocation, ArgbImage> legacyHosts =
+                hostFaces.isEmpty()
+                        ? (hostIds.isEmpty()
+                                ? hostImages(resources)
+                                : hostImages(resources, hostIds, hostImages(resources)))
+                        : Map.of();
+
+        Map<FaceTextures, Integer> groups = new LinkedHashMap<>();
+        List<OreSpeckAnalysis> analyses = new ArrayList<>();
+        List<Integer> faceGroups = new ArrayList<>();
+        for (Direction face : Direction.values()) {
+            FaceTextures textures =
+                    new FaceTextures(
+                            oreFaces.getOrDefault(face, List.of()),
+                            hostFaces.stream()
+                                    .map(host -> host.getOrDefault(face, List.of()))
+                                    .filter(layers -> !layers.isEmpty())
+                                    .distinct()
+                                    .toList());
+            Integer group = groups.get(textures);
+            if (group == null) {
+                group = analyses.size();
+                groups.put(textures, group);
+                analyses.add(analyzeFace(textures, legacyHosts, models, resolution));
+            }
+            faceGroups.add(group);
+        }
+
+        OreFaceSlots.FaceAnalyses selected = OreFaceSlots.resolve(faceGroups, analyses);
+        List<OreSpeckAnalysis> selectedGroups = selected.groups();
+        List<OreSpeckLayout> layouts = new ArrayList<>(variants);
+        for (int variant = 0; variant < variants; variant++) {
+            layouts.add(
+                    OreSpeckLayout.planVariant(
+                            selectedGroups.get(variant % selectedGroups.size()),
+                            seedFor(oreId, variant),
+                            OreVisualStages.maximumFillFactor(),
+                            variant / selectedGroups.size()));
+        }
+        OreFaceSlots slots = selected.slots();
+        OresAndDrillsMod.LOGGER.debug(
+                "Ore deposit: {} uses {} model face groups ({} procedural)",
+                oreId,
+                selectedGroups.size(),
+                slots.proceduralGroups().stream().filter(Boolean::booleanValue).count());
+        return new FaceLayouts(List.copyOf(layouts), slots);
+    }
+
+    private static OreSpeckAnalysis analyzeFace(
+            FaceTextures textures,
+            Map<ResourceLocation, ArgbImage> legacyHosts,
+            OreBakedFaces models,
+            int resolution) {
+        List<OreBakedFaces.Layer> oreLayers =
+                textures.ore().stream()
+                        .filter(
+                                layer ->
+                                        !legacyHosts.containsKey(layer.texture())
+                                                && textures.host().stream()
+                                                        .noneMatch(host -> host.contains(layer)))
+                        .toList();
+        if (oreLayers.isEmpty()) {
+            return OreSpeckAnalysis.empty(resolution);
+        }
+
+        ArgbImage ore = models.surface(oreLayers);
+        List<ArgbImage> hosts = textures.host().stream().map(models::surface).toList();
+        if (hosts.isEmpty()) {
+            hosts = List.copyOf(legacyHosts.values());
+        }
+        return analyze(ore, hosts.size() == 1 ? hosts.getFirst() : null, hosts, resolution);
+    }
+
+    record FaceLayouts(List<OreSpeckLayout> layouts, OreFaceSlots slots) {}
+
+    private record FaceTextures(
+            List<OreBakedFaces.Layer> ore, List<List<OreBakedFaces.Layer>> host) {}
+
     private static List<OreSpeckLayout> buildLayouts(ResourceManager resourceManager, Key key) {
-        // A deepslate ore is drawn with its stone ore's specks; the block in the world stays the
-        // deepslate one.
-        ResourceLocation textureOreId = textureOreFor(key.oreId());
-        int[] palette =
-                key.dropId() != null
-                        ? OreDepositOreColors.paletteForDrop(resourceManager, key.dropId())
-                        : OreDepositOreColors.paletteForOre(resourceManager, textureOreId);
+        ResourceLocation oreId = key.oreId();
+        Map<ResourceLocation, ArgbImage> hosts = hostImages(resourceManager);
+        List<ResourceLocation> spawnBlocks = OreDepositOrePalette.sourceHostIds(oreId);
+        Map<ResourceLocation, ArgbImage> spawnHosts =
+                hostImages(resourceManager, spawnBlocks, hosts);
+        Iterable<ArgbImage> candidatesForHost =
+                spawnHosts.isEmpty() ? hosts.values() : spawnHosts.values();
+        ArgbImage preferredHost =
+                spawnBlocks.size() == 1 && !spawnHosts.isEmpty()
+                        ? spawnHosts.values().iterator().next()
+                        : null;
 
         // A model can reference several textures: a resource pack may draw the ore as a stone layer
-        // plus a transparent overlay, or give the ore different faces. The overlay wins; otherwise
-        // the texture with the most ore pixels. Known rock textures are never the ore itself.
+        // plus a transparent overlay, or give the ore different faces. Prefer the overlay, then
+        // the texture with the most detected ore pixels, then the first solid ore surface.
         // Tinted layers are read in the color the game draws them with, and stacked ore layers (a
         // pattern plus a secondary layer, as material-based mods draw ores) are also tried
         // together, as they appear in the world.
         Block textureOre =
-                BuiltInRegistries.BLOCK.containsKey(textureOreId)
-                        ? BuiltInRegistries.BLOCK.get(textureOreId)
+                BuiltInRegistries.BLOCK.containsKey(oreId)
+                        ? BuiltInRegistries.BLOCK.get(oreId)
                         : null;
         List<OreModelLayers.Layer> modelLayers = new ArrayList<>();
-        for (ResourceLocation modelId : blockStateModels(resourceManager, textureOreId)) {
+        for (ResourceLocation modelId : blockStateModels(resourceManager, oreId)) {
             modelLayers.addAll(OreModelLayers.layers(resourceManager, modelId));
         }
         Map<ResourceLocation, Integer> tintIndices = OreModelLayers.tintIndices(modelLayers);
         List<ResourceLocation> layerTextures = OreModelLayers.textures(modelLayers);
         Set<ResourceLocation> candidates =
-                new LinkedHashSet<>(blockTextures(resourceManager, textureOreId));
+                new LinkedHashSet<>(blockTextures(resourceManager, oreId));
         candidates.addAll(layerTextures);
 
         OreSpeckAnalysis analysis = OreSpeckAnalysis.empty(key.resolution());
         String oreTexture = null;
         Map<ResourceLocation, ArgbImage> oreLayers = new LinkedHashMap<>();
         for (ResourceLocation candidate : candidates) {
-            if (HOST_TEXTURES.contains(candidate)) {
+            if (hosts.containsKey(candidate) || spawnHosts.containsKey(candidate)) {
                 continue;
             }
             ArgbImage image = readImage(resourceManager, candidate);
@@ -164,7 +260,7 @@ final class OreSpeckLibrary {
                 oreLayers.put(candidate, image);
             }
             OreSpeckAnalysis candidateAnalysis =
-                    analyze(resourceManager, image, palette, key.resolution());
+                    analyze(image, preferredHost, candidatesForHost, key.resolution());
             if (isBetter(candidateAnalysis, analysis)) {
                 analysis = candidateAnalysis;
                 oreTexture = candidate.toString();
@@ -176,50 +272,39 @@ final class OreSpeckLibrary {
                 stacked = stacked == null ? layer : stacked.over(layer);
             }
             OreSpeckAnalysis stackedAnalysis =
-                    analyze(resourceManager, stacked, palette, key.resolution());
+                    analyze(stacked, preferredHost, candidatesForHost, key.resolution());
             if (isBetter(stackedAnalysis, analysis)) {
                 analysis = stackedAnalysis;
                 oreTexture = "stacked " + oreLayers.keySet();
             }
         }
-        if (analysis.total() == 0) {
-            analysis = OreSpeckAnalysis.synthetic(palette, key.resolution());
-        }
-
         OresAndDrillsMod.LOGGER.debug(
-                "Ore deposit: {} (texture {} of {}, drop {}) -> {}",
-                key.oreId(),
-                oreTexture,
-                textureOreId,
-                key.dropId(),
-                analysis.summary());
+                "Ore deposit: {} (texture {}) -> {}", oreId, oreTexture, analysis.summary());
         List<OreSpeckLayout> layouts = new ArrayList<>(key.variants());
         for (int variant = 0; variant < key.variants(); variant++) {
             layouts.add(
-                    OreSpeckLayout.plan(
+                    OreSpeckLayout.planVariant(
                             analysis,
                             seedFor(key.oreId(), variant),
-                            OreVisualStages.maximumFillFactor()));
+                            OreVisualStages.maximumFillFactor(),
+                            variant));
         }
         return List.copyOf(layouts);
     }
 
     private static OreSpeckAnalysis analyze(
-            ResourceManager resourceManager, ArgbImage image, int[] palette, int resolution) {
-        ArgbImage host = OreSpeckAnalysis.pickHost(image, hostImages(resourceManager), resolution);
-        return OreSpeckAnalysis.analyze(image, host, palette, resolution);
-    }
-
-    private static ResourceLocation textureOreFor(ResourceLocation oreId) {
-        if (!BuiltInRegistries.BLOCK.containsKey(oreId)) {
-            return oreId;
-        }
-        Block stoneOre = OreUnifier.stoneVariantOfDeepslate(BuiltInRegistries.BLOCK.get(oreId));
-        ResourceLocation stoneOreId = BuiltInRegistries.BLOCK.getKey(stoneOre);
-        return stoneOreId == null ? oreId : stoneOreId;
+            ArgbImage image,
+            @Nullable ArgbImage preferredHost,
+            Iterable<ArgbImage> hosts,
+            int resolution) {
+        ArgbImage host = OreSpeckAnalysis.pickHost(image, hosts, resolution);
+        return OreSpeckAnalysis.analyze(image, host == null ? preferredHost : host, resolution);
     }
 
     private static boolean isBetter(OreSpeckAnalysis candidate, OreSpeckAnalysis current) {
+        if (current.source() == OreSpeckAnalysis.Source.NONE) {
+            return candidate.source() != OreSpeckAnalysis.Source.NONE;
+        }
         if (candidate.total() == 0) {
             return false;
         }
@@ -245,18 +330,47 @@ final class OreSpeckLibrary {
         return hash ^ (hash >>> 33);
     }
 
-    private static List<ArgbImage> hostImages(ResourceManager resourceManager) {
-        List<ArgbImage> images = hostImages;
+    private static Map<ResourceLocation, ArgbImage> hostImages(ResourceManager resourceManager) {
+        Map<ResourceLocation, ArgbImage> images = hostImages;
         if (images == null) {
-            List<ArgbImage> loaded = new ArrayList<>(HOST_TEXTURES.size());
-            for (ResourceLocation texture : HOST_TEXTURES) {
+            Set<ResourceLocation> textures = new LinkedHashSet<>(HOST_TEXTURES);
+            for (var holder :
+                    BuiltInRegistries.BLOCK.getTagOrEmpty(OreDepositStonePalette.STONES)) {
+                ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(holder.value());
+                textures.addAll(blockTextures(resourceManager, blockId));
+            }
+
+            Map<ResourceLocation, ArgbImage> loaded = new LinkedHashMap<>();
+            for (ResourceLocation texture : textures) {
                 ArgbImage image = readImage(resourceManager, texture);
                 if (image != null) {
-                    loaded.add(image);
+                    loaded.put(texture, image);
                 }
             }
-            images = List.copyOf(loaded);
+            images = Collections.unmodifiableMap(loaded);
             hostImages = images;
+        }
+        return images;
+    }
+
+    private static Map<ResourceLocation, ArgbImage> hostImages(
+            ResourceManager resourceManager,
+            List<ResourceLocation> blocks,
+            Map<ResourceLocation, ArgbImage> knownImages) {
+        Map<ResourceLocation, ArgbImage> images = new LinkedHashMap<>();
+        for (ResourceLocation block : blocks) {
+            for (ResourceLocation texture : blockTextures(resourceManager, block)) {
+                if (images.containsKey(texture)) {
+                    continue;
+                }
+                ArgbImage image = knownImages.get(texture);
+                if (image == null) {
+                    image = readImage(resourceManager, texture);
+                }
+                if (image != null) {
+                    images.put(texture, image);
+                }
+            }
         }
         return images;
     }
@@ -373,15 +487,11 @@ final class OreSpeckLibrary {
     }
 
     /** Swapping red and blue is its own inverse, so this converts in both directions. */
-    private static int abgrToArgb(int color) {
+    static int abgrToArgb(int color) {
         return (color & 0xFF00FF00) | ((color & 0xFF) << 16) | ((color >> 16) & 0xFF);
     }
 
-    private record Key(
-            ResourceLocation oreId,
-            @Nullable ResourceLocation dropId,
-            int variants,
-            int resolution) {
+    private record Key(ResourceLocation oreId, int variants, int resolution) {
         Key {
             Objects.requireNonNull(oreId);
         }

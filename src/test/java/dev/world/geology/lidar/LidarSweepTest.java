@@ -29,6 +29,19 @@ class LidarSweepTest {
     }
 
     private static LidarObject target(float x, float error) {
+        return target(
+                x,
+                error,
+                List.of(
+                        new SurveyTarget.Candidate(
+                                OreIdentification.Source.ORE,
+                                OreTraits.Category.METALLIC,
+                                "minecraft:iron_ore",
+                                0.7D)));
+    }
+
+    private static LidarObject target(
+            float x, float error, List<SurveyTarget.Candidate> candidates) {
         return new LidarObject(
                 0,
                 LidarObject.Kind.TARGET,
@@ -52,12 +65,7 @@ class LidarSweepTest {
                 0,
                 1,
                 100L,
-                List.of(
-                        new SurveyTarget.Candidate(
-                                OreIdentification.Source.ORE,
-                                OreTraits.Category.METALLIC,
-                                "minecraft:iron_ore",
-                                0.7D)));
+                candidates);
     }
 
     @Test
@@ -130,6 +138,36 @@ class LidarSweepTest {
         assertEquals(12.0F, refined.x(), 1.0E-3F);
         assertTrue(refined.positionError() < 10.0F);
         assertTrue(refined.candidates().getFirst().probability() > 0.7D);
+    }
+
+    @Test
+    void focusedRescanKeepsAWeakLeadAtItsMeasuredProbability() {
+        LidarMap map = new LidarMap(10_000, 64);
+        new LidarSweep(map, context(1L), List.of(), List.of(target(10, 10)), List.of(), List.of())
+                .advance(map, Double.MAX_VALUE, Double.MAX_VALUE);
+
+        var rare =
+                new SurveyTarget.Candidate(
+                        OreIdentification.Source.ORE,
+                        OreTraits.Category.GEM,
+                        "minecraft:diamond_ore",
+                        0.0006D);
+        var fresh = target(14, 10, List.of(rare));
+        new LidarSweep(
+                        map,
+                        context(2L),
+                        List.of(cell(4L, 14, 1)),
+                        List.of(fresh),
+                        List.of(),
+                        List.of(),
+                        true)
+                .advance(map, Double.MAX_VALUE, Double.MAX_VALUE);
+
+        assertEquals(1, map.objects().size());
+        LidarObject merged = map.objects().getFirst();
+        assertEquals(List.of(rare), merged.candidates());
+        assertTrue(merged.positionError() < 10.0F);
+        assertEquals(merged.id(), map.samples(LidarMap.bucketKey(14, 0, 0)).getFirst().object());
     }
 
     @Test

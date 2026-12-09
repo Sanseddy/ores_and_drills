@@ -142,6 +142,100 @@ public final class OreSpeck {
         return fromAbsolutePixels(croppedXs, croppedYs, croppedColors, resolution);
     }
 
+    /** Partitions the original pixels into connected pieces, without discarding any color. */
+    List<OreSpeck> partition(int maximumSize, Random random) {
+        if (size() <= maximumSize) {
+            return List.of(this);
+        }
+        int[] index = new int[width * height];
+        Arrays.fill(index, -1);
+        for (int pixel = 0; pixel < size(); pixel++) {
+            index[ys[pixel] * width + xs[pixel]] = pixel;
+        }
+        boolean[] taken = new boolean[size()];
+        int[] part = new int[maximumSize];
+        int start = random.nextInt(size());
+        List<OreSpeck> pieces = new ArrayList<>();
+        for (int offset = 0; offset < size(); offset++) {
+            int root = (start + offset) % size();
+            if (taken[root]) {
+                continue;
+            }
+            int count = 1;
+            part[0] = root;
+            taken[root] = true;
+            for (int next = 0; next < count && count < maximumSize; next++) {
+                int pixel = part[next];
+                for (int y = Math.max(0, ys[pixel] - 1);
+                        y < Math.min(height, ys[pixel] + 2) && count < maximumSize;
+                        y++) {
+                    for (int x = Math.max(0, xs[pixel] - 1);
+                            x < Math.min(width, xs[pixel] + 2) && count < maximumSize;
+                            x++) {
+                        int neighbor = index[y * width + x];
+                        if (neighbor >= 0 && !taken[neighbor]) {
+                            part[count++] = neighbor;
+                            taken[neighbor] = true;
+                        }
+                    }
+                }
+            }
+            int[] pieceXs = new int[count];
+            int[] pieceYs = new int[count];
+            int[] pieceColors = new int[count];
+            for (int pixel = 0; pixel < count; pixel++) {
+                int source = part[pixel];
+                pieceXs[pixel] = originX + xs[source];
+                pieceYs[pixel] = originY + ys[source];
+                pieceColors[pixel] = colors[source];
+            }
+            pieces.add(fromAbsolutePixels(pieceXs, pieceYs, pieceColors, resolution));
+        }
+        return pieces;
+    }
+
+    /** Grows from the center through connected pixels so partial specks keep a natural outline. */
+    int[] growthOrder() {
+        int[] order = new int[size()];
+        double meanX = 0.0D;
+        double meanY = 0.0D;
+        for (int pixel = 0; pixel < size(); pixel++) {
+            meanX += xs[pixel];
+            meanY += ys[pixel];
+        }
+        meanX /= size();
+        meanY /= size();
+
+        int[] remaining = new int[width * height];
+        Arrays.fill(remaining, -1);
+        double nearest = Double.POSITIVE_INFINITY;
+        for (int pixel = 0; pixel < size(); pixel++) {
+            remaining[ys[pixel] * width + xs[pixel]] = pixel;
+            double dx = xs[pixel] - meanX;
+            double dy = ys[pixel] - meanY;
+            double distance = dx * dx + dy * dy;
+            if (distance < nearest) {
+                nearest = distance;
+                order[0] = pixel;
+            }
+        }
+        remaining[ys[order[0]] * width + xs[order[0]]] = -1;
+        int end = 1;
+        for (int next = 0; next < end; next++) {
+            int pixel = order[next];
+            for (int y = Math.max(0, ys[pixel] - 1); y < Math.min(height, ys[pixel] + 2); y++) {
+                for (int x = Math.max(0, xs[pixel] - 1); x < Math.min(width, xs[pixel] + 2); x++) {
+                    int index = y * width + x;
+                    if (remaining[index] >= 0) {
+                        order[end++] = remaining[index];
+                        remaining[index] = -1;
+                    }
+                }
+            }
+        }
+        return order;
+    }
+
     /** X of the bounding box on the original texture. */
     public int originX() {
         return originX;

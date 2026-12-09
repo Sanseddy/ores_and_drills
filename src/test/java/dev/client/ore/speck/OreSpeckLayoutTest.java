@@ -104,8 +104,7 @@ class OreSpeckLayoutTest {
                 plan(
                         OreSpeckAnalysis.analyze(
                                 SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE),
-                                host,
-                                SpeckTestTextures.IRON_PALETTE));
+                                host));
 
         assertEquals(9, layout.baseCount());
         assertEquals(3, opaquePixels(layout.renderOre(0.08D)));
@@ -115,10 +114,16 @@ class OreSpeckLayoutTest {
     void everyStateIsNestedInsideTheNextRicherOne() {
         for (OreSpeckAnalysis analysis :
                 List.of(SpeckTestTextures.exampleAnalysis(), twelveSpecks(), singleLargeSpeck())) {
-            OreSpeckLayout layout = plan(analysis);
+            OreSpeckLayout layout =
+                    OreSpeckLayout.planVariant(
+                            analysis, SEED, OreVisualStages.maximumFillFactor(), 0);
             int[] previous = null;
             for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                int[] current = layout.renderOre(OreVisualStages.fillFactor(stage)).pixels();
+                ArgbImage rendered = layout.renderOreForStage(stage);
+                assertEquals(
+                        Math.round(OreVisualStages.fillFactor(stage) * analysis.totalPixels()),
+                        opaquePixels(rendered));
+                int[] current = rendered.pixels();
                 if (previous != null) {
                     for (int index = 0; index < current.length; index++) {
                         if (previous[index] != 0) {
@@ -131,6 +136,62 @@ class OreSpeckLayoutTest {
                 }
                 previous = current;
             }
+        }
+    }
+
+    @Test
+    void proceduralOpeningsStayStableAndRevealTheWholeTexture() {
+        for (int size : new int[] {16, 32}) {
+            int[] colors = new int[size * size];
+            for (int index = 0; index < colors.length; index++) {
+                colors[index] = 0xFFB26740 + index;
+            }
+            ArgbImage ore = new ArgbImage(size, size, colors);
+            OreSpeckAnalysis analysis = OreSpeckAnalysis.analyze(ore, null, size);
+            int[] coverage = new int[OreVisualStages.COUNT];
+            java.util.Set<String> arrangements = new java.util.HashSet<>();
+            for (int variant = 0; variant < 12; variant++) {
+                OreSpeckLayout layout =
+                        OreSpeckLayout.planVariant(analysis, SEED + variant, 1.6D, variant);
+                ArgbImage previous = ArgbImage.blank(size, size);
+                int[] synthesized = layout.renderOreForStage(OreVisualStages.COUNT - 1).pixels();
+                java.util.Set<Integer> palette = new java.util.HashSet<>();
+                for (int color : colors) {
+                    palette.add(color);
+                }
+                for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
+                    ArgbImage current = layout.renderOreForStage(stage);
+                    int pixels = opaquePixels(current);
+                    assertTrue(pixels > opaquePixels(previous));
+                    if (variant == 0) {
+                        coverage[stage] = pixels;
+                    } else {
+                        assertEquals(coverage[stage], pixels);
+                    }
+                    for (int index = 0; index < colors.length; index++) {
+                        assertTrue(
+                                current.pixels()[index] == 0
+                                        || palette.contains(current.pixels()[index]));
+                        assertTrue(
+                                current.pixels()[index] == 0
+                                        || current.pixels()[index] == synthesized[index]);
+                        if (previous.pixels()[index] != 0) {
+                            assertEquals(previous.pixels()[index], current.pixels()[index]);
+                        }
+                    }
+                    assertEquals(0, opaquePixels(layout.renderTraceForStage(stage)));
+                    previous = current;
+                }
+                assertArrayEquals(synthesized, previous.pixels());
+                int[] middle = layout.renderOreForStage(OreVisualStages.NORMAL_STAGE).pixels();
+                assertArrayEquals(
+                        middle,
+                        OreSpeckLayout.planVariant(analysis, SEED + variant, 1.6D, variant)
+                                .renderOreForStage(OreVisualStages.NORMAL_STAGE)
+                                .pixels());
+                arrangements.add(Arrays.toString(middle));
+            }
+            assertEquals(12, arrangements.size());
         }
     }
 
@@ -261,6 +322,94 @@ class OreSpeckLayoutTest {
     }
 
     @Test
+    void variantsChangeShapesWhilePreservingCoverageAndPalette() {
+        OreSpeckAnalysis analysis = SpeckTestTextures.exampleAnalysis();
+        double maximum = OreVisualStages.maximumFillFactor();
+        var scattered = OreSpeckLayout.planVariant(analysis, SEED, maximum, 0);
+        var fragmented = OreSpeckLayout.planVariant(analysis, SEED, maximum, 3);
+
+        assertTrue(fragmented.normalPlacements().size() > scattered.normalPlacements().size());
+
+        int[] source = scattered.renderOre(1.0D).pixels().clone();
+        Arrays.sort(source);
+        for (int variant = 0; variant < 12; variant++) {
+            var layout = OreSpeckLayout.planVariant(analysis, SEED, maximum, variant);
+            int[] normal = layout.renderOre(1.0D).pixels();
+            int[] depleted = layout.renderOre(0.55D).pixels();
+            int[] sorted = normal.clone();
+            Arrays.sort(sorted);
+            assertArrayEquals(source, sorted);
+            assertEquals(
+                    Math.round(analysis.totalPixels() * 0.55D),
+                    opaquePixels(layout.renderOre(0.55D)));
+            assertEquals(
+                    Math.round(analysis.totalPixels() * maximum),
+                    opaquePixels(layout.renderOre(maximum)));
+            assertArrayEquals(
+                    normal,
+                    OreSpeckLayout.planVariant(analysis, SEED, maximum, variant)
+                            .renderOre(1.0D)
+                            .pixels());
+            for (int index = 0; index < normal.length; index++) {
+                int color = normal[index];
+                assertTrue(depleted[index] == 0 || depleted[index] == color);
+            }
+        }
+    }
+
+    @Test
+    void depletionRemainsVisibleOnBothHalvesOfAPatternedFace() {
+        OreSpeckAnalysis analysis = SpeckTestTextures.exampleAnalysis();
+        double maximum = OreVisualStages.maximumFillFactor();
+        for (int variant = 0; variant < 12; variant++) {
+            OreSpeckLayout layout = OreSpeckLayout.planVariant(analysis, SEED, maximum, variant);
+            for (double fill : new double[] {0.2D, 0.55D, 1.0D, maximum}) {
+                ArgbImage image = layout.renderOre(fill);
+                int left = 0;
+                int top = 0;
+                int total = opaquePixels(image);
+                for (int y = 0; y < image.height(); y++) {
+                    for (int x = 0; x < image.width(); x++) {
+                        if (image.get(x, y) != 0) {
+                            left += x < image.width() / 2 ? 1 : 0;
+                            top += y < image.height() / 2 ? 1 : 0;
+                        }
+                    }
+                }
+                int minimum = Math.max(1, total / 8);
+                String context = "variant " + variant + ", fill " + fill;
+                assertTrue(Math.min(left, total - left) >= minimum, "left/right: " + context);
+                assertTrue(Math.min(top, total - top) >= minimum, "top/bottom: " + context);
+            }
+        }
+    }
+
+    @Test
+    void nearlyEmptyFaceRetainsSmallConnectedSpecks() {
+        OreSpeckAnalysis analysis = SpeckTestTextures.exampleAnalysis();
+        double maximum = OreVisualStages.maximumFillFactor();
+        for (int variant = 0; variant < 12; variant++) {
+            OreSpeckLayout layout = OreSpeckLayout.planVariant(analysis, SEED, maximum, variant);
+            ArgbImage sparse = layout.renderOreForStage(0);
+            ArgbImage depleted = layout.renderOreForStage(1);
+            boolean[] mask = new boolean[sparse.pixels().length];
+            for (int pixel = 0; pixel < mask.length; pixel++) {
+                if (sparse.pixels()[pixel] != 0) {
+                    mask[pixel] = true;
+                    assertEquals(depleted.pixels()[pixel], sparse.pixels()[pixel]);
+                }
+            }
+            assertEquals(Math.round(analysis.totalPixels() * 0.2D), opaquePixels(sparse));
+            int isolated =
+                    OreSpeckAnalysis.connectedSpecks(sparse, mask).stream()
+                            .filter(speck -> speck.size() == 1)
+                            .mapToInt(OreSpeck::size)
+                            .sum();
+            assertTrue(isolated <= 1, "variant " + variant);
+        }
+    }
+
+    @Test
     void sameSeedGivesTheSameLayout() {
         OreSpeckAnalysis analysis = SpeckTestTextures.exampleAnalysis();
         for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
@@ -324,9 +473,7 @@ class OreSpeckLayoutTest {
         ArgbImage host = SpeckTestTextures.host();
         OreSpeckAnalysis analysis =
                 OreSpeckAnalysis.analyze(
-                        SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE),
-                        host,
-                        SpeckTestTextures.IRON_PALETTE);
+                        SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE), host);
         assertEquals(12, analysis.total());
         assertEquals(6, analysis.count(OreSpeckType.TYPE_1));
         assertEquals(4, analysis.count(OreSpeckType.TYPE_2));
@@ -342,8 +489,6 @@ class OreSpeckLayoutTest {
         map[7] = "....xxxxx.......";
         ArgbImage host = SpeckTestTextures.host();
         return OreSpeckAnalysis.analyze(
-                SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE),
-                host,
-                SpeckTestTextures.IRON_PALETTE);
+                SpeckTestTextures.ore(host, map, SpeckTestTextures.IRON_PALETTE), host);
     }
 }

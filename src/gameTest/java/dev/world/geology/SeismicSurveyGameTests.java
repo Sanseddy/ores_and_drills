@@ -334,6 +334,59 @@ public final class SeismicSurveyGameTests {
                 });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 20 * 60 * 3)
+    public static void exampleUraniumForecastSurvivesCancellingAnotherStation(
+            GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        if (level.getRecipeManager()
+                .byKey(ResourceLocation.parse("ores_and_drills:uranium"))
+                .isEmpty()) {
+            helper.succeed();
+            return;
+        }
+
+        BlockPos station = new BlockPos(REMOTE + 50000, 70, -REMOTE);
+        ChunkPos probe = new ChunkPos(station);
+        helper.assertTrue(
+                level.getChunkSource().getChunkNow(probe.x, probe.z) == null, "Probe is loaded");
+        SurveyRequest first =
+                request(
+                        level,
+                        "uranium-shared-first",
+                        SurveyMode.REGIONAL,
+                        station,
+                        1024,
+                        List.of());
+        SurveyRequest second =
+                request(
+                        level,
+                        "uranium-shared-second",
+                        SurveyMode.REGIONAL,
+                        station,
+                        1024,
+                        List.of());
+        SeismicSurveyService.submit(level, first);
+        SurveyJob survivor = SeismicSurveyService.submit(level, second);
+        long started = level.getGameTime();
+        helper.runAfterDelay(3, () -> SeismicSurveyService.release(level, first.stationId()));
+        helper.succeedWhen(
+                () -> {
+                    SeismicSurveyService.find(level, second.stationId());
+                    helper.assertTrue(
+                            survivor.isDone(), "Overworld uranium survey is still running");
+                    helper.assertTrue(
+                            !survivor.failed(), "Shared survey failed: " + survivor.failure());
+                    helper.assertTrue(
+                            level.getChunkSource().getChunkNow(probe.x, probe.z) == null
+                                    && !savedOnDisk(level, probe),
+                            "The forecast loaded or generated a chunk");
+                    System.out.printf(
+                            "Example uranium: Overworld survey completed in %d ticks%n",
+                            level.getGameTime() - started);
+                    SeismicSurveyService.release(level, second.stationId());
+                });
+    }
+
     // ------------------------------------------------------------------------------------------
     // 5. Same seed, configuration and equipment: same result
 

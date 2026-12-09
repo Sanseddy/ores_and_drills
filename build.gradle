@@ -134,6 +134,7 @@ dependencies {
     compileOnly('dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0') { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // Same Gson as Minecraft 1.21.1, for tests of code that walks encoded worldgen JSON.
     testImplementation 'com.google.code.gson:gson:2.10.1'
     // The LiDAR camera math is unit-tested against the JOML version Minecraft ships.

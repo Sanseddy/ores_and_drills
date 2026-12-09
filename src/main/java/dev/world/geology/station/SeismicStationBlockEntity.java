@@ -10,6 +10,7 @@ import dev.world.block.entity.drill.EnergyBuffer;
 import dev.world.geology.CaveAnalyzer;
 import dev.world.geology.GeologySavedData;
 import dev.world.geology.NaturalGeology;
+import dev.world.geology.OreFocus;
 import dev.world.geology.RockCatalog;
 import dev.world.geology.RockPhysics;
 import dev.world.geology.RockProperties;
@@ -64,7 +65,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>The seismic front reaches the survey radius when the last impact lands. The cave analyser's
  * front moves at the analyser's own speed, so a slow analyser keeps the station processing after
  * the impacts end. Nothing is folded into the map before the computation behind it is finished, and
- * then at most {@link #CATCH_UP_TICKS} worth of radius per tick, so a late result still spreads out
+ * then catches up over {@link #CATCH_UP_TICKS} ticks, so a late result still spreads out
  * instead of appearing at once.
  */
 public final class SeismicStationBlockEntity extends BlockEntity
@@ -81,7 +82,7 @@ public final class SeismicStationBlockEntity extends BlockEntity
     private static final int WAVE_TICKS = 10;
 
     /** Least number of ticks a front needs to sweep its whole radius once data are available. */
-    public static final int CATCH_UP_TICKS = 60;
+    public static final int CATCH_UP_TICKS = 20;
 
     public static final int STATUS_NONE = 0;
     public static final int STATUS_FINISHED = 1;
@@ -108,6 +109,7 @@ public final class SeismicStationBlockEntity extends BlockEntity
     private UUID stationId;
     private StationState state = StationState.IDLE;
     private SurveyMode mode = SurveyMode.REGIONAL;
+    private String focusOre = "";
     private int pulseTicks;
     private int requiredTicks;
     private int phaseTicks;
@@ -326,8 +328,12 @@ public final class SeismicStationBlockEntity extends BlockEntity
 
     /** Starts the survey of preset {@code index}; false when one is already running. */
     public boolean startSurvey(int index) {
+        return startSurvey(index, "");
+    }
+
+    public boolean startSurvey(int index, String ore) {
         SurveyPreset preset = preset(index);
-        return startSurvey(preset.mode(), preset.radius());
+        return startSurvey(preset.mode(), preset.radius(), ore);
     }
 
     /** Pulsing time of a survey of {@code requested} at {@code requestedRadius}. */
@@ -341,14 +347,25 @@ public final class SeismicStationBlockEntity extends BlockEntity
 
     /** Starts a survey of {@code requested} at its largest radius. */
     public boolean startSurvey(SurveyMode requested) {
-        return startSurvey(requested, SeismicSurveyConfig.radius(requested, scannerLevel));
+        return startSurvey(requested, SeismicSurveyConfig.radius(requested, scannerLevel), "");
     }
 
-    private boolean startSurvey(SurveyMode requested, int requestedRadius) {
+    private boolean startSurvey(SurveyMode requested, int requestedRadius, String ore) {
         if (!(level instanceof ServerLevel serverLevel) || state.surveying()) {
             status = STATUS_BUSY;
             return false;
         }
+        var selectedOres = OreFocus.decode(ore);
+        if (!selectedOres.isEmpty()
+                && (!ScannerUpgrade.namesOres(scannerLevel)
+                        || !OreSignatureTable.forAnalysis(serverLevel.dimension().location())
+                                .stream()
+                                .map(signature -> signature.oreId())
+                                .collect(java.util.stream.Collectors.toSet())
+                                .containsAll(selectedOres))) {
+            return false;
+        }
+        focusOre = OreFocus.encode(selectedOres);
         mode = requested;
         radius = requestedRadius;
         site = SurveySite.of(serverLevel, worldPosition);
@@ -409,7 +426,8 @@ public final class SeismicStationBlockEntity extends BlockEntity
                 environment,
                 wellTie,
                 scannerLevel,
-                analyzerLevel);
+                analyzerLevel,
+                focusOre);
     }
 
     /**
@@ -590,7 +608,8 @@ public final class SeismicStationBlockEntity extends BlockEntity
                 lidar.anomalies(),
                 LidarExtraction.targets(result.targets(), time),
                 lidar.caveSamples(),
-                lidar.caves());
+                lidar.caves(),
+                !request.focusOre().isEmpty());
     }
 
     private void tickNoPower(ServerLevel serverLevel) {
@@ -674,7 +693,8 @@ public final class SeismicStationBlockEntity extends BlockEntity
                             gz,
                             request.level(),
                             result.map(),
-                            result.targets());
+                            result.targets(),
+                            request.focusOre());
             SurveyRecord stored =
                     SurveyArchive.get(serverLevel.getServer(), stationId())
                             .add(record, SeismicSurveyConfig.SAVED_SURVEYS_PER_STATION.get());
@@ -783,6 +803,7 @@ public final class SeismicStationBlockEntity extends BlockEntity
         }
         state = StationState.byId(tag.getInt("State"));
         mode = SurveyMode.byId(tag.getInt("Mode"));
+        focusOre = tag.getString("FocusOre");
         pulseTicks = tag.getInt("PulseTicks");
         requiredTicks = tag.getInt("RequiredTicks");
         phaseTicks = tag.getInt("PhaseTicks");
@@ -818,6 +839,9 @@ public final class SeismicStationBlockEntity extends BlockEntity
         tag.putInt("State", state.ordinal());
         tag.putInt("Mode", mode.ordinal());
         tag.putInt("PulseTicks", pulseTicks);
+        if (!focusOre.isEmpty()) {
+            tag.putString("FocusOre", focusOre);
+        }
         tag.putInt("RequiredTicks", requiredTicks);
         tag.putInt("PhaseTicks", phaseTicks);
         tag.putInt("EnergyPerTick", energyPerTick);

@@ -21,6 +21,18 @@ public final class LidarObjectMerge {
             long time,
             long staleTicks,
             ToDoubleFunction<SurveyTarget.Candidate> prior) {
+        return target(old, oldConfig, fresh, config, time, staleTicks, prior, false);
+    }
+
+    static LidarObject target(
+            LidarObject old,
+            long oldConfig,
+            LidarObject fresh,
+            long config,
+            long time,
+            long staleTicks,
+            ToDoubleFunction<SurveyTarget.Candidate> prior,
+            boolean focused) {
         if (!CandidateFusion.independent(oldConfig, config)) {
             return copy(fresh, old.surveys(), time);
         }
@@ -55,7 +67,11 @@ public final class LidarObjectMerge {
                         ? fresh
                         : old;
         List<SurveyTarget.Candidate> candidates;
-        if (CandidateFusion.comparable(old.candidates(), fresh.candidates())) {
+        if (focused) {
+            // A filtered shortlist is not comparable to an ordinary (or differently focused)
+            // shortlist. The fusion floor can erase its weak leads or inflate their confidence.
+            candidates = fresh.candidates();
+        } else if (CandidateFusion.comparable(old.candidates(), fresh.candidates())) {
             candidates =
                     CandidateFusion.fuse(
                             old.candidates(),

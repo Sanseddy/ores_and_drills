@@ -1,6 +1,9 @@
 package dev.world.level.levelgen;
 
 import dev.OresAndDrillsMod;
+import dev.network.OreDepositSourceHostsPayload;
+import io.netty.buffer.Unpooled;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -18,6 +21,39 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(OresAndDrillsMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class OreSpawnDimensionsGameTests {
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void originalOreHostsRemainDistinctInTheClientPayload(GameTestHelper helper) {
+        ResourceLocation iron = ResourceLocation.withDefaultNamespace("iron_ore");
+        ResourceLocation deepslateIron =
+                ResourceLocation.withDefaultNamespace("deepslate_iron_ore");
+        ResourceLocation stone = ResourceLocation.withDefaultNamespace("stone");
+        ResourceLocation deepslate = ResourceLocation.withDefaultNamespace("deepslate");
+        var hosts =
+                ReplaceOreFeaturesBiomeModifier.sourceHosts(
+                        helper.getLevel().registryAccess(), List.of(iron, deepslateIron));
+
+        helper.assertTrue(
+                hosts.getOrDefault(iron, List.of()).contains(stone),
+                "Iron ore generation should supply stone");
+        helper.assertTrue(
+                hosts.getOrDefault(deepslateIron, List.of()).contains(deepslate),
+                "Deepslate iron ore generation should supply deepslate");
+        helper.assertFalse(
+                hosts.getOrDefault(deepslateIron, List.of()).contains(stone),
+                "Stone must not be used to filter deepslate iron ore");
+
+        var buffer = Unpooled.buffer();
+        try {
+            var codec = OreDepositSourceHostsPayload.STREAM_CODEC;
+            codec.encode(buffer, new OreDepositSourceHostsPayload(hosts));
+            helper.assertTrue(
+                    codec.decode(buffer).hosts().equals(hosts), "Ore hosts changed in transit");
+        } finally {
+            buffer.release();
+        }
+        helper.succeed();
+    }
+
     @SuppressWarnings("deprecation")
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void nonOreFeatureRevealsTheOreItPlaces(GameTestHelper helper) {

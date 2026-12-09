@@ -5,6 +5,7 @@ import dev.client.geology.lidar.LidarClientCache;
 import dev.client.map.OreMapMarkers;
 import dev.registry.ModBlocks;
 import dev.world.geology.lidar.LidarSync;
+import dev.world.geology.station.SeismicStationMenu;
 import dev.world.geology.station.SeismicStationViewers;
 import dev.world.inventory.AbstractEnergyDrillMenu;
 import dev.world.level.levelgen.ConfirmedDeposit;
@@ -48,7 +49,17 @@ public final class ModNetworking {
     private ModNetworking() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("13");
+        var registrar = event.registrar("15");
+        registrar
+                .optional()
+                .playToClient(
+                        OreDepositSourceHostsPayload.TYPE,
+                        OreDepositSourceHostsPayload.STREAM_CODEC,
+                        (payload, context) ->
+                                context.enqueueWork(
+                                        () ->
+                                                OreDepositOrePalette.applyClientSourceHosts(
+                                                        payload.hosts())));
         registrar
                 .playToServer(
                         FluidTankClickPayload.TYPE,
@@ -129,6 +140,20 @@ public final class ModNetworking {
                         DiscoveredOreDepositPayload.STREAM_CODEC,
                         (payload, context) ->
                                 context.enqueueWork(() -> OreMapMarkers.discover(payload)))
+                .playToServer(
+                        SeismicFocusPayload.TYPE,
+                        SeismicFocusPayload.STREAM_CODEC,
+                        (payload, context) ->
+                                context.enqueueWork(
+                                        () -> {
+                                            if (context.player() instanceof ServerPlayer player
+                                                    && player.containerMenu
+                                                            instanceof SeismicStationMenu menu
+                                                    && menu.containerId == payload.containerId()) {
+                                                menu.startFocused(
+                                                        player, payload.preset(), payload.ore());
+                                            }
+                                        }))
                 .playToServer(
                         SeismicStationRequestPayload.TYPE,
                         SeismicStationRequestPayload.STREAM_CODEC,

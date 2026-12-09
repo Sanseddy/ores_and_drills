@@ -8,6 +8,8 @@ import dev.world.geology.lidar.LidarObject;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -113,11 +115,24 @@ public final class LidarView implements AutoCloseable {
             Fronts fronts,
             List<Mark> marks,
             int selected) {
+        render(graphics, font, rect, map, mode, fronts, marks, selected, null);
+    }
+
+    public void render(
+            GuiGraphics graphics,
+            Font font,
+            Rect rect,
+            ClientLidarMap map,
+            LidarRenderer.Mode mode,
+            Fronts fronts,
+            List<Mark> marks,
+            int selected,
+            @Nullable Set<Integer> visibleOres) {
         lastRect = rect;
         LidarQuality quality = LidarQuality.current();
         float top = (float) topY;
         float bottom = (float) bottomY;
-        renderer.update(map, quality, id -> colorOf(map, id), top, bottom);
+        renderer.update(map, quality, id -> colorOf(map, id), visibleOres, top, bottom);
         renderer.highlight(map, selected, top, bottom);
 
         lastView = camera.view();
@@ -140,7 +155,7 @@ public final class LidarView implements AutoCloseable {
                         (float) Math.max(4.0D, sceneRadius * 0.04D),
                         overlay),
                 quality);
-        labels(graphics, font, rect, map, mode, selected);
+        labels(graphics, font, rect, map, mode, selected, visibleOres);
     }
 
     private int colorOf(ClientLidarMap map, int id) {
@@ -318,7 +333,8 @@ public final class LidarView implements AutoCloseable {
             Rect rect,
             ClientLidarMap map,
             LidarRenderer.Mode mode,
-            int selected) {
+            int selected,
+            @Nullable Set<Integer> visibleOres) {
         picked.clear();
         graphics.enableScissor(rect.x(), rect.y(), rect.right(), rect.bottom());
         List<LidarObject> objects = new ArrayList<>(map.objects());
@@ -329,7 +345,10 @@ public final class LidarView implements AutoCloseable {
                         .thenComparingDouble(o -> -o.confidence()));
         int labelled = 0;
         for (LidarObject object : objects) {
-            if (!shown(object, mode)) {
+            if (!shown(object, mode)
+                    || (!object.kind().cave()
+                            && visibleOres != null
+                            && !visibleOres.contains(object.id()))) {
                 continue;
             }
             double y = object.depthKnown() ? object.y() : (topY + bottomY) * 0.5D;
