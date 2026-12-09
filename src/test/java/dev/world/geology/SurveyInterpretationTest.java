@@ -163,6 +163,15 @@ class SurveyInterpretationTest {
 
     @Test
     void coherentDeepEchoBecomesAWeakZoneInsteadOfBeingSilentlyDiscarded() {
+        checkCoherentEcho(SurveyMode.DETAILED);
+    }
+
+    @Test
+    void regionalSurveyFindsTheCoherentZoneBeneathAStrongerShallowEcho() {
+        checkCoherentEcho(SurveyMode.REGIONAL);
+    }
+
+    private static void checkCoherentEcho(SurveyMode mode) {
         var diamond = VanillaOres.signature("diamond");
         var bodies =
                 DepositBodies.bodies(
@@ -179,11 +188,11 @@ class SurveyInterpretationTest {
                         1.0D);
         var input =
                 new SurveyInput(
-                        SurveyMode.DETAILED,
+                        mode,
                         0,
                         64,
                         0,
-                        256,
+                        mode == SurveyMode.REGIONAL ? 768 : 256,
                         -59,
                         SurveyFixtures.SETTING,
                         new double[0],

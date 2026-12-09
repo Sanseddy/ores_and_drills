@@ -20,6 +20,7 @@ public final class SurveyInterpretation {
     public static final int MAXIMUM_CANDIDATES = 5;
     public static final double MINIMUM_PROBABILITY = 0.02D;
 
+    private static final int MAXIMUM_REGIONAL_TARGETS = 32;
     private static final long IDENTIFICATION_SALT = 0x4944454E54L;
 
     private SurveyInterpretation() {}
@@ -43,6 +44,10 @@ public final class SurveyInterpretation {
             String focusOre) {
         Set<String> focusOres = OreFocus.decode(focusOre);
         boolean focused = !focusOres.isEmpty();
+        boolean regional = input.mode() == SurveyMode.REGIONAL;
+        int targetLimit = regional ? MAXIMUM_REGIONAL_TARGETS : SurveyAnomalies.MAXIMUM_ANOMALIES;
+        int candidateLimit =
+                regional ? SurveyTarget.MAXIMUM_REGIONAL_CANDIDATES : MAXIMUM_CANDIDATES;
         SurveyMap map = output.map();
         int level = input.level();
         double velocityError = SeismicForwardModel.velocityError(input);
@@ -66,8 +71,16 @@ public final class SurveyInterpretation {
             }
         }
         picks.addAll(coherentPicks(input, output, deposits));
+        if (regional) {
+            // Reserve the interpretation budget for measured deposits before strong background.
+            // Raw seismic points remain visible even when their peak has no interpreted object.
+            picks.sort(
+                    Comparator.comparing((Pick pick) -> !depositPick(pick, input, deposits))
+                            .thenComparing(Pick::coherent)
+                            .thenComparingDouble(pick -> -pick.anomaly().intensity()));
+        }
         for (Pick pick : picks) {
-            if (!focused && targets.size() >= SurveyAnomalies.MAXIMUM_ANOMALIES) {
+            if (!focused && targets.size() >= targetLimit) {
                 break;
             }
             SurveyAnomalies.Anomaly anomaly = pick.anomaly();
@@ -110,9 +123,11 @@ public final class SurveyInterpretation {
                 for (OreIdentification.Candidate candidate : result.candidates()) {
                     if (candidate.ore() != null
                             && focusOres.contains(candidate.oreId())
-                            && credibleFocus(result, candidate, bestEvidence)) {
+                            && (credibleFocus(result, candidate, bestEvidence)
+                                    || regional
+                                            && credibleRegional(result, candidate, bestEvidence))) {
                         shortlist.add(candidate);
-                        if (shortlist.size() == MAXIMUM_CANDIDATES) {
+                        if (shortlist.size() == candidateLimit) {
                             break;
                         }
                     }
@@ -122,16 +137,19 @@ public final class SurveyInterpretation {
                 }
             }
             if (key != 0L) seen.add(key);
-            for (OreIdentification.Candidate candidate :
-                    result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates()) {
-                if (shortlist.size() == MAXIMUM_CANDIDATES) {
+            List<OreIdentification.Candidate> alternatives =
+                    regional
+                            ? regionalCandidates(result)
+                            : result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates();
+            for (OreIdentification.Candidate candidate : alternatives) {
+                if (shortlist.size() == candidateLimit) {
                     break;
                 }
                 if (!shortlist.contains(candidate)) {
                     shortlist.add(candidate);
                 }
             }
-            if (focused) {
+            if (focused || regional) {
                 shortlist.sort(
                         Comparator.comparingDouble(OreIdentification.Candidate::probability)
                                 .reversed());
@@ -157,11 +175,42 @@ public final class SurveyInterpretation {
                     Comparator.comparingDouble(
                                     (SurveyTarget target) -> -focusProbability(target, focusOres))
                             .thenComparingDouble(target -> -target.intensity()));
-            return List.copyOf(
-                    targets.subList(
-                            0, Math.min(targets.size(), SurveyAnomalies.MAXIMUM_ANOMALIES)));
+            return List.copyOf(targets.subList(0, Math.min(targets.size(), targetLimit)));
         }
         return List.copyOf(targets);
+    }
+
+    static List<OreIdentification.Candidate> regionalCandidates(OreIdentification.Result result) {
+        List<OreIdentification.Candidate> shortlist =
+                new ArrayList<>(result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates());
+        if (result.oreProbability() < 0.25D) return shortlist;
+        double bestEvidence = bestOreEvidence(result);
+        // Keep the main posterior hypotheses, then let compatible rare signatures compete on fit.
+        // Leave the actual probabilities alone; this is a wider report, not stronger evidence.
+        result.candidates().stream()
+                .filter(c -> credibleRegional(result, c, bestEvidence) && !shortlist.contains(c))
+                .sorted(Comparator.comparingDouble(SurveyInterpretation::oreEvidence).reversed())
+                .limit(SurveyTarget.MAXIMUM_REGIONAL_CANDIDATES - shortlist.size())
+                .toList()
+                .forEach(shortlist::add);
+        return shortlist;
+    }
+
+    private static boolean credibleRegional(
+            OreIdentification.Result result,
+            OreIdentification.Candidate candidate,
+            double bestEvidence) {
+        double evidence = oreEvidence(candidate);
+        return result.oreProbability() >= 0.25D
+                && candidate.ore() != null
+                && candidate.probability() >= 0.0001D
+                && evidence >= bestEvidence * 0.25D
+                && evidence >= result.oreProbability();
+    }
+
+    private static boolean depositPick(
+            Pick pick, SurveyInput input, Map<Long, DepositOre> deposits) {
+        return pick.source() >= 0 && deposits.containsKey(input.bodies().get(pick.source()).key());
     }
 
     private record Pick(
@@ -255,7 +304,7 @@ public final class SurveyInterpretation {
                             x,
                             z,
                             Math.abs(volume[cell]),
-                            (int) Math.signum(volume[cell]),
+                            input.mode().detailedAttributes() ? (int) Math.signum(volume[cell]) : 0,
                             (int) Math.round(depth),
                             0,
                             radius,

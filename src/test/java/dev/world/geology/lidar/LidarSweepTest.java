@@ -171,6 +171,34 @@ class LidarSweepTest {
     }
 
     @Test
+    void regionalRescanRetainsTheBroaderHypotheses() {
+        LidarMap map = new LidarMap(10_000, 64);
+        new LidarSweep(map, context(1L), List.of(), List.of(target(10, 10)), List.of(), List.of())
+                .advance(map, Double.MAX_VALUE, Double.MAX_VALUE);
+        var alternatives =
+                java.util.stream.IntStream.range(0, 12)
+                        .mapToObj(
+                                i ->
+                                        new SurveyTarget.Candidate(
+                                                OreIdentification.Source.ORE,
+                                                OreTraits.Category.GEM,
+                                                "test:ore_" + i,
+                                                0.001D * (i + 1)))
+                        .toList();
+        new LidarSweep(
+                        map,
+                        context(2L),
+                        List.of(),
+                        List.of(target(14, 10, alternatives)),
+                        List.of(),
+                        List.of(),
+                        false,
+                        true)
+                .advance(map, Double.MAX_VALUE, Double.MAX_VALUE);
+        assertEquals(alternatives, map.objects().getFirst().candidates());
+    }
+
+    @Test
     void aTargetTheSameSurveyNoLongerSeesIsRemoved() {
         LidarMap map = new LidarMap(10_000, 64);
         new LidarSweep(map, context(1L), List.of(), List.of(target(10, 10)), List.of(), List.of())

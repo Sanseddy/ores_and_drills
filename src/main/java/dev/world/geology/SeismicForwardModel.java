@@ -561,12 +561,9 @@ public final class SeismicForwardModel {
                 volume[cell] = noiseSigma[cell] > 0.0F ? signal[cell] / noiseSigma[cell] : 0.0F;
             }
         }
-        // Reuse the attribution array after picking the ordinary map. Only detailed surveys can
-        // interpret weak coherent reflections by depth.
-        int[] depthSources =
-                input.mode() == SurveyMode.DETAILED
-                        ? attribution.measuredDepthSources(volume, noiseSigma)
-                        : new int[0];
+        // Reuse the attribution array; regional interpretation can use depth internally without
+        // promising a resolved depth in the report.
+        int[] depthSources = attribution.measuredDepthSources(volume, noiseSigma);
         return new Output(map, sources, volume, bins, depthSources);
     }
 

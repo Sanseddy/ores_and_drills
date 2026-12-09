@@ -33,6 +33,8 @@ public record SurveyTarget(
         Detail detail,
         List<Candidate> candidates,
         double oreProbability) {
+    public static final int MAXIMUM_REGIONAL_CANDIDATES = 12;
+
     /** How much of the source's geometry the survey resolved. */
     public enum Detail {
         /** Only the anomaly's footprint: a circle of the area above half its peak. */

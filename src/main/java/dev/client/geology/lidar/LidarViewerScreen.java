@@ -37,6 +37,8 @@ public final class LidarViewerScreen extends Screen {
     private final Supplier<List<LidarView.Mark>> marks;
     private LidarRenderer.Mode mode = LidarRenderer.Mode.BOTH;
     private int selected = -1;
+    private int detailsScroll;
+    private int detailsMaxScroll;
     private boolean openingChild;
     private FontMeasure measure;
     private Button modeButton;
@@ -170,6 +172,7 @@ public final class LidarViewerScreen extends Screen {
         }
         index = index < 0 ? 0 : Math.floorMod(index + direction, objects.size());
         selected = objects.get(index).id();
+        detailsScroll = 0;
         view.focus(objects.get(index));
     }
 
@@ -207,6 +210,7 @@ public final class LidarViewerScreen extends Screen {
     public void tick() {
         if (map().object(selected) == null) {
             selected = -1;
+            detailsScroll = 0;
         }
         boolean has = selected >= 0;
         copyButton.active = has;
@@ -254,7 +258,6 @@ public final class LidarViewerScreen extends Screen {
         int top = side.y() + 70;
         int bottom = side.bottom() - 68;
         graphics.enableScissor(side.x(), top, side.right(), bottom);
-        int y = top;
         LidarObject object = object();
         List<LidarObjectActions.Line> lines = new ArrayList<>();
         if (object == null) {
@@ -268,12 +271,31 @@ public final class LidarViewerScreen extends Screen {
                             : 0L;
             lines.addAll(LidarObjectActions.describe(object, middle(), current.datumY(), time, 0L));
         }
-        for (LidarObjectActions.Line line : lines) {
-            for (String part : TextFit.wrap(line.text().getString(), side.width() - 2, measure)) {
-                graphics.drawString(
-                        font, part, side.x() + 1, y, LidarObjectActions.color(line.style()), false);
-                y += font.lineHeight + 1;
+        int rowHeight = font.lineHeight + 1;
+        var wrapped =
+                lines.stream()
+                        .map(
+                                line ->
+                                        TextFit.wrap(
+                                                line.text().getString(), side.width() - 7, measure))
+                        .toList();
+        int viewport = Math.max(1, bottom - top);
+        int height = wrapped.stream().mapToInt(List::size).sum() * rowHeight;
+        detailsMaxScroll = Math.max(0, height - viewport);
+        detailsScroll = Math.clamp(detailsScroll, 0, detailsMaxScroll);
+        int y = top - detailsScroll;
+        for (int i = 0; i < lines.size(); i++) {
+            int color = LidarObjectActions.color(lines.get(i).style());
+            for (String part : wrapped.get(i)) {
+                graphics.drawString(font, part, side.x() + 1, y, color, false);
+                y += rowHeight;
             }
+        }
+        if (detailsMaxScroll > 0) {
+            int thumb = Math.min(viewport, Math.max(8, viewport * viewport / height));
+            int thumbY = top + (viewport - thumb) * detailsScroll / detailsMaxScroll;
+            graphics.fill(
+                    side.right() - 3, thumbY, side.right() - 1, thumbY + thumb, VanillaUi.TEXT_DIM);
         }
         graphics.disableScissor();
     }
@@ -300,6 +322,7 @@ public final class LidarViewerScreen extends Screen {
         int picked = view.mouseReleased(mouseX, mouseY, button);
         if (picked != Integer.MIN_VALUE) {
             selected = picked;
+            detailsScroll = 0;
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
@@ -307,6 +330,15 @@ public final class LidarViewerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        Rect side = side();
+        if (side.contains(mouseX, mouseY)
+                && mouseY >= side.y() + 70
+                && mouseY < side.bottom() - 68
+                && detailsMaxScroll > 0) {
+            detailsScroll =
+                    Math.clamp(detailsScroll - (int) Math.round(scrollY * 24), 0, detailsMaxScroll);
+            return true;
+        }
         return view.mouseScrolled(mouseX, mouseY, scrollY)
                 || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }

@@ -51,6 +51,7 @@ public final class LidarSweep {
     private final Set<Integer> caveObjects = new HashSet<>();
     private boolean finished;
     private final boolean focused;
+    private final boolean keepFreshCandidates;
 
     private record Task(long bucket, double distance, boolean cave) {}
 
@@ -72,8 +73,21 @@ public final class LidarSweep {
             List<LidarSample> caveSamples,
             List<LidarObject> caves,
             boolean focused) {
+        this(map, context, anomalies, targets, caveSamples, caves, focused, false);
+    }
+
+    public LidarSweep(
+            LidarMap map,
+            Context context,
+            List<LidarMap.Keyed> anomalies,
+            List<LidarObject> targets,
+            List<LidarSample> caveSamples,
+            List<LidarObject> caves,
+            boolean focused,
+            boolean regional) {
         this.context = context;
         this.focused = focused;
+        this.keepFreshCandidates = focused || regional;
         this.targets = List.copyOf(targets);
         this.caves = List.copyOf(caves);
         this.targetIds = new int[targets.size()];
@@ -260,7 +274,7 @@ public final class LidarSweep {
                             context.time(),
                             context.staleTicks(),
                             context.prior(),
-                            focused);
+                            keepFreshCandidates);
             id = map.putObject(merged.withId(match.id()), context.config());
         }
         matched.add(id);

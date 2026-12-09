@@ -1,6 +1,7 @@
 package dev.network;
 
 import dev.OresAndDrillsMod;
+import dev.world.geology.SurveyTarget;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,7 @@ public record SeismicSurveyMapPayload(
         implements CustomPacketPayload {
     public static final int MAXIMUM_RESOLUTION = 256;
     public static final int MAXIMUM_TARGETS = 128;
-    public static final int MAXIMUM_CANDIDATES = 8;
+    public static final int MAXIMUM_CANDIDATES = SurveyTarget.MAXIMUM_REGIONAL_CANDIDATES;
 
     public static final int METRIC_RECEIVERS = 0;
     public static final int METRIC_COVERAGE = 1;

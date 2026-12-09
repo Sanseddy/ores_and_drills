@@ -1,7 +1,10 @@
 package dev.world.geology;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.world.geology.ore.OreIdentification;
 import dev.world.geology.ore.OreSignature;
@@ -59,6 +62,44 @@ class SurveyInterpretationFocusTest {
                         new OreIdentification.Result(List.of(other, strongerFit, rare), 0.70D),
                         DIAMOND));
         assertNull(SurveyInterpretation.focusCandidate(result(rare, 0.10D), DIAMOND));
+    }
+
+    @Test
+    void regionalReportKeepsMoreThanFiveOresButDoesNotTurnNoiseIntoCandidates() {
+        var entries = new ArrayList<OreIdentification.Candidate>();
+        for (int i = 0; i < 10; i++) {
+            var traits =
+                    new OreTraits(
+                            "material_" + i,
+                            "mod:ore_" + i,
+                            OreTraits.Category.METALLIC,
+                            2,
+                            4.5,
+                            -64,
+                            16,
+                            0.5D);
+            entries.add(
+                    new OreIdentification.Candidate(
+                            OreIdentification.Source.ORE,
+                            new OreSignature(
+                                    traits, new RockProperties(3.0D, 5000.0D, 100.0D), 0.09D),
+                            traits.category(),
+                            0.08D));
+        }
+        var compatibleRare = diamond(0.003D, 0.001D);
+        var incompatibleOre = otherOre(0.0003D, 0.10D);
+        entries.add(compatibleRare);
+        entries.add(incompatibleOre);
+        var regional =
+                SurveyInterpretation.regionalCandidates(
+                        new OreIdentification.Result(entries, 0.8033D));
+        assertEquals(11, regional.size());
+        assertTrue(regional.contains(compatibleRare));
+        assertFalse(regional.contains(incompatibleOre));
+        assertFalse(
+                SurveyInterpretation.regionalCandidates(
+                                new OreIdentification.Result(List.of(compatibleRare), 0.15D))
+                        .contains(compatibleRare));
     }
 
     private static OreIdentification.Candidate otherOre(double probability, double prevalence) {

@@ -49,7 +49,7 @@ public record LidarObject(
         int surveys,
         long time,
         List<SurveyTarget.Candidate> candidates) {
-    public static final int MAXIMUM_CANDIDATES = 5;
+    public static final int MAXIMUM_CANDIDATES = SurveyTarget.MAXIMUM_REGIONAL_CANDIDATES;
 
     public enum Kind {
         /** A seismic target: deposit, natural structure or anomaly, see the candidates. */

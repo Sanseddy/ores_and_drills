@@ -65,8 +65,8 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <p>The seismic front reaches the survey radius when the last impact lands. The cave analyser's
  * front moves at the analyser's own speed, so a slow analyser keeps the station processing after
  * the impacts end. Nothing is folded into the map before the computation behind it is finished, and
- * then catches up over {@link #CATCH_UP_TICKS} ticks, so a late result still spreads out
- * instead of appearing at once.
+ * then catches up over {@link #CATCH_UP_TICKS} ticks, so a late result still spreads out instead of
+ * appearing at once.
  */
 public final class SeismicStationBlockEntity extends BlockEntity
         implements GeoBlockEntity, UpgradeModuleItem.Upgradeable {
@@ -609,7 +609,8 @@ public final class SeismicStationBlockEntity extends BlockEntity
                 LidarExtraction.targets(result.targets(), time),
                 lidar.caveSamples(),
                 lidar.caves(),
-                !request.focusOre().isEmpty());
+                !request.focusOre().isEmpty(),
+                request.mode() == SurveyMode.REGIONAL);
     }
 
     private void tickNoPower(ServerLevel serverLevel) {

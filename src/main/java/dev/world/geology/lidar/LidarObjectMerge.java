@@ -1,5 +1,6 @@
 package dev.world.geology.lidar;
 
+import dev.world.geology.SurveyInterpretation;
 import dev.world.geology.SurveyTarget;
 import java.util.List;
 import java.util.function.ToDoubleFunction;
@@ -32,7 +33,7 @@ public final class LidarObjectMerge {
             long time,
             long staleTicks,
             ToDoubleFunction<SurveyTarget.Candidate> prior,
-            boolean focused) {
+            boolean keepFreshCandidates) {
         if (!CandidateFusion.independent(oldConfig, config)) {
             return copy(fresh, old.surveys(), time);
         }
@@ -67,9 +68,9 @@ public final class LidarObjectMerge {
                         ? fresh
                         : old;
         List<SurveyTarget.Candidate> candidates;
-        if (focused) {
-            // A filtered shortlist is not comparable to an ordinary (or differently focused)
-            // shortlist. The fusion floor can erase its weak leads or inflate their confidence.
+        if (keepFreshCandidates) {
+            // Focused and broad regional reports intentionally keep sub-floor hypotheses;
+            // ordinary truncated-list fusion would erase or inflate them.
             candidates = fresh.candidates();
         } else if (CandidateFusion.comparable(old.candidates(), fresh.candidates())) {
             candidates =
@@ -77,7 +78,7 @@ public final class LidarObjectMerge {
                             old.candidates(),
                             fresh.candidates(),
                             prior,
-                            LidarObject.MAXIMUM_CANDIDATES,
+                            SurveyInterpretation.MAXIMUM_CANDIDATES,
                             0.02D);
         } else {
             candidates = fresh.level() >= old.level() ? fresh.candidates() : old.candidates();

@@ -22,6 +22,9 @@ public final class SurveyText {
 
     /** "62 %" in the player's language. */
     public static Component percent(double fraction) {
+        if (fraction > 0.0D && fraction < 0.005D) {
+            return Component.literal("<1%");
+        }
         return text("percent", Math.round(Math.max(0.0D, Math.min(1.0D, fraction)) * 100.0D));
     }
 
