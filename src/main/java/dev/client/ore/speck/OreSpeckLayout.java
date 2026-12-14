@@ -609,6 +609,17 @@ public final class OreSpeckLayout {
         return (int) Math.floorMod(x + 3L * y + 2L * z + region + faceShift, (long) variants);
     }
 
+    /** Selects a solid-surface layout without shared phase along axes or diagonals. */
+    public static int solidVariantFor(int x, int y, int z, int face, int variants) {
+        long position =
+                (long) x * 0x9E3779B97F4A7C15L
+                        ^ (long) y * 0xC2B2AE3D27D4EB4FL
+                        ^ (long) z * 0x165667B19E3779F9L
+                        ^ (long) face * 0xD6E8FEB86659FD93L
+                        ^ 0xA0761D6478BD642FL;
+        return (int) Long.remainderUnsigned(mix(position), variants);
+    }
+
     private static long mix(long value) {
         value = (value ^ (value >>> 31)) * 0xBF58476D1CE4E5B9L;
         value = (value ^ (value >>> 29)) * 0x94D049BB133111EBL;

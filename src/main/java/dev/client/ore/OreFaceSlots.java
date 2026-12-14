@@ -1,6 +1,7 @@
 package dev.client.ore;
 
 import dev.client.ore.speck.OreSpeckAnalysis;
+import dev.client.ore.speck.OreSpeckLayout;
 import java.util.Collections;
 import java.util.List;
 
@@ -51,6 +52,14 @@ record OreFaceSlots(List<Integer> faceGroups, List<Boolean> proceduralGroups) {
         int groups = proceduralGroups.size();
         int variants = 1 + (totalVariants - 1 - group) / groups;
         return group + groups * (positionVariant % variants);
+    }
+
+    int positionVariant(int x, int y, int z, int faceSalt, int atlasVariants) {
+        // Solid masks are visible enough for the regular speck lattice to form diagonal bands.
+        int choices = atlasVariants * 2;
+        return proceduralGroups.contains(Boolean.TRUE)
+                ? OreSpeckLayout.solidVariantFor(x, y, z, faceSalt, choices)
+                : OreSpeckLayout.variantFor(x, y, z, faceSalt, choices);
     }
 
     boolean procedural(int faceIndex) {

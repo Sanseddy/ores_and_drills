@@ -98,6 +98,43 @@ class OreFaceSlotsTest {
         assertFalse(slots.procedural(1));
     }
 
+    @Test
+    void solidLayoutsDoNotRepeatAlongTheOldLatticeDirection() {
+        for (int resolution : List.of(16, 32)) {
+            int layouts = OreFaceSlots.variantCount(resolution);
+            OreFaceSlots slots =
+                    new OreFaceSlots(List.of(0, 0, 1, 1, 1, 1), List.of(true, true));
+            int repeated = 0;
+            int samples = 0;
+            Set<Integer> choices = new HashSet<>();
+            for (int x = -24; x < 24; x++) {
+                for (int z = -24; z < 24; z++) {
+                    int a = slots.positionVariant(x, -35, z, 2, layouts);
+                    int b = slots.positionVariant(x - 2, -35, z + 1, 2, layouts);
+                    choices.add(a);
+                    // Count true sprite matches, not just differences in mirroring.
+                    if (slots.variant(1, a % layouts, layouts)
+                            == slots.variant(1, b % layouts, layouts)) {
+                        repeated++;
+                    }
+                    samples++;
+                    assertEquals(a, slots.positionVariant(x, -35, z, 2, layouts));
+                }
+            }
+            assertEquals(layouts * 2, choices.size());
+            assertTrue(repeated < samples / 2, "visible diagonal repetition: " + repeated);
+        }
+    }
+
+    @Test
+    void ordinarySpecksKeepTheirExistingPositionVariants() {
+        for (int x = -16; x < 16; x++) {
+            assertEquals(
+                    OreSpeckLayout.variantFor(x, 12, -40, 2, 24),
+                    OreFaceSlots.UNIFORM.positionVariant(x, 12, -40, 2, 12));
+        }
+    }
+
     private static ArgbImage solidImage(int argb) {
         int[] pixels = new int[16 * 16];
         Arrays.fill(pixels, argb);

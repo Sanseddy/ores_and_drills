@@ -2,7 +2,6 @@ package dev.client.ore;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.OresAndDrillsMod;
-import dev.client.ore.speck.OreSpeckLayout;
 import dev.registry.ModBlocks;
 import dev.world.level.levelgen.OreDepositData;
 import dev.world.level.levelgen.OreDepositOrePalette;
@@ -200,13 +199,13 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
      * faces of one deposit) show different layouts. Depends only on the position, so a block keeps
      * its look as it depletes.
      */
-    private int variantFor(long packedPos, @Nullable Direction side) {
-        return OreSpeckLayout.variantFor(
+    private int variantFor(long packedPos, @Nullable Direction side, OreFaceSlots slots) {
+        return slots.positionVariant(
                 BlockPos.getX(packedPos),
                 BlockPos.getY(packedPos),
                 BlockPos.getZ(packedPos),
                 side == null ? 0 : side.ordinal() + 1,
-                oreSprites[0].length * 2);
+                oreSprites[0].length);
     }
 
     @Override
@@ -270,13 +269,14 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
                 visual != null
                         && visual.tier() < OreDepositTier.MEDIUM.index()
                         && OreDepositOrePalette.clientVanillaLikeGeneration();
+        OreFaceSlots slots = OreSpeckTextureSource.slotsFor(oreIndex);
         Key key =
                 new Key(
                         OreDepositStonePalette.clientRevision(),
                         visual != null ? Math.max(0, visual.baseIndex()) : 0,
                         oreIndex,
-                        OreSpeckTextureSource.slotsFor(oreIndex),
-                        variantFor(packedPos, side),
+                        slots,
+                        variantFor(packedPos, side, slots),
                         stage,
                         initialStage,
                         relativeSpeckFill,
