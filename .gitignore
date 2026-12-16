@@ -3,6 +3,7 @@
 .claude/
 .eclipse/
 .serena/
+.qwen/
 bin/
 build/
 run/
@@ -12,6 +13,7 @@ src/generated/*
 !src/generated/resources/
 src/generated/resources/.cache/
 out/
+logs/
 .idea/
 audio_assets/
 *.iml
