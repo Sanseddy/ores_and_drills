@@ -1,5 +1,7 @@
 # Drill mining recipes
 
+**English** · [Русский](../ru/drill-mining-recipes.md)
+
 [Русская версия](../ru/drill-mining-recipes.md)
 
 A drill mining recipe tells a drill how to work a particular ore: whether it needs a fluid, which drill
@@ -177,4 +179,4 @@ they now have recipes with fluid.
 A KubeJS drill profile describes the machine, not the ore. A profile can define a working-fluid
 input, named tanks or a fluid by-product; the mining recipe still selects ore, output, required
 mining tier, conditions and recipe-specific fluid. A working fluid is not a substitute for a
-recipe's fluid requirement. See the [KubeJS designer (Russian)](../ru/kubejs-drill-designer.md).
+recipe's fluid requirement. See the [KubeJS designer](kubejs-drill-designer.md).

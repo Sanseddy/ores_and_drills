@@ -1,12 +1,14 @@
 # Модель, коллизия и эффекты кастомного бура
 
+[English](VISUALS.md) · **Русский**
+
 Этот фрагмент для профиля 2×2×2 из примера. Его надо поместить внутрь объекта,
 который передаётся в `drill(id, config, craft)` в KubeJS server_scripts:
 
 ```js
 appearance: {
   model: 'ores_drills_example:geo/steam_drill.geo.json',
-  texture: 'ores_and_drills:textures/item/drill_frame_side.png',
+  texture: 'ores_drills_example:textures/block/steam_drill.png',
   animations: 'ores_drills_example:animations/steam_drill.animation.json',
   work_animation: 'animation.ores_drills_example.work',
   idle_animation: 'animation.ores_drills_example.idle',
@@ -21,6 +23,8 @@ appearance: {
 },
 ```
 
+- Подготовьте свой PNG и положите его в `kubejs/assets/ores_drills_example/textures/block/steam_drill.png`.
+  Если в старом примере указан `drill_frame_side.png`, замените путь: этот PNG больше не входит в мод.
 - Видимая геометрия, текстура и движения берутся из `kubejs/assets/<namespace>/...`.
   `work_animation` идёт во время добычи; в других состояниях включается
   `idle_animation`, а если она не задана — воспроизведение работы прекращается.

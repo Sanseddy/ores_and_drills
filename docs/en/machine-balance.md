@@ -1,5 +1,7 @@
 # Machine balance
 
+**English** · [Русский](../ru/machine-balance.md)
+
 Base values assume 20 TPS, constant power, and room in the output. Output/s and FE/output are long-run averages for single-drop ores, including built-in productivity.
 
 | Drill | Ticks/cycle | Deposit units/s | Built-in productivity | Output/s | Draw | Buffer | FE/output |

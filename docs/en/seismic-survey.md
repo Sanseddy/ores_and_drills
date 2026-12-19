@@ -1,5 +1,7 @@
 # Seismic survey
 
+**English** · [Русский](../ru/seismic-survey.md)
+
 [Русская версия](../ru/seismic-survey.md)
 
 Large deposits are rare and buried. The seismic survey finds them the way geophysicists do: a station

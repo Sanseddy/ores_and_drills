@@ -1,5 +1,7 @@
 # Development
 
+**English** · [Русский](../ru/development.md)
+
 [Русская версия](../ru/development.md)
 
 ## Building

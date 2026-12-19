@@ -1,5 +1,7 @@
 # Генерация месторождений
 
+[English](../en/ore-deposits.md) · **Русский**
+
 [English version](../en/ore-deposits.md)
 
 Ores & Drills убирает из мира обычные рудные жилы и ставит вместо них залежи. Блок залежи

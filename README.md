@@ -92,9 +92,12 @@ Generation changes apply only to new chunks; terrain that is already generated i
 - [Datapacks: deposits and presets](docs/en/ore-deposit-datapacks.md): rule and preset format.
 - [Drill mining recipes](docs/en/drill-mining-recipes.md): fluids, conditions, recipe selection.
 - [Drill manufacturing](docs/en/drill-assembly.md): components, assembly table and custom recipes.
-- [Drill modules and custom profiles](docs/ru/drill-modules-and-profiles.md): Factorio 1.1-style upgrades and KubeJS profiles.
-- [KubeJS drill designer (Russian)](docs/ru/kubejs-drill-designer.md): GUI, models, ports and fluids.
-- [Assembly recipe examples (Russian)](docs/assembly-recipes.ru.md): add or remove recipes in KubeJS or datapacks.
+- [Drill modules and custom profiles](docs/en/drill-modules-and-profiles.md): Factorio 1.1-style upgrades and KubeJS profiles.
+- [KubeJS drill designer](docs/en/kubejs-drill-designer.md): GUI, models, ports and fluids.
+- [Assembly recipe examples](docs/assembly-recipes.en.md): add or remove recipes in KubeJS or datapacks.
+- [Custom drill pages in JEI](docs/en/custom-drill-jei.md): required fields and optional categories.
+- [Interface diagnostics](docs/en/interface-diagnostics.md): where to find machine status.
+- [Solid-ore textures](docs/en/solid-ore-models.md): supported models and limitations.
 - [Machine balance](docs/en/machine-balance.md): speeds, running costs and Sable impacts.
 - [Seismic survey](docs/en/seismic-survey.md): equipment, the physical model, accuracy, limitations.
 - [Development](docs/en/development.md): building, tests, code rules.

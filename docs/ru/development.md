@@ -1,5 +1,7 @@
 # Разработка
 
+[English](../en/development.md) · **Русский**
+
 [English version](../en/development.md)
 
 ## Сборка

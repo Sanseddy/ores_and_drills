@@ -1,5 +1,7 @@
 # Drill manufacturing
 
+**English** · [Русский](../ru/drill-assembly.md)
+
 The assembly table manufactures electric drills and geophysical instruments. Existing machines keep their dimensions, models, ports and placement rules.
 
 | Equipment | Manufacture | Main components |

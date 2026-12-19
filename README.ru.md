@@ -91,6 +91,9 @@
 - [Модули и настраиваемые буры](docs/ru/drill-modules-and-profiles.md): улучшения по Factorio 1.1 и профили KubeJS.
 - [Конструктор буров в KubeJS](docs/ru/kubejs-drill-designer.md) — порты, жидкости, модели и интерфейс.
 - [Рецепты Сборочного стола](docs/assembly-recipes.ru.md) — добавление и удаление через KubeJS и датапаки.
+- [Кастомные буры в JEI](docs/ru/custom-drill-jei.md) — обязательные поля и отдельные категории.
+- [Сплошные руды](docs/ru/solid-ore-models.md) — текстуры, модели и ограничения.
+- [Баланс машин](docs/ru/machine-balance.md) — скорость, расход и удары Sable.
 - [Диагностика интерфейсов](docs/ru/interface-diagnostics.md) — где смотреть игровые параметры.
 - [Сейсморазведка](docs/ru/seismic-survey.md) — оборудование, физическая модель, точность, ограничения.
 - [Разработка](docs/ru/development.md) — сборка, тесты, правила кода.

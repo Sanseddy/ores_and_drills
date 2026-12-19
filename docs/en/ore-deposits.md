@@ -1,5 +1,7 @@
 # Deposit generation
 
+**English** · [Русский](../ru/ore-deposits.md)
+
 [Русская версия](../ru/ore-deposits.md)
 
 Ores & Drills removes ordinary ore veins from the world and places deposits instead. A deposit block

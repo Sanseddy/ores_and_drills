@@ -1,5 +1,7 @@
 # Datapacks: deposits and presets
 
+**English** · [Русский](../ru/ore-deposit-datapacks.md)
+
 [Русская версия](../ru/ore-deposit-datapacks.md)
 
 A datapack can define where and which deposits appear (deposit rules) and change the default ore

@@ -1,5 +1,7 @@
 # Кастомные буры через KubeJS
 
+[English](../en/kubejs-drill-designer.md) · **Русский**
+
 Minecraft Java 1.21.1, NeoForge, Ores and Drills и KubeJS 7.2. Автор сборки использует JS и обычные ресурсы Minecraft; Java для создания профиля не нужна.
 
 ## Установка примера
