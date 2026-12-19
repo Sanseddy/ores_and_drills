@@ -111,29 +111,10 @@ final class ModIdInputScreen extends Screen {
                         .bounds(ConfigDiagnostics.footerX(width, 2, 1), buttonY, ConfigDiagnostics.footerWidth(width, 2), 20)
                         .build());
         validate();
-        addRenderableOnly(ConfigDiagnostics.hint(width, this::diagnosticRows));
     }
 
     private int fieldTop() {
         return Math.max(32, this.height / 2 - 70);
-    }
-
-    private List<Component> diagnosticRows() {
-        String mod = field.getValue().trim();
-        boolean syntax = MOD_ID.matcher(mod).matches();
-        boolean duplicate = syntax && taken.contains(mod);
-        boolean installed = syntax && ModList.get().isLoaded(mod);
-        Component state = mod.isEmpty() ? ConfigDiagnostics.label("id_empty", "Enter a mod ID")
-                : !syntax ? Component.translatable(KEY + "invalid")
-                : duplicate ? Component.translatable(KEY + "duplicate")
-                : installed ? ConfigDiagnostics.label("id_installed", "The mod is installed")
-                : Component.translatable(KEY + "not_installed_warning");
-        return List.of(
-                state,
-                ConfigDiagnostics.label("id_counts", "Taken: %s · quick picks: %s/%s",
-                        taken.size(), visibleSuggestions, suggestions.size()),
-                syntax && !duplicate ? ConfigDiagnostics.label("ready", "Ready to save")
-                        : ConfigDiagnostics.label("blocked", "Save unavailable: fix invalid fields"));
     }
 
     private void validate() {

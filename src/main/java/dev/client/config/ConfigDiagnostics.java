@@ -1,25 +1,15 @@
 package dev.client.config;
 
 import dev.client.drill.DrillDiagnostics;
-import java.util.List;
-import java.util.function.Supplier;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
-/** Layout and lazy read-only telemetry shared by the config and world creation screens. */
+/** Shared layout and labels for config and world creation screens. */
 public final class ConfigDiagnostics {
     private static final int EDGE = 8;
-    private static final int CONTROL_Y = 8;
     private static final int GAP = 5;
-    private static final Component TITLE =
-            DrillDiagnostics.label("config_title", "Configuration diagnostics");
     private ConfigDiagnostics() {}
-
-    public static DrillDiagnostics.HoverHint hint(int width, Supplier<List<Component>> rows) {
-        return DrillDiagnostics.hint(
-                Math.max(0, width - EDGE - DrillDiagnostics.HINT_SIZE), CONTROL_Y, TITLE, rows);
-    }
 
     public static Component label(String key, String fallback, Object... args) {
         return DrillDiagnostics.label("config." + key, fallback, args);

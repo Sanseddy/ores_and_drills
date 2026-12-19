@@ -6,12 +6,12 @@ Base values assume 20 TPS, constant power, and room in the output. Output/s and 
 
 | Drill | Ticks/cycle | Deposit units/s | Built-in productivity | Output/s | Draw | Buffer | FE/output |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Burner | 200 | 0.10 | none | 0.10 | 8 deposit units per coal | — | — |
+| Burner | 133⅓ | 0.15 | none | 0.15 | 12 deposit units per coal | - | - |
 | Electric I | 50 | 0.40 | none | 0.40 | 100 FE/t | 48,000 FE | 5,000 |
-| Electric II | 28 | 0.71 | +20% | 0.86 | 360 FE/t | 96,000 FE | 8,400 |
-| Electric III | 14 | 1.43 | +45% | 2.07 | 960 FE/t | 192,000 FE | ≈9,269 |
+| Electric II | 26⅔ | 0.75 | +20% | 0.90 | 360 FE/t | 96,000 FE | 8,000 |
+| Electric III | 10 | 2.00 | +45% | 2.90 | 960 FE/t | 192,000 FE | ≈6,621 |
 
-- The burner uses the furnace fuel table and a 200-tick cycle. Coal or charcoal provides 8 cycles, and a lava bucket provides 100 and returns the bucket. An item already lit burns even if the output blocks; no new item ignites while idle. Electric drills pay only while working.
+- The burner uses the vanilla furnace fuel table. Coal or charcoal provides 12 cycles, and a lava bucket provides 150 and returns the bucket. Fractional cycle lengths are averages: unused progress carries to the next cycle. An item already lit burns even if the output blocks; no new item ignites while idle. Electric drills pay only while working.
 - Wet recipes charge their declared amount on a successful stock drill cycle. Productivity copies use no additional fluid or deposit stock. Tanks and KubeJS profiles are unchanged.
 - Factorio 1.1 module effects are unchanged. Only II and III accept productivity modules. The +45% figure is III's built-in bonus, not a module change.
 - New survey defaults: detailed pulses 550 ticks at 72 FE/t; regional pulses 1,100 ticks at 100 FE/t. At the maximum base radius, including the 40-tick startup, the totals are 42,480 and 114,000 FE. The focused station uses 4 ticks at 56 FE per layer (224 FE/layer), with a 64,000 FE buffer.

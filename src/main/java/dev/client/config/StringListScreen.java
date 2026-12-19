@@ -83,7 +83,6 @@ final class StringListScreen extends Screen {
                                 button -> onClose())
                         .bounds(ConfigDiagnostics.footerX(width, 3, 2), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
-        addRenderableOnly(ConfigDiagnostics.hint(width, this::diagnosticRows));
         refreshSaveState();
     }
 
@@ -99,22 +98,6 @@ final class StringListScreen extends Screen {
         if (!draftValid()) return;
         onDone.accept(values.stream().map(String::trim).filter(value -> !value.isEmpty()).toList());
         this.minecraft.setScreen(parent);
-    }
-
-    private List<Component> diagnosticRows() {
-        int empty = 0;
-        int invalid = 0;
-        for (String value : values) {
-            String trimmed = value.trim();
-            if (trimmed.isEmpty()) empty++;
-            else if (!valid.test(trimmed)) invalid++;
-        }
-        return List.of(
-                ConfigDiagnostics.label("list_scope", "Draft exclusion list; blank rows are omitted"),
-                ConfigDiagnostics.label("list_counts", "Valid: %s · invalid: %s · blank: %s",
-                        values.size() - empty - invalid, invalid, empty),
-                invalid == 0 ? ConfigDiagnostics.label("ready", "Ready to save")
-                        : ConfigDiagnostics.label("blocked", "Save unavailable: fix invalid fields"));
     }
 
     @Override

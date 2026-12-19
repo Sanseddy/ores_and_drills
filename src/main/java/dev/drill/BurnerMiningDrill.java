@@ -62,7 +62,8 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public final class BurnerMiningDrill {
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(2, 200, 1, new ItemStack(Items.STONE_PICKAXE), 0);
+            new MiningDrillTier(2, 400, 1, new ItemStack(Items.STONE_PICKAXE), 0)
+                    .withProgressPerTick(3);
 
     /**
      * The bit sits at the centre of the 2Р“вЂ”2 body: half a block left of and in front of the main

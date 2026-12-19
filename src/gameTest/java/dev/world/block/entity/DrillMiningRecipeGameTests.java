@@ -791,9 +791,9 @@ public final class DrillMiningRecipeGameTests {
         for (int tick = 0; tick < 1600; tick++)
             BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
         helper.assertTrue(drill.getFuelTime() == 0
-                        && drill.getInventory().getItem(1).getCount() + barrel.getItem(0).getCount() == 8
-                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 12,
-                "1600 ticks of coal did not complete eight 200-tick cycles: fuel="
+                        && drill.getInventory().getItem(1).getCount() + barrel.getItem(0).getCount() == 12
+                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 8,
+                "1600 ticks of coal did not complete twelve cycles at 0.15 ore/s: fuel="
                         + drill.getFuelTime() + ", output=" + drill.getInventory().getItem(1)
                         + ", progress=" + drill.getMiningProgress() + ", reserve="
                         + OreDepositData.remainingOreAt(level, origin.below(2)));
@@ -808,7 +808,7 @@ public final class DrillMiningRecipeGameTests {
             BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
         var saved = drill.saveWithoutMetadata(level.registryAccess());
         helper.assertTrue(drill.getFuelTime() == 1569 && saved.getInt("FuelTime") == 1569
-                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 12,
+                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 8,
                 "Lit fuel did not burn and persist while the output was blocked");
         for (int tick = 0; tick < 1570; tick++)
             BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
@@ -837,6 +837,31 @@ public final class DrillMiningRecipeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void stockDrillRatesMatchFractionalCycleMath(GameTestHelper helper) {
+        var tiers = List.of(BurnerMiningDrill.TIER, ElectricMiningDrill.TIER,
+                AdvancedMiningDrill.TIER, UltimateMiningDrill.TIER);
+        double[] expected = {0.15, 0.40, 0.75, 2.00};
+        int[] outputAfter400Ticks = {3, 8, 15, 40};
+        for (int i = 0; i < tiers.size(); i++) {
+            var tier = tiers.get(i);
+            helper.assertTrue(Math.abs(tier.oresPerSecond() - expected[i]) < 1e-10,
+                    "Unexpected nominal speed for drill " + i);
+            int progress = 0;
+            int output = 0;
+            for (int tick = 0; tick < 400; tick++) {
+                progress += tier.progressPerTick();
+                if (progress >= tier.miningDuration()) {
+                    progress -= tier.miningDuration();
+                    output += tier.oreUnitsPerCycle();
+                }
+            }
+            helper.assertTrue(output == outputAfter400Ticks[i] && progress == 0,
+                    "Fractional cycles drifted for drill " + i);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void balancedElectricEnergyChargesOnlyWorkingTicks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -845,8 +870,8 @@ public final class DrillMiningRecipeGameTests {
                 ModBlocks.ADVANCED_MINING_DRILL.get(), ModBlocks.ULTIMATE_MINING_DRILL.get());
         var structures = List.of(ModBlocks.ELECTRIC_STRUCTURE,
                 ModBlocks.ADVANCED_STRUCTURE, ModBlocks.ULTIMATE_STRUCTURE);
-        int[] ticks = {50, 28, 14};
-        int[] paid = {5000, 10080, 13440};
+        int[] ticks = {50, 27, 10};
+        int[] paid = {5000, 9720, 9600};
         for (int i = 0; i < blocks.size(); i++) {
             var state = blocks.get(i).defaultBlockState()
                     .setValue(AbstractDrillBlock.FACING, Direction.NORTH);

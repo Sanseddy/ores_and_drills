@@ -38,10 +38,10 @@ thousands of units are worked with drills.
 
 | Drill | Body | Mining area | Speed, ore/s | Mines like | Power | Productivity |
 |---|---|---|---:|---|---|---:|
-| Burner | 2×2 | 2×2 | 0.10 | stone pickaxe | solid fuel | — |
+| Burner | 2×2 | 2×2 | 0.15 | stone pickaxe | solid fuel | — |
 | Electric | 3×3 | 5×5 | 0.40 | iron pickaxe | 100 FE/t, 48,000 FE buffer | — |
-| Advanced | 5×5 | 13×13 | 0.71 | diamond pickaxe | 360 FE/t, 96,000 FE buffer | +20% |
-| Ultimate | 7×7 | 19×19 | 1.43 | netherite pickaxe | 960 FE/t, 192,000 FE buffer | +45% |
+| Advanced | 5×5 | 13×13 | 0.75 | diamond pickaxe | 360 FE/t, 96,000 FE buffer | +20% |
+| Ultimate | 7×7 | 19×19 | 2.00 | netherite pickaxe | 960 FE/t, 192,000 FE buffer | +45% |
 
 [Detailed machine balance](docs/en/machine-balance.md).
 

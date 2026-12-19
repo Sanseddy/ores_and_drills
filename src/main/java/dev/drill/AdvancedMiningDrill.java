@@ -51,7 +51,7 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 public final class AdvancedMiningDrill {
     /** 0.75 ore/s: three cycles every 80 ticks (one cycle would need 26.67 ticks). */
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(5, 84, 1, new ItemStack(Items.DIAMOND_PICKAXE), 4)
+            new MiningDrillTier(5, 80, 1, new ItemStack(Items.DIAMOND_PICKAXE), 4)
                     .withProgressPerTick(3);
 
     public static final EnergyProfile ENERGY = new EnergyProfile(96_000, 360);
