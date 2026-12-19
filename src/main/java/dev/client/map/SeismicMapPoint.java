@@ -10,6 +10,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** A player-discovered machine, anchored to its controller, not to the hit part. */
 public record SeismicMapPoint(Key key, Kind kind) implements MapFeature {
+    public static final int ICON_SIZE = 11;
+    public static final int ICON_RADIUS = ICON_SIZE / 2;
+
     public record Key(UUID player, ResourceLocation dimension, BlockPos center) {}
 
     @Override public ResourceLocation dimension() { return key.dimension(); }
@@ -21,13 +24,37 @@ public record SeismicMapPoint(Key key, Kind kind) implements MapFeature {
         return Component.translatable("block.ores_and_drills." + kind.blockId);
     }
 
-    public void draw(GuiGraphics graphics, int x, int y, int alpha) {
+    public static final int MIN_ICON_SIZE = 5;
+    public static final int MAX_ICON_SIZE = 25;
+
+    /** Zoom is measured in screen pixels per world block. Keep distant icons legible. */
+    public static int iconSize(double zoom) {
+        if (Double.isNaN(zoom)) return ICON_SIZE;
+        return (int) Math.round(Math.clamp(ICON_SIZE * zoom, MIN_ICON_SIZE, MAX_ICON_SIZE));
+    }
+
+    /** Draw at the exact same centre and radius used by map hit testing. */
+    public void draw(GuiGraphics graphics, int x, int y, int alpha, int size) {
+        var pose = graphics.pose();
+        pose.pushPose();
+        try {
+            float scale = (float) size / ICON_SIZE;
+            pose.translate(x + 0.5F, y + 0.5F, 0.0F);
+            pose.scale(scale, scale, 1.0F);
+            pose.translate(-0.5F, -0.5F, 0.0F);
+            drawGlyph(graphics, alpha);
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    private void drawGlyph(GuiGraphics graphics, int alpha) {
         int dark = 0x242936 | (alpha << 24);
         int color = kind.rgb | (alpha << 24);
-        graphics.fill(x - 2, y - 3, x + 3, y + 4, dark);
-        graphics.fill(x - 3, y - 2, x + 4, y + 3, dark);
-        graphics.fill(x - 1, y - 2, x + 2, y + 3, color);
-        graphics.fill(x - 2, y - 1, x + 3, y + 2, color);
+        graphics.fill(-3, -5, 4, 6, dark);
+        graphics.fill(-5, -3, 6, 4, dark);
+        graphics.fill(-2, -4, 3, 5, color);
+        graphics.fill(-4, -2, 5, 3, color);
     }
 
     public enum Kind {

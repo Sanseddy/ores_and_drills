@@ -47,7 +47,11 @@ public final class LidarView implements AutoCloseable {
     private final List<Picked> picked = new ArrayList<>();
 
     /** A marker drawn in the view: equipment, geophones, borehole points. */
-    public record Mark(double x, double y, double z, int argb, int size) {}
+    public record Mark(double x, double y, double z, int argb, int size, boolean zoomWithEquipment) {
+        public Mark(double x, double y, double z, int argb, int size) {
+            this(x, y, z, argb, size, false);
+        }
+    }
 
     /** Survey fronts in blocks from the origin, or ≤ 0 when not travelling. */
     public record Fronts(double pulse, double cave, double pulseRadius, double caveRadius) {
@@ -241,6 +245,8 @@ public final class LidarView implements AutoCloseable {
                 ring(points, originX, y, originZ, fronts.cave(), 0x80C77DFF, 2);
             }
         }
+        double equipmentZoom = LidarCamera.fitDistance(
+                Math.max(sceneRadius, (topY - bottomY) * exaggeration * 0.5D)) / camera.distance();
         for (Mark mark : marks) {
             points.add(
                     LidarRenderer.overlayPoint(
@@ -251,7 +257,9 @@ public final class LidarView implements AutoCloseable {
                             originY,
                             originZ,
                             mark.argb(),
-                            mark.size()));
+                            mark.zoomWithEquipment()
+                                    ? (int) Math.round(Math.clamp(mark.size() * equipmentZoom, 3.0D, 14.0D))
+                                    : mark.size()));
         }
         LidarObject chosen = map.object(selected);
         if (chosen != null) {

@@ -88,9 +88,9 @@ public final class OreMapMarkers {
         }
     }
 
-    /** Only the first block hit by a player sight ray may introduce a new point. */
-    static void observeMachine(UUID player, ClientLevel level, BlockPos hit) {
-        var state = level.getBlockState(hit);
+    /** Resolves visible parts to one point per machine, without charting it yet. */
+    static SeismicMapPoint unseenMachine(UUID player, ClientLevel level, BlockPos hit,
+            net.minecraft.world.level.block.state.BlockState state) {
         BlockPos center = hit;
         SeismicMapPoint.Kind kind;
         if (state.is(ModBlocks.SEISMIC_STATION_PART.get())) {
@@ -106,14 +106,19 @@ public final class OreMapMarkers {
         } else if (SeismicMapPoint.Kind.GEOPHONE.matches(state)) {
             kind = SeismicMapPoint.Kind.GEOPHONE;
         } else {
-            return;
+            return null;
         }
-        if (!level.hasChunkAt(center) || !kind.matches(level.getBlockState(center))) return;
+        if (!level.hasChunkAt(center) || !kind.matches(level.getBlockState(center))) return null;
         ensureWorld();
-        if (loadedFile == null) return;
+        if (loadedFile == null) return null;
         var key = new SeismicMapPoint.Key(player, level.dimension().location(), center.immutable());
         var point = new SeismicMapPoint(key, kind);
-        if (!point.equals(MACHINES.put(key, point))) {
+        return point.equals(MACHINES.get(key)) ? null : point;
+    }
+
+    /** Called only after the actual viewport and a clear sight line have been checked. */
+    static void observeMachine(SeismicMapPoint point) {
+        if (!point.equals(MACHINES.put(point.key(), point))) {
             revision++;
             scheduleSave();
         }

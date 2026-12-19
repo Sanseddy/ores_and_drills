@@ -102,7 +102,7 @@ public final class XaeroWorldMapOreLayer
         hoveredPatch = null;
         hoveredPoint = null;
         if (info.mapDimension != null) {
-            double nearest = 5.0D / Math.max(0.001D, info.scale);
+            double nearest = (SeismicMapPoint.iconSize(info.scale) * 0.5D + 1.0D) / Math.max(0.001D, info.scale);
             for (SeismicMapPoint point : OreMapMarkers.machines(info.mapDimension.location())) {
                 double d = Math.hypot(point.mapX() - info.mouseX, point.mapZ() - info.mouseZ);
                 if (d < nearest) {
@@ -153,7 +153,8 @@ public final class XaeroWorldMapOreLayer
             MultiBufferSource.BufferSource buffers,
             MultiTextureRenderTypeRendererProvider rendererProvider) {
         if (patch instanceof SeismicMapPoint point) {
-            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255);
+            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255,
+                    SeismicMapPoint.iconSize(info.scale));
             return true;
         }
         // The pose is centred on the deposit centre in real screen pixels; one block is info.scale
@@ -232,7 +233,7 @@ public final class XaeroWorldMapOreLayer
                 float partialTicks) {
             double x = (patch.center().getX() - cameraX) * scale + width / 2.0D;
             double z = (patch.center().getZ() - cameraZ) * scale + height / 2.0D;
-            double extent = patch instanceof SeismicMapPoint ? 4.0D : patch.extent() * scale + 1.0D;
+            double extent = patch instanceof SeismicMapPoint ? SeismicMapPoint.iconSize(scale) * 0.5D + 1.0D : patch.extent() * scale + 1.0D;
             return x + extent >= 0.0D
                     && x - extent <= width
                     && z + extent >= 0.0D

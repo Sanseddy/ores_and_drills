@@ -26,7 +26,7 @@ public final class SeismicStationItemRenderer extends GeoItemRenderer<SeismicSta
 
                     @Override
                     public ResourceLocation getTextureResource(SeismicStationItem animatable) {
-                        return SeismicStationModel.IDLE_TEXTURE;
+                        return SeismicStationModel.TEXTURE;
                     }
 
                     @Override

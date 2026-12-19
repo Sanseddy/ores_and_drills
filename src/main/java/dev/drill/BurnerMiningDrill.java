@@ -715,20 +715,22 @@ public final class BurnerMiningDrill {
                 ResourceLocation.fromNamespaceAndPath(
                         OresAndDrillsMod.MOD_ID, "textures/block/burner_mining_drill.png");
 
-        /** Shown while the drill burns fuel and mines, the same state that runs its animation. */
-        private static final ResourceLocation ACTIVE_TEXTURE =
+        private static final ResourceLocation GEOMETRY =
                 ResourceLocation.fromNamespaceAndPath(
-                        OresAndDrillsMod.MOD_ID, "textures/block/burner_mining_drill_on.png");
+                        OresAndDrillsMod.MOD_ID, "geo/burner_mining_drill.geo.json");
+        /** Same bones and geometry, with the fuel indicator mapped to its lit texels. */
+        private static final ResourceLocation ACTIVE_GEOMETRY =
+                ResourceLocation.fromNamespaceAndPath(
+                        OresAndDrillsMod.MOD_ID, "geo/burner_mining_drill_on.geo.json");
 
         @Override
         public ResourceLocation getModelResource(BlockEntity animatable) {
-            return ResourceLocation.fromNamespaceAndPath(
-                    OresAndDrillsMod.MOD_ID, "geo/burner_mining_drill.geo.json");
+            return animatable.isActive() ? ACTIVE_GEOMETRY : GEOMETRY;
         }
 
         @Override
         public ResourceLocation getTextureResource(BlockEntity animatable) {
-            return animatable.isActive() ? ACTIVE_TEXTURE : TEXTURE;
+            return TEXTURE;
         }
 
         @Override

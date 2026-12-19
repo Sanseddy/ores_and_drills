@@ -86,8 +86,14 @@ public final class FtbChunksOreLayer {
         @Override public boolean isVisible(MapType map, double distance, boolean outside) {
             return !map.isWorldIcon() && (!map.isMinimap() || !outside && OreMapMarkers.visible(point));
         }
-        @Override public boolean isZoomDependant(MapType map) { return false; }
-        @Override public double getIconScale(MapType map) { return 0.6D; }
+        @Override public boolean isZoomDependant(MapType map) { return true; }
+        @Override public double getIconScale(MapType map) {
+            if (map.isMinimap()) {
+                return 0.95D * SeismicMapPoint.iconSize(minimapZoom()) / SeismicMapPoint.ICON_SIZE;
+            }
+            // FTB's large map allocates tileSize / 128 * scale pixels. One tile spans 512 blocks.
+            return SeismicMapPoint.ICON_SIZE / 4.0D;
+        }
         @Override public int getPriority() { return PRIORITY + 1; }
         @Override public void addTooltip(TooltipList list) {
             if (OreMapMarkers.visible(point)) list.add(point.label());
@@ -102,11 +108,14 @@ public final class FtbChunksOreLayer {
                     // FTB scales the pose to its chosen icon size in the minimap pass.
                     graphics.pose().pushPose();
                     graphics.pose().translate(0.5F, 0.5F, 0);
-                    graphics.pose().scale(1.0F / 7, 1.0F / 7, 1);
-                    point.draw(graphics, 0, 0, alpha);
+                    float unit = 1.0F / SeismicMapPoint.ICON_SIZE;
+                    graphics.pose().scale(unit, unit, 1);
+                    point.draw(graphics, 0, 0, alpha, SeismicMapPoint.ICON_SIZE);
                     graphics.pose().popPose();
                 } else {
-                    point.draw(graphics, x + w / 2, y + h / 2, alpha);
+                    int size = Math.clamp(Math.min(w, h), SeismicMapPoint.MIN_ICON_SIZE,
+                            SeismicMapPoint.MAX_ICON_SIZE);
+                    point.draw(graphics, x + w / 2, y + h / 2, alpha, size);
                 }
             }
         }

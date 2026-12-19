@@ -11,6 +11,7 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -52,7 +53,9 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
             ResourceLocation.fromNamespaceAndPath(
                     OresAndDrillsMod.MOD_ID, "textures/gui/ore_map/ore_map_toggle_journeymap.png");
     private static final Map<Long, Shown> SHOWN = new HashMap<>();
-    private static final Map<SeismicMapPoint, MarkerOverlay> MACHINES = new HashMap<>();
+    private static final Context.UI[] MACHINE_VIEWS = {Context.UI.Fullscreen, Context.UI.Minimap};
+    private static final Map<SeismicMapPoint, EnumMap<Context.UI, MarkerOverlay>> MACHINES = new HashMap<>();
+    private static final EnumMap<Context.UI, Integer> MACHINE_SIZES = new EnumMap<>(Context.UI.class);
     private static IClientAPI api;
     private static IThemeButton toggleButton;
     private static boolean tooltipTelemetrySupported = true;
@@ -121,6 +124,7 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
         if (minecraft.level == null) {
             SHOWN.clear();
             MACHINES.clear();
+            MACHINE_SIZES.clear();
             syncedLevel = null;
             return;
         }
@@ -129,10 +133,11 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
         // A new level or a toggle is shown at once; changed amounts wait for the next sync slot.
         boolean urgent =
                 minecraft.level != syncedLevel || OreMapMarkers.isEnabled() != syncedEnabled;
-        if (!urgent && (revision == syncedRevision || ticksSinceSync < MIN_TICKS_BETWEEN_SYNCS)) {
-            return;
-        }
         try {
+            if (!urgent && (revision == syncedRevision || ticksSinceSync < MIN_TICKS_BETWEEN_SYNCS)) {
+                if (!MACHINES.isEmpty()) syncMachineSizes();
+                return;
+            }
             if (minecraft.level != syncedLevel) {
                 // A new world or dimension instance: start from a clean slate rather than trusting
                 // old overlays.
@@ -146,6 +151,7 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
             }
             sync();
             syncMachines(minecraft.level.dimension().location());
+            if (!MACHINES.isEmpty()) syncMachineSizes();
             if (toggleButton != null && tooltipTelemetrySupported) {
                 try {
                     toggleButton.setTooltip(I18n.get("gui.ores_and_drills.ore_map.toggle"),
@@ -222,22 +228,46 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
         while (iterator.hasNext()) {
             var entry = iterator.next();
             if (!wanted.contains(entry.getKey())) {
-                api.remove(entry.getValue());
+                entry.getValue().values().forEach(api::remove);
                 iterator.remove();
             }
         }
         for (SeismicMapPoint point : wanted) {
-            if (MACHINES.containsKey(point)) continue;
-            var icon = new MapImage(ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
-                    "textures/gui/ore_map/seismic_" + point.kind().name().toLowerCase(java.util.Locale.ROOT) + ".png"),
-                    7, 7).centerAnchors().setBlur(false);
-            var overlay = new MarkerOverlay(OresAndDrillsMod.MOD_ID, point.center(), icon);
-            overlay.setDimension(ResourceKey.create(Registries.DIMENSION, dimension))
-                    .setOverlayGroupName(point.label().getString())
-                    .setActiveUIs(Context.UI.Fullscreen, Context.UI.Minimap).setMinZoom(0);
-            api.show(overlay);
-            MACHINES.put(point, overlay);
+            var views = MACHINES.computeIfAbsent(point, p -> new EnumMap<>(Context.UI.class));
+            for (Context.UI ui : MACHINE_VIEWS) {
+                if (views.containsKey(ui)) continue;
+                int size = MACHINE_SIZES.getOrDefault(ui, SeismicMapPoint.ICON_SIZE);
+                var overlay = new MarkerOverlay(OresAndDrillsMod.MOD_ID, point.center(), machineIcon(point, size));
+                overlay.setDimension(ResourceKey.create(Registries.DIMENSION, dimension))
+                        .setOverlayGroupName(point.label().getString()).setActiveUIs(ui).setMinZoom(0);
+                api.show(overlay);
+                views.put(ui, overlay);
+            }
         }
+    }
+
+    private static void syncMachineSizes() throws Exception {
+        for (Context.UI ui : MACHINE_VIEWS) {
+            UIState state = api.getUIState(ui);
+            if (state == null || !state.active || state.blockSize <= 0.0D) continue;
+            int size = SeismicMapPoint.iconSize(state.blockSize);
+            if (MACHINE_SIZES.getOrDefault(ui, SeismicMapPoint.ICON_SIZE) == size) continue;
+            // Each view has its own zoom. Update only its overlays and only on a pixel-size change.
+            for (var entry : MACHINES.entrySet()) {
+                MarkerOverlay overlay = entry.getValue().get(ui);
+                if (overlay == null) continue;
+                overlay.setIcon(machineIcon(entry.getKey(), size));
+                api.show(overlay);
+            }
+            MACHINE_SIZES.put(ui, size);
+        }
+    }
+
+    private static MapImage machineIcon(SeismicMapPoint point, int size) {
+        return new MapImage(ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
+                "textures/gui/ore_map/seismic_" + point.kind().name().toLowerCase(java.util.Locale.ROOT) + ".png"),
+                SeismicMapPoint.ICON_SIZE, SeismicMapPoint.ICON_SIZE)
+                .setDisplayWidth(size).setDisplayHeight(size).centerAnchors().setBlur(false);
     }
 
     /**

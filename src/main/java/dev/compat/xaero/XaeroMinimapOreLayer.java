@@ -148,7 +148,8 @@ public final class XaeroMinimapOreLayer
             MultiBufferSource.BufferSource buffers) {
         if (patch instanceof SeismicMapPoint point) {
             if (outOfBounds) return false;
-            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255);
+            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255,
+                    SeismicMapPoint.iconSize(context.zoom));
             return true;
         }
         // Xaero places each element at (ps*dx - pc*dz, pc*dx + ps*dz) * zoom; the cells follow the

@@ -14,23 +14,25 @@ public final class SeismicStationModel extends GeoModel<SeismicStationBlockEntit
     static final ResourceLocation GEOMETRY = id("geo/seismic_survey_station.geo.json");
     static final ResourceLocation ANIMATIONS =
             id("animations/seismic_survey_station.animation.json");
-    static final ResourceLocation IDLE_TEXTURE = id("textures/block/seismic_survey_station.png");
-    static final ResourceLocation ACTIVE_TEXTURE =
-            id("textures/block/seismic_survey_station_active.png");
-    static final ResourceLocation OFF_TEXTURE = id("textures/block/seismic_survey_station_off.png");
+    private static final ResourceLocation ACTIVE_GEOMETRY =
+            id("geo/seismic_survey_station_active.geo.json");
+    private static final ResourceLocation OFF_GEOMETRY =
+            id("geo/seismic_survey_station_off.geo.json");
+    static final ResourceLocation TEXTURE = id("textures/block/seismic_survey_station.png");
 
     @Override
     public ResourceLocation getModelResource(SeismicStationBlockEntity animatable) {
-        return GEOMETRY;
+        StationState state = animatable.state();
+        // These models share the same bones; only the indicator-face UVs vary.
+        if (state == StationState.NO_POWER) {
+            return OFF_GEOMETRY;
+        }
+        return state == StationState.IDLE ? GEOMETRY : ACTIVE_GEOMETRY;
     }
 
     @Override
     public ResourceLocation getTextureResource(SeismicStationBlockEntity animatable) {
-        StationState state = animatable.state();
-        if (state == StationState.NO_POWER) {
-            return OFF_TEXTURE;
-        }
-        return state == StationState.IDLE ? IDLE_TEXTURE : ACTIVE_TEXTURE;
+        return TEXTURE;
     }
 
     @Override
