@@ -63,7 +63,14 @@ public final class ProductivityBonus {
      * cycle earned.
      */
     public int completeCycle() {
-        long total = (long) progress + percentToBar(percent);
+        return completeCycle(percent);
+    }
+
+    public int completeCycle(int effectivePercent) {
+        if (effectivePercent < 0 || effectivePercent > MAX_PERCENT) {
+            throw new IllegalArgumentException("Invalid effective productivity: " + effectivePercent);
+        }
+        long total = (long) progress + percentToBar(effectivePercent);
         progress = (int) (total % FULL_BAR);
         return (int) (total / FULL_BAR);
     }

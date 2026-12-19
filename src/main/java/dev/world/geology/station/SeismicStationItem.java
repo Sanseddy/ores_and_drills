@@ -6,11 +6,15 @@ import dev.world.geology.ScannerUpgrade;
 import dev.world.geology.SurveyMode;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.client.GeoRenderProvider;
@@ -28,11 +32,29 @@ public final class SeismicStationItem extends BlockItem implements GeoItem {
         super(block, properties);
     }
 
+    @Nullable
+    @Override
+    public BlockPlaceContext updatePlacementContext(BlockPlaceContext context) {
+        // The targeted cell is the bottom middle of the front row. Keep the
+        // real controller at the bottom centre, one cell farther from the player.
+        Direction intoBody = context.getHorizontalDirection();
+        BlockPos centre = context.getClickedPos().relative(intoBody);
+        if (!context.getLevel().isInWorldBounds(centre)
+                || !context.getLevel().getWorldBorder().isWithinBounds(centre)) {
+            return null;
+        }
+        BlockPlaceContext shifted = BlockPlaceContext.at(context, centre, context.getClickedFace());
+        // Vanilla can redirect a context away from a non-replaceable block.
+        // Never allow that here: doing so would move the entire footprint again.
+        return centre.equals(shifted.getClickedPos()) && shifted.canPlace() ? shifted : null;
+    }
+
     @Override
     public void appendHoverText(
             ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         tooltip.add(Component.translatable(TOOLTIP + "desc").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(TOOLTIP + "placement").withStyle(ChatFormatting.GRAY));
         tooltip.add(line("dimensions", Component.literal("3×3×3")));
         Integer level = stack.get(ModDataComponents.SCANNER_LEVEL);
         int scannerLevel = level == null ? 0 : level;

@@ -5,15 +5,14 @@ import java.util.List;
 
 /**
  * A vertical stack of items in a fixed area that scrolls when the items are taller than the area.
- * Items keep their natural height; an item counts as visible only when it fits entirely, so a
- * button is never drawn half outside its column.
+ * Items keep their natural height and the caller clips visible portions to the viewport.
  */
 public final class ColumnLayout {
     private ColumnLayout() {}
 
     /**
      * @param items each item's rectangle after scrolling (may lie outside the area)
-     * @param visible whether each item lies entirely inside the area
+     * @param visible whether any part of each item intersects the viewport
      * @param scroll the clamped scroll offset actually applied
      */
     public record Result(
@@ -21,22 +20,27 @@ public final class ColumnLayout {
 
     public static Result compute(Rect area, int[] heights, int gap, int requestedScroll) {
         int content = 0;
-        for (int i = 0; i < heights.length; i++) {
-            content += Math.max(0, heights[i]) + (i > 0 ? gap : 0);
+        for (int height : heights) {
+            if (height > 0) {
+                content += height + (content > 0 ? gap : 0);
+            }
         }
         int maxScroll = Math.max(0, content - area.height());
         int scroll = Math.max(0, Math.min(maxScroll, requestedScroll));
         List<Rect> items = new ArrayList<>(heights.length);
         boolean[] visible = new boolean[heights.length];
         int y = area.y() - scroll;
+        boolean placed = false;
         for (int i = 0; i < heights.length; i++) {
-            if (i > 0) {
+            int height = Math.max(0, heights[i]);
+            if (height > 0 && placed) {
                 y += gap;
             }
-            Rect item = new Rect(area.x(), y, area.width(), Math.max(0, heights[i]));
+            Rect item = new Rect(area.x(), y, area.width(), height);
             items.add(item);
-            visible[i] = item.height() > 0 && area.encloses(item);
-            y += item.height();
+            visible[i] = area.overlaps(item);
+            y += height;
+            placed |= height > 0;
         }
         return new Result(List.copyOf(items), visible, content, scroll, maxScroll);
     }

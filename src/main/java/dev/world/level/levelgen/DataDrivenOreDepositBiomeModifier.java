@@ -326,6 +326,13 @@ public record DataDrivenOreDepositBiomeModifier(
         return false;
     }
 
+    static void clearWorldFeatures() {
+        synchronized (ACTIVE_RULES) {
+            ACTIVE_RULES.clear();
+        }
+        DECORATION_FEATURES.clear();
+    }
+
     static void invalidateOreSelections() {
         oreSelections = new ConcurrentHashMap<>();
         LOADED_RULES.clear();

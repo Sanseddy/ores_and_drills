@@ -21,6 +21,10 @@ public final class OresAndDrillsClient {
                 net.neoforged.fml.config.ModConfig.Type.CLIENT,
                 dev.client.geology.lidar.LidarQuality.SPEC,
                 "ores_and_drills-client.toml");
+        container.registerConfig(
+                net.neoforged.fml.config.ModConfig.Type.CLIENT,
+                dev.client.drill.CustomDrillInfoOptions.SPEC,
+                "ores_and_drills-custom-drill-info.toml");
         container.registerExtensionPoint(
                 IConfigScreenFactory.class,
                 (IConfigScreenFactory) (mod, parent) -> new OresAndDrillsSettingsScreen(parent));

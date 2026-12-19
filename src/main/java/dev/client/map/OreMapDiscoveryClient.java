@@ -77,6 +77,11 @@ public final class OreMapDiscoveryClient {
         BlockPos seen = sightRay(minecraft, eye, SIGHT_RAYS[ray][0], SIGHT_RAYS[ray][1]);
         if (seen != null) {
             reportIfDeposit(seen);
+            if (eye == minecraft.player && !minecraft.player.isSpectator() && minecraft.screen == null
+                    && minecraft.options.getCameraType().isFirstPerson()
+                    && (ray == 0 || minecraft.options.fov().get() >= 65 && !minecraft.player.isScoping())) {
+                OreMapMarkers.observeMachine(minecraft.player.getUUID(), minecraft.level, seen);
+            }
         }
         if (ticks % 4 == 0) {
             reportIfDeposit(

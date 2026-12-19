@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record FluidTankClickPayload(int containerId) implements CustomPacketPayload {
+public record FluidTankClickPayload(int containerId, int tank) implements CustomPacketPayload {
     public static final Type<FluidTankClickPayload> TYPE =
             new Type<>(
                     ResourceLocation.fromNamespaceAndPath(
@@ -17,6 +17,8 @@ public record FluidTankClickPayload(int containerId) implements CustomPacketPayl
             StreamCodec.composite(
                     ByteBufCodecs.VAR_INT,
                     FluidTankClickPayload::containerId,
+                    ByteBufCodecs.VAR_INT,
+                    FluidTankClickPayload::tank,
                     FluidTankClickPayload::new);
 
     @Override

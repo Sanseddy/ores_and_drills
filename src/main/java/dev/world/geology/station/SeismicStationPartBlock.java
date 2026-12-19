@@ -23,7 +23,8 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * One of the 26 secondary blocks of a seismic station. It holds no data: it renders nothing of its
- * own, forwards interaction and energy to the main block and takes the whole station down with it.
+ * own, forwards interaction to the main block and takes the whole station down with it. Only the
+ * bottom rear centre part forwards energy.
  */
 public final class SeismicStationPartBlock extends Block {
     public SeismicStationPartBlock(Properties properties) {

@@ -161,3 +161,10 @@ thread.
   both server and client, before recipes load ([drill mining recipes](drill-mining-recipes.md)).
 - A new drill with its own recipe tier: the canonical `MiningDrillTier` constructor.
 - Deposit rules and presets need only JSON ([datapacks](ore-deposit-datapacks.md)).
+
+## Maintainer checklist
+
+After changes, validate the example datapacks and KubeJS scripts as part of the feature, not just
+the Java build. Keep translations, IDs in snippets and the current [machine balance](machine-balance.md)
+in sync. Note separately whether a change passed source-level, automated server or interactive client checks.
+Do not rebuild the same exploded class directory while a development client is using it.

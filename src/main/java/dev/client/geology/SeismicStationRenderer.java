@@ -18,6 +18,8 @@ import software.bernie.geckolib.renderer.GeoBlockRenderer;
  * modules show as extra parts.
  */
 public final class SeismicStationRenderer extends GeoBlockRenderer<SeismicStationBlockEntity> {
+    private final SeismicSurfaceWave surfaceWave = new SeismicSurfaceWave();
+
     public SeismicStationRenderer() {
         super(new SeismicStationModel());
     }
@@ -50,6 +52,9 @@ public final class SeismicStationRenderer extends GeoBlockRenderer<SeismicStatio
             int packedLight,
             int packedOverlay,
             int colour) {
+        if (!isReRender) {
+            surfaceWave.render(animatable);
+        }
         // The baked model is shared by every station, so each one sets the parts before drawing.
         showUpgrades(model, animatable.scannerLevel(), animatable.analyzerLevel());
         super.preRender(

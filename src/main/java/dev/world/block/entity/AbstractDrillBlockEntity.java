@@ -137,6 +137,14 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         return previewGrid.container();
     }
 
+    protected int automationSlotCount() {
+        return inventory.getContainerSize();
+    }
+
+    protected int advanceProgressStep() {
+        return tier.progressPerTick();
+    }
+
     public IItemHandler getItemHandler() {
         return itemHandler;
     }
@@ -190,7 +198,12 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
             ContainerHelper.loadAllItems(
                     tag.getCompound("Inventory"), inventory.getItems(), registries);
         }
-        miningProgress = tag.getInt("MiningProgress");
+        int previousDuration =
+                tag.contains("MiningCycleDuration", Tag.TAG_INT)
+                        ? tag.getInt("MiningCycleDuration")
+                        : legacyMiningCycleDuration();
+        miningProgress = restoreMiningProgress(
+                tag.getInt("MiningProgress"), previousDuration, tier.miningDuration());
         guiAnimationTick = tag.getInt("GuiAnimationTick");
         miningFaceTurn = tag.getInt("MiningFaceTurn");
         active = tag.getBoolean("Active");
@@ -211,6 +224,7 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         ContainerHelper.saveAllItems(inventoryTag, inventory.getItems(), registries);
         tag.put("Inventory", inventoryTag);
         tag.putInt("MiningProgress", miningProgress);
+        tag.putInt("MiningCycleDuration", tier.miningDuration());
         tag.putInt("GuiAnimationTick", guiAnimationTick);
         tag.putInt("MiningFaceTurn", miningFaceTurn);
         tag.putBoolean("Active", active);
@@ -219,6 +233,21 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
                     "MiningParticleBlock",
                     BuiltInRegistries.BLOCK.getKey(miningParticleBlock).toString());
         }
+    }
+
+    private int legacyMiningCycleDuration() {
+        Block block = getBlockState().getBlock();
+        if (block == ModBlocks.BURNER_MINING_DRILL.get()) return 160;
+        if (block == ModBlocks.ELECTRIC_MINING_DRILL.get()) return 800;
+        if (block == ModBlocks.ADVANCED_MINING_DRILL.get()) return 80;
+        if (block == ModBlocks.ULTIMATE_MINING_DRILL.get()) return 10;
+        return tier.miningDuration();
+    }
+
+    static int restoreMiningProgress(int progress, int previousDuration, int currentDuration) {
+        int base = previousDuration > 0 ? previousDuration : currentDuration;
+        int validProgress = Math.clamp(progress, 0, base - 1);
+        return (int) ((long) validProgress * currentDuration / base);
     }
 
     /** Where this drill's model bit meets the ground. */
@@ -295,6 +324,26 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         }
     }
 
+    public enum WorkStatus {
+        CHECKING, NO_TARGET, REQUIREMENTS, OUTPUT, POWER, MINING;
+
+        private static final WorkStatus[] ALL = values();
+
+        public static WorkStatus fromId(int id) {
+            return id >= 0 && id < ALL.length ? ALL[id] : CHECKING;
+        }
+    }
+
+    private WorkStatus workStatus = WorkStatus.CHECKING;
+
+    public final int getWorkStatusId() {
+        return workStatus.ordinal();
+    }
+
+    protected final void updateWorkStatus(WorkStatus readiness, boolean hasPower) {
+        workStatus = readiness == WorkStatus.MINING && !hasPower ? WorkStatus.POWER : readiness;
+    }
+
     protected record ScanResult(List<OreScanner.Target> mineable, boolean changed) {}
 
     protected static ScanResult scanAndPreview(
@@ -369,13 +418,21 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
 
     protected static boolean canOutputTargets(
             AbstractDrillBlockEntity be, List<OreScanner.Target> mineable) {
+        return outputReadiness(be, mineable) == WorkStatus.MINING;
+    }
+
+    protected static WorkStatus outputReadiness(
+            AbstractDrillBlockEntity be, List<OreScanner.Target> mineable) {
+        boolean hasEligibleTarget = false;
         for (OreScanner.Target target : mineable) {
-            if (be.canMineTarget(target)
-                    && be.outputSlot.canAccept(be.cycleOutput(maxExpectedDrop(target)))) {
-                return true;
+            if (!be.canMineTarget(target)) continue;
+            hasEligibleTarget = true;
+            if (be.outputSlot.canAccept(be.cycleOutput(maxExpectedDrop(target)))) {
+                return WorkStatus.MINING;
             }
         }
-        return false;
+        if (mineable.isEmpty()) return WorkStatus.NO_TARGET;
+        return hasEligibleTarget ? WorkStatus.OUTPUT : WorkStatus.REQUIREMENTS;
     }
 
     protected static boolean advanceMining(
@@ -387,7 +444,7 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
             if (be.miningProgress == 0 && level instanceof ServerLevel serverLevel) {
                 be.refreshMiningParticleBlock(serverLevel, mineable);
             }
-            be.miningProgress += be.tier.progressPerTick();
+            be.miningProgress += be.advanceProgressStep();
             be.guiAnimationTick++;
             if (be.miningProgress >= be.tier.miningDuration()) {
                 if (!canOutputTargets(be, mineable)) {
@@ -634,8 +691,37 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         }
 
         @Override
+        public int getSlots() {
+            return automationSlotCount();
+        }
+
+        private boolean visibleSlot(int slot) {
+            return slot >= 0 && slot < getSlots();
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return visibleSlot(slot) ? super.getStackInSlot(slot) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public void setStackInSlot(int slot, ItemStack stack) {
+            if (visibleSlot(slot)) super.setStackInSlot(slot, stack);
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return visibleSlot(slot) ? super.getSlotLimit(slot) : 0;
+        }
+
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return visibleSlot(slot) && super.isItemValid(slot, stack);
+        }
+
+        @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (!canAutomationInsertItem(slot, stack)) {
+            if (!visibleSlot(slot) || !canAutomationInsertItem(slot, stack)) {
                 return stack;
             }
 
@@ -644,7 +730,7 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            if (!canAutomationExtractItem(slot)) {
+            if (!visibleSlot(slot) || !canAutomationExtractItem(slot)) {
                 return ItemStack.EMPTY;
             }
 

@@ -71,7 +71,8 @@ public final class ModBlockEntities {
                                                     ModBlocks.BURNER_MINING_DRILL_PART.get(),
                                                     ModBlocks.ELECTRIC_MINING_DRILL_PART.get(),
                                                     ModBlocks.ADVANCED_MINING_DRILL_PART.get(),
-                                                    ModBlocks.ULTIMATE_MINING_DRILL_PART.get())
+                                                    ModBlocks.ULTIMATE_MINING_DRILL_PART.get(),
+                                                    ModBlocks.EXPLORATION_DRILL_PART.get())
                                             .build(null));
 
     public static final DeferredHolder<
@@ -95,6 +96,11 @@ public final class ModBlockEntities {
                                                     ExplorationDrillBlockEntity::new,
                                                     ModBlocks.EXPLORATION_DRILL.get())
                                             .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.drill.custom.CustomDrillEntity>>
+            CUSTOM_DRILL = BLOCK_ENTITY_TYPES.register("custom_drill",
+                    () -> BlockEntityType.Builder.of(dev.drill.custom.CustomDrillEntity::new,
+                            ModBlocks.CUSTOM_DRILL.get()).build(null));
 
     private ModBlockEntities() {}
 }

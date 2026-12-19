@@ -171,3 +171,10 @@ they now have recipes with fluid.
 - Main classes: `DrillMiningRecipe`, `DrillMiningRecipes`, `DrillMiningFluid`, `DrillMiningCondition`,
   `FluidLockedOreDrops`, `DrillMiningJeiPlugin`, `DrillMiningEmiPlugin`. How NeoForge recipes work is
   covered in the [NeoForge 1.21.1 documentation](https://docs.neoforged.net/docs/1.21.1/resources/server/recipes/).
+
+## Custom drill profiles
+
+A KubeJS drill profile describes the machine, not the ore. A profile can define a working-fluid
+input, named tanks or a fluid by-product; the mining recipe still selects ore, output, required
+mining tier, conditions and recipe-specific fluid. A working fluid is not a substitute for a
+recipe's fluid requirement. See the [KubeJS designer (Russian)](../ru/kubejs-drill-designer.md).

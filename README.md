@@ -26,23 +26,24 @@ thousands of units are worked with drills.
   Xaero's World Map, Xaero's Minimap or FTB Chunks, with name, size and remaining amount.
 - **Locating.** `/locate oredeposit <ore> <tiny|small|medium|large>` finds the nearest deposit without
   loading distant chunks.
-- **Seismic exploration.** A 3×3×3 survey station, geophones and an exploration drill. Regional and
-  detailed surveys measure how strongly the ground reflects — not where ore lies. The station builds a
-  LiDAR-style 3D point cloud while the pulse travels outwards and refines it with every survey; a cave
-  analyser module maps caves and their connections. Select structures in 3D, copy their coordinates or
-  place waypoints in JourneyMap, Xaero's or FTB Chunks, and confirm deposits with a core. Scanner
-  modules (levels 1–4) and analyser modules (1–3) improve the results, and identification names ores
-  with probabilities derived from the game's own generation data.
+- **Seismic survey.** A 3×3×3 station, geophones and a 2×2×2 Focused Seismic Station. Wide
+  and detailed surveys visualise echoes as a live 3D point cloud; narrower settings pick up
+  weaker signals. Ore priorities improve detection without hiding other materials. The focused
+  station produces a digital depth report for a 4×4 column without mining blocks or dropping a core.
+- **Custom drills with KubeJS.** Configure size, coordinate-specific ports, power, fluids, collision,
+  artwork and animation. The built-in mining category in JEI can be restyled without losing recipe fields.
 - **Datapacks.** Custom deposit rules, settings presets and mining recipes with fluids, all in JSON.
 
 ## Drills
 
 | Drill | Body | Mining area | Speed, ore/s | Mines like | Power | Productivity |
 |---|---|---|---:|---|---|---:|
-| Burner | 2×2 | 2×2 | 0.125 | stone pickaxe | solid fuel | — |
-| Electric | 3×3 | 5×5 | 0.325 | iron pickaxe | 80 FE/t, 32,000 FE buffer | — |
-| Advanced | 5×5 | 13×13 | 0.75 | diamond pickaxe | 320 FE/t, 64,000 FE buffer | +20% |
-| Ultimate | 7×7 | 19×19 | 2 | netherite pickaxe | 800 FE/t, 128,000 FE buffer | +70% |
+| Burner | 2×2 | 2×2 | 0.10 | stone pickaxe | solid fuel | — |
+| Electric | 3×3 | 5×5 | 0.40 | iron pickaxe | 100 FE/t, 48,000 FE buffer | — |
+| Advanced | 5×5 | 13×13 | 0.71 | diamond pickaxe | 360 FE/t, 96,000 FE buffer | +20% |
+| Ultimate | 7×7 | 19×19 | 1.43 | netherite pickaxe | 960 FE/t, 192,000 FE buffer | +45% |
+
+[Detailed machine balance](docs/en/machine-balance.md).
 
 A drill scans its area 9 blocks down and works it as a funnel spreading out from the centre. Ore its
 pickaxe could not harvest is skipped. Productivity works as in Factorio: the bar fills with every cycle
@@ -67,8 +68,7 @@ is installed:
   instead of erasing the whole block.
 - **Sable, Simulated**: drills and the seismic station move into physics structures as a whole
   (including with Simulated's Physics Assembler); a deposit inside such a structure loses ore when it
-  hits things. A seismic station or exploration drill on a structure surveys and bores the ground
-  under it.
+  hits things. Both seismic stations survey the ground beneath the structure without removing blocks.
 - **Alex's Caves**: deposits in rock the mod creates after the base terrain (radrock).
 
 ## Configuration
@@ -82,6 +82,7 @@ is installed:
   [drill mining recipes](docs/en/drill-mining-recipes.md). Ready-made examples are in
   [examples/datapacks/](examples/datapacks/).
 
+The shared priority template defaults new worlds; world-local priorities are saved separately.
 Generation changes apply only to new chunks; terrain that is already generated is not rebuilt.
 
 ## Documentation
@@ -91,6 +92,10 @@ Generation changes apply only to new chunks; terrain that is already generated i
 - [Datapacks: deposits and presets](docs/en/ore-deposit-datapacks.md): rule and preset format.
 - [Drill mining recipes](docs/en/drill-mining-recipes.md): fluids, conditions, recipe selection.
 - [Drill manufacturing](docs/en/drill-assembly.md): components, assembly table and custom recipes.
+- [Drill modules and custom profiles](docs/ru/drill-modules-and-profiles.md): Factorio 1.1-style upgrades and KubeJS profiles.
+- [KubeJS drill designer (Russian)](docs/ru/kubejs-drill-designer.md): GUI, models, ports and fluids.
+- [Assembly recipe examples (Russian)](docs/assembly-recipes.ru.md): add or remove recipes in KubeJS or datapacks.
+- [Machine balance](docs/en/machine-balance.md): speeds, running costs and Sable impacts.
 - [Seismic survey](docs/en/seismic-survey.md): equipment, the physical model, accuracy, limitations.
 - [Development](docs/en/development.md): building, tests, code rules.
 

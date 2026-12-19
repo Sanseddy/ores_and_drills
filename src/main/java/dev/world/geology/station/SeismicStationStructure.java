@@ -3,6 +3,7 @@ package dev.world.geology.station;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
@@ -12,11 +13,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * The 3×3×3 body of a seismic station. The main block sits at the bottom centre; the other 26
  * positions are part blocks that store their offset and point back to it. Offsets are in world
- * axes: the station is symmetric, its facing only turns the model.
+ * axes. The main block's facing determines which part carries the rear power socket.
  */
 public final class SeismicStationStructure {
     public static final int SIZE = 3;
@@ -48,8 +50,31 @@ public final class SeismicStationStructure {
                 MAIN_Z - state.getValue(OFFSET_Z));
     }
 
+    @Nullable
+    public IEnergyStorage energyInput(
+            Level level, BlockPos pos, BlockState state, @Nullable Direction side) {
+        if (state.getValue(OFFSET_Y) != MAIN_Y) {
+            return null;
+        }
+
+        BlockPos main = originFromPart(pos, state);
+        BlockState mainState = level.getBlockState(main);
+        if (!isMainBlock(mainState)) {
+            return null;
+        }
+
+        Direction rear = mainState.getValue(SeismicStationBlock.FACING).getOpposite();
+        if (!pos.equals(main.relative(rear)) || (side != null && side != rear)) {
+            return null;
+        }
+
+        return level.getBlockEntity(main) instanceof SeismicStationBlockEntity station
+                ? station.energyStorage()
+                : null;
+    }
+
     /**
-     * The whole body must be free (the clicked block aside) and stand on nine sturdy blocks: the
+     * The whole body must be free (vanilla checks the controller cell) and stand on nine sturdy blocks: the
      * striker needs firm ground to couple its impact into.
      */
     public boolean canPlace(Level level, BlockPos origin) {
@@ -61,6 +86,7 @@ public final class SeismicStationStructure {
                         continue;
                     }
                     if (!level.isInWorldBounds(target)
+                            || !level.getWorldBorder().isWithinBounds(target)
                             || !level.getBlockState(target).canBeReplaced()) {
                         return false;
                     }

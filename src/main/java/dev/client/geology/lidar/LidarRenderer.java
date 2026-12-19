@@ -35,7 +35,7 @@ import org.joml.Vector3f;
  * blend additively, so no sorting is needed, and an optional second pass draws a soft glow.
  */
 public final class LidarRenderer implements AutoCloseable {
-    private static final int REBUILDS_PER_FRAME = 24;
+    private static final int REBUILDS_PER_FRAME = dev.world.geology.lidar.LidarSweep.BUCKETS_PER_STEP;
     private static final int LOD_STRIDE = 4;
     private static final float[][] CORNERS = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
 
@@ -281,6 +281,11 @@ public final class LidarRenderer implements AutoCloseable {
             }
             bodies = part(list.points);
         }
+    }
+
+    public boolean pointsReady(ClientLidarMap map) {
+        return lastVersion == map.version()
+                && (visibleOres == null || filteredVersion == lastVersion);
     }
 
     /** Rebuilds the highlight of {@code objectId} (or clears it with -1) when it changed. */

@@ -1,0 +1,20 @@
+{
+  "name": "Fluid-only runtime test",
+  "width": 1, "depth": 1, "height": 1,
+  "mining_margin": 0, "scan_depth": 4,
+  "cycle_ticks": 6, "energy_capacity": 0,"energy_per_tick": 0,
+  "ports": {
+    "steam": {"type":"fluid_in","side":"back","x":0,"y":0,"z":0,"capacity":400,"filter":"minecraft:water"},
+    "coolant": {"type":"fluid_in","side":"left","x":0,"y":0,"z":0,"capacity":400,"filter":"minecraft:lava"},
+    "condensate": {"type":"fluid_out","side":"top","x":0,"y":0,"z":0,"capacity":100,"filter":"minecraft:water"},
+    "cargo": {"type":"items_out","side":"right","x":0,"y":0,"z":0,"slots":2,"filter":"minecraft:raw_iron"}
+  },
+  "resources": [
+    {"tank":"steam","fluid":"minecraft:water","amount":2,"unit":"tick","minimum":24},
+    {"tank":"coolant","fluid":"minecraft:lava","amount":10,"unit":"cycle"}
+  ],
+  "byproducts": [{"tank":"condensate","fluid":"minecraft:water","amount":100}],
+  "modules": {"slots":1,"allow":["minecraft:amethyst_shard"],"effects":{"minecraft:amethyst_shard":{"speed":20}}},
+  "redstone": {"mode":"high","comparator":"working"},
+  "conditions": {"dimensions":["minecraft:overworld"],"dimension_speed_percent":{"minecraft:overworld":200},"depth_rates":[{"min_depth":2,"max_depth":2,"speed_percent":50}]}
+}

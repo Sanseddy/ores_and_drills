@@ -1,0 +1,34 @@
+{
+  "duration": 200,
+  "parts": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ores_and_drills:speed_module_2"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ores_and_drills:electric_motor"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "c:ingots/gold"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "c:dusts/redstone"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ores_and_drills:speed_module_3"
+  },
+  "type": "ores_and_drills:drill_assembly"
+}

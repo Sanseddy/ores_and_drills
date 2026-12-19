@@ -243,3 +243,10 @@ H = clamp(Fxz / (0.65*R), 0, 1)
 V = clamp(1 - 2*|y - center| / actualT, 0, 1)
 W = clamp(0.55*H + 0.35*V + 0.25*(0.65*N3a(x/8, y/8, z/8) + 0.35*N3b(x/3, y/3, z/3)), 0, 1)
 ```
+
+## Priority and texture scope
+
+The shared priority template supplies defaults for future worlds. World-local order is saved with the
+world and controls unification independently; changing it does not regenerate existing terrain.
+The renderer shows the remaining stock as a visual stage; it does not expose a second ore inventory.
+See the [world generation data format](ore-deposit-datapacks.md).

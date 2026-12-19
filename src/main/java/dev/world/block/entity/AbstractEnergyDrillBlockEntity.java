@@ -5,8 +5,10 @@ import dev.world.block.AbstractDrillPartBlock;
 import dev.world.block.DrillStructure;
 import dev.world.block.EnergyProfile;
 import dev.world.block.MiningDrillTier;
+import dev.world.block.entity.drill.DrillModuleMath;
 import dev.world.block.entity.drill.EnergyBuffer;
 import dev.world.block.entity.drill.ProductivityBonus;
+import dev.world.item.DrillModuleItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,6 +39,8 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockEntity {
     private static final int ENERGY_ITEM_SLOT = 0;
     private static final int OUTPUT_SLOT = 1;
+    public static final int FIRST_MODULE_SLOT = OUTPUT_SLOT + 1;
+    private int moduleSpeedRemainder;
 
     protected final EnergyProfile energyProfile;
     protected final EnergyBuffer energyBuffer;
@@ -63,7 +67,9 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
             DrillStructure structure,
             int productivityPercent,
             int fluidCapacity) {
-        super(type, pos, state, tier, structure, 2, OUTPUT_SLOT);
+        super(
+                type, pos, state, tier, structure,
+                FIRST_MODULE_SLOT + DrillModuleItem.SLOT_COUNT, OUTPUT_SLOT);
         this.energyProfile = energyProfile;
         this.energyBuffer =
                 new EnergyBuffer(
@@ -80,12 +86,43 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
 
     @Override
     protected boolean canPlaceItem(int slot, ItemStack stack) {
-        return slot == ENERGY_ITEM_SLOT && energyStorage(stack) != null;
+        return slot >= FIRST_MODULE_SLOT
+                ? slot < inventory.getContainerSize() && DrillModuleItem.accepts(
+                        stack, DrillModuleItem.supportsProductivity(getBlockState().getBlock()))
+                : slot == ENERGY_ITEM_SLOT && energyStorage(stack) != null;
     }
 
     @Override
     protected boolean canAutomationInsertItem(int slot, ItemStack stack) {
         return slot != ENERGY_ITEM_SLOT && super.canAutomationInsertItem(slot, stack);
+    }
+
+    @Override
+    protected int automationSlotCount() {
+        return FIRST_MODULE_SLOT;
+    }
+
+    public int getModuleSpeedPercent() {
+        return moduleEffect(DrillModuleItem.GradeEffect.SPEED);
+    }
+
+    public int getModuleEnergyPercent() {
+        // Factorio never reduces active consumption below 20% of the base.
+        return DrillModuleMath.effectiveEnergyBonus(moduleEffect(DrillModuleItem.GradeEffect.ENERGY));
+    }
+
+    private int moduleEffect(DrillModuleItem.GradeEffect effect) {
+        return DrillModuleItem.effect(inventory, FIRST_MODULE_SLOT, effect,
+                DrillModuleItem.supportsProductivity(getBlockState().getBlock()));
+    }
+
+    @Override
+    protected int advanceProgressStep() {
+        long scaled =
+                DrillModuleMath.scaledProgress(
+                        tier.progressPerTick(), getModuleSpeedPercent(), moduleSpeedRemainder);
+        moduleSpeedRemainder = (int) (scaled % DrillModuleMath.PERCENT);
+        return (int) Math.min(Integer.MAX_VALUE, scaled / DrillModuleMath.PERCENT);
     }
 
     public IEnergyStorage getEnergyStorage() {
@@ -120,12 +157,13 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
         return interactWithVanillaBucket(player, hand);
     }
 
-    public ItemStack interactWithFluidContainerItem(ItemStack carried, Player player) {
-        if (carried.getCount() != 1 || !canInteractWithFluidContainer(carried)) {
+    public ItemStack interactWithFluidContainerItem(ItemStack carried, Player player, int tank) {
+        if (tank < 0 || tank >= fluidTanks.length
+                || carried.getCount() != 1 || !canInteractWithFluidContainer(carried)) {
             return carried;
         }
 
-        IFluidHandler routed = fluidHandler;
+        IFluidHandler routed = new SelectedFluidTank(tank);
 
         FluidActionResult fillResult =
                 FluidUtil.tryFillContainer(carried, routed, FluidType.BUCKET_VOLUME, player, true);
@@ -173,14 +211,16 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
     }
 
     public int getProductivityPercent() {
-        return productivity.percent();
+        return Math.min(
+                ProductivityBonus.MAX_PERCENT,
+                productivity.percent() + moduleEffect(DrillModuleItem.GradeEffect.PRODUCTIVITY));
     }
 
     /** Productivity bar fill including the current cycle, as a whole percentage. */
     public int getVisibleProductivityPercent() {
         return ProductivityBonus.visiblePercent(
                 productivity.progress(),
-                productivity.percent(),
+                getProductivityPercent(),
                 miningProgress,
                 getMiningDuration());
     }
@@ -239,14 +279,22 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
         changed |= be.chargeFromEnergyItem();
         changed |= be.pullFluidsFromInputs(serverLevel, pos, facing);
         boolean canMine = !scan.mineable().isEmpty();
-        boolean outputReady = canOutputTargets(be, scan.mineable());
-        int cost = be.energyProfile.energyPerTick();
-        boolean poweredAndMining = canMine && outputReady && be.energyBuffer.hasEnergy(cost);
+        WorkStatus readiness = outputReadiness(be, scan.mineable());
+        boolean outputReady = readiness == WorkStatus.MINING;
+        int cost = DrillModuleMath.energyCost(
+                be.energyProfile.energyPerTick(), be.getModuleEnergyPercent());
+        boolean hasPower = be.energyBuffer.hasEnergy(cost);
+        boolean poweredAndMining = canMine && outputReady && hasPower;
+        be.updateWorkStatus(readiness, hasPower);
 
         if (poweredAndMining) {
             be.energyBuffer.consume(cost);
         }
 
+        if (!canMine && be.moduleSpeedRemainder != 0) {
+            be.moduleSpeedRemainder = 0;
+            changed = true;
+        }
         changed |= advanceMining(be, level, poweredAndMining, scan.mineable());
         updateActiveAndCheckStructure(be, level, pos, facing, poweredAndMining);
 
@@ -515,6 +563,7 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        moduleSpeedRemainder = Math.clamp(tag.getInt("ModuleSpeedRemainder"), 0, DrillModuleMath.PERCENT - 1);
         if (tag.contains("Energy")) {
             energyBuffer.deserializeNBT(registries, tag.get("Energy"));
         }
@@ -536,6 +585,7 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (moduleSpeedRemainder != 0) tag.putInt("ModuleSpeedRemainder", moduleSpeedRemainder);
         tag.put("Energy", energyBuffer.serializeNBT(registries));
         tag.putInt("ProductivityBonusProgress", productivity.progress());
         for (int tank = 0; tank < fluidTanks.length; tank++) {
@@ -545,13 +595,14 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
 
     @Override
     protected int cycleOutputMultiplier() {
-        return productivity.cycleOutputMultiplier();
+        return 1 + ProductivityBonus.pendingBonusCycles(productivity.progress(), getProductivityPercent());
     }
 
     @Override
     protected void onMiningCycleCompleted() {
-        if (productivity.isActive()) {
-            productivity.completeCycle();
+        int effectivePercent = getProductivityPercent();
+        if (effectivePercent != 0) {
+            productivity.completeCycle(effectivePercent);
             setChanged();
         }
     }
@@ -564,6 +615,54 @@ public abstract class AbstractEnergyDrillBlockEntity extends AbstractDrillBlockE
         @Override
         protected void onContentsChanged() {
             AbstractEnergyDrillBlockEntity.this.setChanged();
+        }
+    }
+
+    private final class SelectedFluidTank implements IFluidHandler {
+        private final int index;
+
+        SelectedFluidTank(int index) {
+            this.index = index;
+        }
+
+        @Override
+        public int getTanks() {
+            return 1;
+        }
+
+        @Override
+        public FluidStack getFluidInTank(int tank) {
+            return tank == 0 ? fluidTanks[index].getFluid() : FluidStack.EMPTY;
+        }
+
+        @Override
+        public int getTankCapacity(int tank) {
+            return tank == 0 ? fluidTanks[index].getCapacity() : 0;
+        }
+
+        @Override
+        public boolean isFluidValid(int tank, FluidStack fluid) {
+            if (tank != 0 || fluid.isEmpty()) return false;
+            int present = findTankContaining(fluid);
+            return (present < 0 || present == index) && fluidTanks[index].isFluidValid(fluid)
+                    && (fluidTanks[index].isEmpty()
+                            || FluidStack.isSameFluidSameComponents(fluidTanks[index].getFluid(), fluid));
+        }
+
+        @Override
+        public int fill(FluidStack fluid, FluidAction action) {
+            return isFluidValid(0, fluid) ? fluidTanks[index].fill(fluid, action) : 0;
+        }
+
+        @Override
+        public FluidStack drain(FluidStack fluid, FluidAction action) {
+            return !fluid.isEmpty() && findTankContaining(fluid) == index
+                    ? drainFromTank(index, fluid.getAmount(), action) : FluidStack.EMPTY;
+        }
+
+        @Override
+        public FluidStack drain(int amount, FluidAction action) {
+            return drainFromTank(index, amount, action);
         }
     }
 

@@ -56,6 +56,9 @@ public final class OresAndDrillsMod {
         dev.registry.ModRecipes.TYPES.register(modEventBus);
         dev.registry.ModRecipes.SERIALIZERS.register(modEventBus);
 
+        modEventBus.addListener(dev.drill.custom.CustomDrillRegistration::registerCapabilities);
+        NeoForge.EVENT_BUS.addListener(dev.drill.custom.CustomDrillProfiles::registerReload);
+        NeoForge.EVENT_BUS.addListener(dev.drill.custom.CustomDrillProfiles::clearOnStop);
         modEventBus.addListener(ModCapabilities::register);
         modEventBus.addListener(ModNetworking::register);
         modEventBus.addListener(OreWorldSettingsApplier::onConfigLoading);
@@ -63,6 +66,7 @@ public final class OresAndDrillsMod {
         NeoForge.EVENT_BUS.addListener(OreDepositLocateCommand::register);
         NeoForge.EVENT_BUS.addListener(OreDepositLocateService::onServerTick);
         NeoForge.EVENT_BUS.addListener(OreDepositLocateService::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(dev.world.level.levelgen.OreUnifier::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SeismicSurveyService::onServerTick);
         NeoForge.EVENT_BUS.addListener(dev.world.geology.lidar.LidarSync::onServerTick);
         NeoForge.EVENT_BUS.addListener(SeismicSurveyService::onServerStopped);

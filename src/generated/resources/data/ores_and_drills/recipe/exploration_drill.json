@@ -1,15 +1,14 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 200,
+  "duration": 340,
   "parts": [
     {
-      "count": 1,
+      "count": 3,
       "ingredient": {
         "item": "ores_and_drills:drill_frame"
       }
     },
     {
-      "count": 1,
+      "count": 2,
       "ingredient": {
         "item": "ores_and_drills:electric_motor"
       }
@@ -17,17 +16,17 @@
     {
       "count": 1,
       "ingredient": {
-        "item": "ores_and_drills:drill_head"
+        "item": "ores_and_drills:precision_control"
       }
     },
     {
       "count": 4,
       "ingredient": {
-        "tag": "c:dusts/redstone"
+        "item": "minecraft:amethyst_shard"
       }
     },
     {
-      "count": 1,
+      "count": 3,
       "ingredient": {
         "tag": "c:glass_blocks/colorless"
       }
@@ -36,5 +35,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:exploration_drill"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

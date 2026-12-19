@@ -1,15 +1,14 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 100,
+  "duration": 140,
   "parts": [
     {
-      "count": 6,
+      "count": 8,
       "ingredient": {
         "tag": "c:ingots/copper"
       }
     },
     {
-      "count": 2,
+      "count": 4,
       "ingredient": {
         "tag": "c:ingots/iron"
       }
@@ -21,7 +20,7 @@
       }
     },
     {
-      "count": 1,
+      "count": 2,
       "ingredient": {
         "item": "minecraft:bucket"
       }
@@ -30,5 +29,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:fluid_manifold"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

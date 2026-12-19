@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -21,17 +20,15 @@ public final class SurveyInterpretation {
     public static final double MINIMUM_PROBABILITY = 0.02D;
 
     private static final int MAXIMUM_REGIONAL_TARGETS = 32;
+    private static final int EXTRA_PRIORITY_TARGETS = 8;
     private static final long IDENTIFICATION_SALT = 0x4944454E54L;
 
     private SurveyInterpretation() {}
 
-    /** The ore of a deposit, by the key its bodies share. */
-    public record DepositOre(String oreId, RockProperties mineral) {}
-
     public static List<SurveyTarget> interpret(
             SurveyInput input,
             SeismicForwardModel.Output output,
-            Map<Long, DepositOre> deposits,
+            Set<Long> deposits,
             List<OreSignature> table) {
         return interpret(input, output, deposits, table, "");
     }
@@ -39,10 +36,10 @@ public final class SurveyInterpretation {
     public static List<SurveyTarget> interpret(
             SurveyInput input,
             SeismicForwardModel.Output output,
-            Map<Long, DepositOre> deposits,
+            Set<Long> deposits,
             List<OreSignature> table,
             String focusOre) {
-        Set<String> focusOres = OreFocus.decode(focusOre);
+        Set<String> focusOres = ScannerUpgrade.namesOres(input.level()) ? OreFocus.decode(focusOre) : Set.of();
         boolean focused = !focusOres.isEmpty();
         boolean regional = input.mode() == SurveyMode.REGIONAL;
         int targetLimit = regional ? MAXIMUM_REGIONAL_TARGETS : SurveyAnomalies.MAXIMUM_ANOMALIES;
@@ -54,6 +51,7 @@ public final class SurveyInterpretation {
         boolean depthKnown = ScannerUpgrade.resolvesDepth(input.mode(), level);
         double depthError = map.metrics() == null ? 0.0D : map.metrics().depthError();
         List<SurveyTarget> targets = new ArrayList<>();
+        List<SurveyTarget> extra = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
         // The cap applies to targets, not peaks: a large zone raises several peaks that collapse
         // into one target and must not crowd weaker sources out of the list.
@@ -67,21 +65,25 @@ public final class SurveyInterpretation {
                                 index,
                                 output.sources()[index],
                                 map.depthY()[index],
+                                false,
                                 false));
             }
         }
-        picks.addAll(coherentPicks(input, output, deposits));
+        picks.addAll(coherentPicks(input, output, deposits, focused));
         if (regional) {
             // Reserve the interpretation budget for measured deposits before strong background.
             // Raw seismic points remain visible even when their peak has no interpreted object.
             picks.sort(
-                    Comparator.comparing((Pick pick) -> !depositPick(pick, input, deposits))
+                    Comparator.comparing(Pick::weak)
+                            .thenComparing(pick -> !depositPick(pick, input, deposits))
                             .thenComparing(Pick::coherent)
                             .thenComparingDouble(pick -> -pick.anomaly().intensity()));
         }
         for (Pick pick : picks) {
-            if (!focused && targets.size() >= targetLimit) {
-                break;
+            boolean ordinary = !pick.weak() && targets.size() < targetLimit;
+            if (!ordinary && (!focused || extra.size() >= EXTRA_PRIORITY_TARGETS)) {
+                if (targets.size() >= targetLimit) break;
+                continue;
             }
             SurveyAnomalies.Anomaly anomaly = pick.anomaly();
             int index = pick.pixel();
@@ -93,9 +95,11 @@ public final class SurveyInterpretation {
                 continue;
             }
             double measuredY = pick.depth();
-            double[] truth = truth(input, body, source, deposits, anomaly, measuredY);
+            double[] truth = truth(body, source, anomaly);
             OreIdentification.Precision precision =
-                    OreIdentification.Precision.survey(level, anomaly.intensity());
+                    OreIdentification.Precision.field(level, anomaly.intensity(), input.pixelSize());
+            double depthSigma = Math.hypot(input.binHeight() / Math.sqrt(12.0D),
+                    Math.max(1.0D, input.datumY() - measuredY) * depthError);
             OreIdentification.Observation observation =
                     OreIdentification.measure(
                             truth,
@@ -107,58 +111,33 @@ public final class SurveyInterpretation {
                                     key != 0L ? key : index,
                                     IDENTIFICATION_SALT));
             OreIdentification.Result result =
-                    OreIdentification.identify(
+                    OreIdentification.identifyField(
                             observation,
                             table,
                             y -> NaturalGeology.host(input.setting(), y),
                             input.setting(),
                             precision,
-                            true);
+                            depthSigma);
             if (!ScannerUpgrade.namesOres(level)) {
                 result = result.byCategory();
             }
-            List<OreIdentification.Candidate> shortlist = new ArrayList<>();
-            if (focused) {
-                double bestEvidence = bestOreEvidence(result);
-                for (OreIdentification.Candidate candidate : result.candidates()) {
-                    if (candidate.ore() != null
-                            && focusOres.contains(candidate.oreId())
-                            && (credibleFocus(result, candidate, bestEvidence)
-                                    || regional
-                                            && credibleRegional(result, candidate, bestEvidence))) {
-                        shortlist.add(candidate);
-                        if (shortlist.size() == candidateLimit) {
-                            break;
-                        }
-                    }
-                }
-                if (shortlist.isEmpty()) {
-                    continue;
-                }
-            }
+            List<OreIdentification.Candidate> baseline = regional
+                    ? regionalCandidates(result)
+                    : result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates();
+            List<OreIdentification.Candidate> priority = focused
+                    ? priorityCandidates(result, focusOres, regional && !pick.weak(), candidateLimit)
+                    : List.of();
+            // The normal report is still produced, even if its ore is not on the priority list.
+            // A weaker coherent echo or an extra target can only enter with a credible match.
+            if (!ordinary && priority.isEmpty()) continue;
             if (key != 0L) seen.add(key);
-            List<OreIdentification.Candidate> alternatives =
-                    regional
-                            ? regionalCandidates(result)
-                            : result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates();
-            for (OreIdentification.Candidate candidate : alternatives) {
-                if (shortlist.size() == candidateLimit) {
-                    break;
-                }
-                if (!shortlist.contains(candidate)) {
-                    shortlist.add(candidate);
-                }
-            }
-            if (focused || regional) {
-                shortlist.sort(
-                        Comparator.comparingDouble(OreIdentification.Candidate::probability)
-                                .reversed());
-            }
+            List<OreIdentification.Candidate> shortlist =
+                    combineCandidates(baseline, priority, candidateLimit);
             List<SurveyTarget.Candidate> candidates = new ArrayList<>();
             for (OreIdentification.Candidate candidate : shortlist) {
                 candidates.add(SurveyTarget.Candidate.of(candidate));
             }
-            targets.add(
+            (ordinary ? targets : extra).add(
                     geometry(
                             input,
                             anomaly,
@@ -171,13 +150,40 @@ public final class SurveyInterpretation {
                             result.oreProbability()));
         }
         if (focused) {
+            targets.addAll(extra);
             targets.sort(
                     Comparator.comparingDouble(
                                     (SurveyTarget target) -> -focusProbability(target, focusOres))
                             .thenComparingDouble(target -> -target.intensity()));
-            return List.copyOf(targets.subList(0, Math.min(targets.size(), targetLimit)));
+            return List.copyOf(targets);
         }
         return List.copyOf(targets);
+    }
+
+    static List<OreIdentification.Candidate> priorityCandidates(
+            OreIdentification.Result result, Set<String> ores, boolean regional, int limit) {
+        double bestEvidence = bestOreEvidence(result);
+        return result.candidates().stream()
+                .filter(candidate -> candidate.ore() != null && ores.contains(candidate.oreId())
+                        && (credibleFocus(result, candidate, bestEvidence)
+                                || regional && credibleRegional(result, candidate, bestEvidence)))
+                .limit(limit).toList();
+    }
+
+    private static List<OreIdentification.Candidate> combineCandidates(
+            List<OreIdentification.Candidate> ordinary, List<OreIdentification.Candidate> priority, int limit) {
+        if (priority.isEmpty()) return ordinary;
+        List<OreIdentification.Candidate> shortlist = new ArrayList<>();
+        // A faint priority match must not erase the strongest ordinary explanation.
+        if (!ordinary.isEmpty()) shortlist.add(ordinary.getFirst());
+        for (var group : List.of(priority, ordinary)) {
+            for (var candidate : group) {
+                if (shortlist.size() >= limit) break;
+                if (!shortlist.contains(candidate)) shortlist.add(candidate);
+            }
+        }
+        shortlist.sort(Comparator.comparingDouble(OreIdentification.Candidate::probability).reversed());
+        return shortlist;
     }
 
     static List<OreIdentification.Candidate> regionalCandidates(OreIdentification.Result result) {
@@ -209,8 +215,8 @@ public final class SurveyInterpretation {
     }
 
     private static boolean depositPick(
-            Pick pick, SurveyInput input, Map<Long, DepositOre> deposits) {
-        return pick.source() >= 0 && deposits.containsKey(input.bodies().get(pick.source()).key());
+            Pick pick, SurveyInput input, Set<Long> deposits) {
+        return pick.source() >= 0 && deposits.contains(input.bodies().get(pick.source()).key());
     }
 
     private record Pick(
@@ -218,13 +224,19 @@ public final class SurveyInterpretation {
             int pixel,
             int source,
             double depth,
-            boolean coherent) {}
+            boolean coherent,
+            boolean weak) {}
 
     /** A weak echo needs a complete patch of like-signed samples at the same measured depth. */
     static boolean hasCoherentPatch(float[] volume, int resolution, int bins, int pixel, int bin) {
+        return hasCoherentPatch(volume, resolution, bins, pixel, bin,
+                SeismicForwardModel.MINIMUM_COHERENT_ECHO);
+    }
+
+    static boolean hasCoherentPatch(float[] volume, int resolution, int bins, int pixel, int bin,
+                                    float threshold) {
         float peak = volume[pixel * bins + bin];
         float sign = Math.signum(peak);
-        float threshold = SeismicForwardModel.MINIMUM_COHERENT_ECHO;
         if (!(peak * sign >= threshold)) return false;
         int column = pixel % resolution;
         int row = pixel / resolution;
@@ -248,7 +260,8 @@ public final class SurveyInterpretation {
     private static final int[] PATCH_OFFSETS = {-1, 1};
 
     private static List<Pick> coherentPicks(
-            SurveyInput input, SeismicForwardModel.Output output, Map<Long, DepositOre> deposits) {
+            SurveyInput input, SeismicForwardModel.Output output, Set<Long> deposits,
+            boolean includeWeak) {
         int[] sources = output.depthSources();
         if (sources.length == 0 || deposits.isEmpty()) return List.of();
         SurveyMap map = output.map();
@@ -261,7 +274,7 @@ public final class SurveyInterpretation {
             mineral[i] =
                     (body.kind() == SubsurfaceBody.Kind.ORE_BODY
                                     || body.kind() == SubsurfaceBody.Kind.MINERALIZED_HALO)
-                            && deposits.containsKey(body.key());
+                            && deposits.contains(body.key());
         }
         int[] best = new int[mineral.length];
         java.util.Arrays.fill(best, -1);
@@ -269,8 +282,13 @@ public final class SurveyInterpretation {
             int source = sources[cell];
             if (source < 0 || !mineral[source]) continue;
             int previous = best[source];
-            if ((previous < 0 || Math.abs(volume[cell]) > Math.abs(volume[previous]))
-                    && hasCoherentPatch(volume, resolution, bins, cell / bins, cell % bins)) {
+            boolean ordinary = hasCoherentPatch(volume, resolution, bins, cell / bins, cell % bins);
+            if (!ordinary && !(includeWeak && hasCoherentPatch(volume, resolution, bins,
+                    cell / bins, cell % bins, SeismicForwardModel.PRIORITY_COHERENT_ECHO))) continue;
+            boolean previousOrdinary = previous >= 0
+                    && hasCoherentPatch(volume, resolution, bins, previous / bins, previous % bins);
+            if (previous < 0 || ordinary && !previousOrdinary
+                    || ordinary == previousOrdinary && Math.abs(volume[cell]) > Math.abs(volume[previous])) {
                 best[source] = cell;
             }
         }
@@ -310,9 +328,11 @@ public final class SurveyInterpretation {
                             radius,
                             positionError,
                             0);
-            result.add(new Pick(anomaly, pixel, source, depth, true));
+            boolean weak = !hasCoherentPatch(volume, resolution, bins, pixel, bin);
+            result.add(new Pick(anomaly, pixel, source, depth, true, weak));
         }
-        result.sort(Comparator.comparingDouble(pick -> -pick.anomaly().intensity()));
+        result.sort(Comparator.comparing(Pick::weak)
+                .thenComparingDouble(pick -> -pick.anomaly().intensity()));
         return result;
     }
 
@@ -367,23 +387,10 @@ public final class SurveyInterpretation {
                 .orElse(0.0D);
     }
 
-    /** Intrinsic contrast and absorption of what really caused the anomaly. */
+    /** Simulate a material reading of the body that actually produced the picked echo. */
     private static double[] truth(
-            SurveyInput input,
-            SubsurfaceBody body,
-            int source,
-            Map<Long, DepositOre> deposits,
-            SurveyAnomalies.Anomaly anomaly,
-            double measuredY) {
+            SubsurfaceBody body, int source, SurveyAnomalies.Anomaly anomaly) {
         if (body != null) {
-            boolean ore =
-                    body.kind() == SubsurfaceBody.Kind.ORE_BODY
-                            || body.kind() == SubsurfaceBody.Kind.MINERALIZED_HALO;
-            DepositOre deposit = ore ? deposits.get(body.key()) : null;
-            if (deposit != null) {
-                return OreIdentification.expectedOre(
-                        NaturalGeology.host(input.setting(), body.y()), deposit.mineral());
-            }
             return OreIdentification.truthOf(body);
         }
         if (source == SeismicForwardModel.SOURCE_CAVITY) {

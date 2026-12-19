@@ -170,3 +170,9 @@ JEI и EMI показывают итоговое требование слота
 - Основные классы: `DrillMiningRecipe`, `DrillMiningRecipes`, `DrillMiningFluid`, `DrillMiningCondition`,
   `FluidLockedOreDrops`, `DrillMiningJeiPlugin`, `DrillMiningEmiPlugin`. Устройство рецептов NeoForge —
   в [документации NeoForge 1.21.1](https://docs.neoforged.net/docs/1.21.1/resources/server/recipes/).
+
+## Профиль машины и рецепт руды
+
+KubeJS-профиль описывает сам бур: баки, рабочую жидкость, выход побочного продукта и порты.
+Рецепт добычи отдельно задаёт руду, результат, тир, условия и жидкость для данной руды.
+Рабочая жидкость машины не заменяет требование рецепта. См. [конструктор буров](kubejs-drill-designer.md).

@@ -1,5 +1,4 @@
 {
-  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
     "I": {
@@ -8,11 +7,12 @@
   },
   "pattern": [
     "I I",
-    " I ",
-    "I I"
+    "III",
+    " I "
   ],
   "result": {
     "count": 1,
     "id": "ores_and_drills:drill_frame"
-  }
+  },
+  "type": "minecraft:crafting_shaped"
 }

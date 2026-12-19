@@ -37,7 +37,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -79,10 +78,10 @@ public final class SeismicStationBlockEntity extends BlockEntity
     /** Tick of the cycle at which the striker lands in the animation. */
     public static final int IMPACT_TICK = 26;
 
-    private static final int WAVE_TICKS = 10;
+    private static final int SURFACE_WAVE_EVENT = 14;
 
-    /** Least number of ticks a front needs to sweep its whole radius once data are available. */
-    public static final int CATCH_UP_TICKS = 20;
+    /** Minimum reveal duration when the model finishes near the end of the physical scan. */
+    public static final int CATCH_UP_TICKS = 60;
 
     public static final int STATUS_NONE = 0;
     public static final int STATUS_FINISHED = 1;
@@ -120,14 +119,29 @@ public final class SeismicStationBlockEntity extends BlockEntity
     private int scannerLevel;
     private int analyzerLevel;
     private double caveFront;
-    private double oreRevealed;
-    private double caveRevealed;
+    private double oreRevealStep;
+    private double caveRevealStep;
     private LidarSweep sweep;
     private List<BlockPos> geophones = List.of();
     private BlockPos site;
     private int status;
     private int lastSurveyId;
-    private int waveTicks;
+    private long surfaceWaveAt = Long.MIN_VALUE;
+
+    public long surfaceWaveAt() {
+        return surfaceWaveAt;
+    }
+
+    @Override
+    public boolean triggerEvent(int eventId, int parameter) {
+        if (eventId != SURFACE_WAVE_EVENT) {
+            return super.triggerEvent(eventId, parameter);
+        }
+        if (level != null && level.isClientSide) {
+            surfaceWaveAt = level.getGameTime();
+        }
+        return true;
+    }
 
     public SeismicStationBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.SEISMIC_STATION.get(), pos, blockState);
@@ -253,9 +267,18 @@ public final class SeismicStationBlockEntity extends BlockEntity
         return radius * Math.min(1.0D, pulseTicks / (double) requiredTicks);
     }
 
-    /** How far the cave analyser has travelled, in blocks. */
-    public double caveFront() {
-        return state.surveying() || state == StationState.FINISHING ? caveFront : 0.0D;
+    /** Visible fronts follow collected points, not the physical impact animation. */
+    public double displayedOreFront() {
+        return sweep == null ? 0.0D : sweep.oreRevealed();
+    }
+
+    public double displayedCaveFront() {
+        return sweep == null ? 0.0D : sweep.caveRevealed();
+    }
+
+    public int pointRevision() {
+        LidarMap map = lidarMap();
+        return map == null ? 0 : map.revision();
     }
 
     /**
@@ -264,16 +287,19 @@ public final class SeismicStationBlockEntity extends BlockEntity
      */
     public int surveyProgress() {
         if (state == StationState.FINISHING) {
-            return 1000;
+            return status == STATUS_FINISHED ? 1000 : 0;
         }
         if (!state.surveying()) {
             return 0;
         }
         double compute = computeProgress() / 1000.0D;
-        double pulse = radius <= 0 ? 1.0D : Math.min(1.0D, oreRevealed / radius);
-        int caves = caveRadius();
-        double analyser = caves <= 0 ? 1.0D : Math.min(1.0D, caveRevealed / caves);
-        return (int) Math.round(1000.0D * (0.3D * compute + 0.45D * pulse + 0.25D * analyser));
+        double ore = sweep == null || radius <= 0 ? 0.0D : sweep.oreRevealed() / radius;
+        double caves = sweep == null ? caveRadius() : sweep.context().caveRadius();
+        double analysis = caves <= 0.0D ? ore : sweep == null ? 0.0D : sweep.caveRevealed() / caves;
+        // Use the committed distance, not the number of buckets: a dense ring and an
+        // empty stretch represent the same progress when they cover the same distance.
+        return Math.min(990, (int) (1000.0D
+                * (0.3D * compute + 0.45D * ore + 0.25D * analysis)));
     }
 
     /** The station's 3D map of the dimension it stands in. */
@@ -381,8 +407,6 @@ public final class SeismicStationBlockEntity extends BlockEntity
         pulseTicks = 0;
         phaseTicks = 0;
         caveFront = 0.0D;
-        oreRevealed = 0.0D;
-        caveRevealed = 0.0D;
         sweep = null;
         status = STATUS_NONE;
         state = StationState.STARTING;
@@ -476,7 +500,6 @@ public final class SeismicStationBlockEntity extends BlockEntity
             level.destroyBlock(pos, true);
             return;
         }
-        be.tickWave(serverLevel);
         // Once the shots are recorded the computation no longer depends on where the station is.
         if ((be.state == StationState.STARTING
                         || be.state == StationState.PULSING
@@ -559,26 +582,40 @@ public final class SeismicStationBlockEntity extends BlockEntity
         }
         if (sweep == null) {
             sweep = newSweep(serverLevel, job);
+            // Set the pace once. If modelling took half the shots, spread the map over
+            // the remaining half instead of racing up to the pulse and then slowing down.
+            oreRevealStep = radius / (double) Math.max(CATCH_UP_TICKS, requiredTicks - pulseTicks + 1);
+            double sweptCaves = sweep.context().caveRadius();
+            double cavePerTick = caves * CaveAnalyzer.sweepSpeed(analyzerLevel)
+                    / Math.max(1, requiredTicks);
+            double caveTicks = cavePerTick > 0.0D
+                    ? Math.ceil(Math.max(0.0D, sweptCaves - caveFront) / cavePerTick) + 1.0D
+                    : 0.0D;
+            caveRevealStep = sweptCaves / Math.max(CATCH_UP_TICKS, caveTicks);
         }
-        oreRevealed =
-                Math.min(
-                        pulseFront(),
-                        oreRevealed + Math.max(1.0D, radius / (double) CATCH_UP_TICKS));
         double sweptCaves = sweep.context().caveRadius();
-        caveRevealed =
-                Math.min(
-                        Math.min(caveFront, sweptCaves),
-                        caveRevealed + Math.max(1.0D, sweptCaves / CATCH_UP_TICKS));
+        // Retry from the committed distance after a dense ring. Never accumulate an
+        // invisible lead that would jump the whole front forward once the budget frees up.
+        double nextOre = nextReveal(sweep.oreRevealed(), oreRevealStep, pulseFront(), radius);
+        double nextCaves = nextReveal(sweep.caveRevealed(), caveRevealStep, caveFront, sweptCaves);
         LidarMap map = lidarMap();
         boolean done =
                 map != null
                         && sweep.advance(
                                 map,
-                                oreRevealed >= radius ? Double.MAX_VALUE : oreRevealed,
-                                caveRevealed >= sweptCaves ? Double.MAX_VALUE : caveRevealed);
+                                nextOre,
+                                nextCaves,
+                                SeismicSurveyConfig.LIDAR_SYNC_SAMPLES_PER_TICK.get());
         if (done && pulseTicks >= requiredTicks) {
             finish(serverLevel, job);
         }
+    }
+
+    static double nextReveal(double committed, double step, double physical, double radius) {
+        double next = Math.min(physical, committed + step);
+        // Full distance allows the edge buckets whose centres lie outside the actual radius.
+        // Tolerate roundoff when adding an exact fraction of the radius each tick.
+        return physical >= radius && next >= radius - 1.0E-9D ? Double.MAX_VALUE : next;
     }
 
     private LidarSweep newSweep(ServerLevel serverLevel, SurveyJob job) {
@@ -733,36 +770,7 @@ public final class SeismicStationBlockEntity extends BlockEntity
                 0.05D,
                 0.6D,
                 0.02D);
-        waveTicks = WAVE_TICKS;
-    }
-
-    /** An expanding ring of ground debris after each impact: the surface wave. */
-    private void tickWave(ServerLevel serverLevel) {
-        if (waveTicks <= 0) {
-            return;
-        }
-        int age = WAVE_TICKS - waveTicks;
-        waveTicks--;
-        double ring = 2.0D + age * 0.9D;
-        BlockState ground = serverLevel.getBlockState(worldPosition.below());
-        if (ground.isAir()) {
-            return;
-        }
-        BlockParticleOption particle = new BlockParticleOption(ParticleTypes.BLOCK, ground);
-        int points = 10 + age * 2;
-        for (int i = 0; i < points; i++) {
-            double angle = Math.PI * 2.0D * i / points;
-            serverLevel.sendParticles(
-                    particle,
-                    worldPosition.getX() + 0.5D + Math.cos(angle) * ring,
-                    worldPosition.getY() + 0.05D,
-                    worldPosition.getZ() + 0.5D + Math.sin(angle) * ring,
-                    1,
-                    0.05D,
-                    0.02D,
-                    0.05D,
-                    0.05D);
-        }
+        serverLevel.blockEvent(worldPosition, getBlockState().getBlock(), SURFACE_WAVE_EVENT, 0);
     }
 
     private void changed(boolean sync) {

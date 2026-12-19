@@ -91,6 +91,11 @@ public final class SmallDepositAttemptPlanner {
                 });
     }
 
+    static void clearWorldSources() {
+        SOURCES.clear();
+        RARITY_SURVEYS.clear();
+    }
+
     static void clearBiome(ResourceLocation biome) {
         SOURCES.remove(biome);
         RARITY_SURVEYS.clear();

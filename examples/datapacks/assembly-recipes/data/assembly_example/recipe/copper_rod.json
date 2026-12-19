@@ -1,0 +1,22 @@
+{
+  "type": "ores_and_drills:drill_assembly",
+  "parts": [
+    {
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:iron_ingot"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "id": "ores_and_drills:iron_rod",
+    "count": 2
+  },
+  "duration": 80
+}

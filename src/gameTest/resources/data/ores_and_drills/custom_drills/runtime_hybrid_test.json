@@ -1,0 +1,13 @@
+{
+  "name": "Hybrid runtime test",
+  "width": 1, "depth": 1, "height": 1,
+  "mining_margin": 0, "scan_depth": 4,
+  "cycle_ticks": 2, "energy_capacity": 256, "energy_per_tick": 7,
+  "ports": {
+    "power": {"type":"energy_in","side":"back","x":0,"y":0,"z":0},
+    "water": {"type":"fluid_in","side":"left","x":0,"y":0,"z":0,"capacity":400,"filter":"#minecraft:water"}
+  },
+  "resources": [
+    {"tank":"water","fluid":"#minecraft:water","amount":10,"unit":"cycle"}
+  ]
+}

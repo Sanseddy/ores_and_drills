@@ -50,10 +50,10 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public final class UltimateMiningDrill {
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(7, 10, 1, new ItemStack(Items.NETHERITE_PICKAXE), 6);
+            new MiningDrillTier(7, 14, 1, new ItemStack(Items.NETHERITE_PICKAXE), 6);
     public static final int STRUCTURE_HEIGHT = 9;
-    public static final EnergyProfile ENERGY = new EnergyProfile(128_000, 800);
-    public static final int PRODUCTIVITY_PERCENT = 70;
+    public static final EnergyProfile ENERGY = new EnergyProfile(192_000, 960);
+    public static final int PRODUCTIVITY_PERCENT = 45;
 
     /**
      * The bit sits under the model centre, three blocks in front of the main block, as placed by

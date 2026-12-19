@@ -2,5 +2,24 @@
   "parent": "minecraft:block/cube_all",
   "textures": {
     "all": "minecraft:block/stone"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.625742,
+        0.625742,
+        0.625742
+      ]
+    }
   }
 }

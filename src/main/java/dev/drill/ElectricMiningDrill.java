@@ -51,10 +51,10 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 public final class ElectricMiningDrill {
     /** 0.325 ore/s: thirteen cycles every 800 ticks (one cycle would need 61.54 ticks). */
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(3, 800, 1, new ItemStack(Items.IRON_PICKAXE), 1)
+            new MiningDrillTier(3, 650, 1, new ItemStack(Items.IRON_PICKAXE), 1)
                     .withProgressPerTick(13);
 
-    public static final EnergyProfile ENERGY = new EnergyProfile(32_000, 80);
+    public static final EnergyProfile ENERGY = new EnergyProfile(48_000, 100);
 
     /**
      * The bit sits under the model centre, one block in front of the main block, as placed by
@@ -174,19 +174,7 @@ public final class ElectricMiningDrill {
                     containerId,
                     playerInventory,
                     TIER.size(),
-                    2,
-                    3,
-                    134,
-                    74,
-                    134,
-                    18,
-                    18,
-                    18,
-                    false,
-                    8,
-                    74,
-                    106,
-                    164);
+                    ELECTRIC_I_SLOTS);
         }
 
         public Menu(
@@ -204,19 +192,7 @@ public final class ElectricMiningDrill {
                     outputContainer,
                     previewContainer,
                     blockEntity,
-                    2,
-                    3,
-                    134,
-                    74,
-                    134,
-                    18,
-                    18,
-                    18,
-                    false,
-                    8,
-                    74,
-                    106,
-                    164);
+                    ELECTRIC_I_SLOTS);
         }
 
         @Override

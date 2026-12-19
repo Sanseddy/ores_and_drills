@@ -65,6 +65,10 @@ public enum ReplaceOreFeaturesBiomeModifier implements BiomeModifier {
     private static final Map<ResourceLocation, List<OreDepositFeature.Configuration>>
             COMPACT_CONFIGS = new ConcurrentHashMap<>();
 
+    static void clearWorldFeatures() {
+        COMPACT_CONFIGS.clear();
+    }
+
     static List<OreDepositFeature.Configuration> compactConfigurations() {
         return COMPACT_CONFIGS.values().stream().flatMap(List::stream).toList();
     }

@@ -1,0 +1,7 @@
+{
+  "parent": "ores_and_drills:block/exploration_body/111_base",
+  "textures": {
+    "particle": "ores_and_drills:block/focused_seismic_particle_plate_00",
+    "atlas": "ores_and_drills:block/focused_seismic_station_atlas"
+  }
+}

@@ -3,6 +3,7 @@ package dev.client.geology;
 import dev.client.geology.layout.Rect;
 import dev.client.geology.layout.TextFit;
 import dev.client.geology.layout.TextMeasure;
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -21,6 +22,7 @@ final class OreFilterPopup {
     private static final int MAX_ROWS = 8;
     private static final int SEARCH = 22;
     private EditBox search;
+    private List<String> entries = List.of();
     private List<String> options = List.of();
     private boolean open;
     private int offset;
@@ -34,6 +36,7 @@ final class OreFilterPopup {
         open = true;
         offset = 0;
         cursor = -1;
+        entries = all;
         options = all;
         search =
                 new EditBox(
@@ -46,31 +49,40 @@ final class OreFilterPopup {
         search.setMaxLength(80);
         search.setHint(hint);
         search.setFocused(true);
-        search.setResponder(
-                value -> {
-                    String[] words = normalize(value).split("\\s+");
-                    options =
-                            all.stream()
-                                    .filter(
-                                            ore -> {
-                                                String searchable =
-                                                        normalize(
-                                                                ore
-                                                                        + " "
-                                                                        + SurveyText.blockName(ore)
-                                                                                .getString());
-                                                for (String word : words)
-                                                    if (!searchable.contains(word)) return false;
-                                                return true;
-                                            })
-                                    .toList();
-                    offset = 0;
-                    cursor = -1;
-                });
+        search.setResponder(value -> applySearch(value, true));
+    }
+
+    /** Keep the typed query when new scan results update the detected ore catalog. */
+    void updateOptions(List<String> all) {
+        entries = all;
+        if (open) {
+            applySearch(search.getValue(), false);
+        }
+    }
+
+    private void applySearch(String value, boolean queryChanged) {
+        String[] words = normalize(value).split("(?U)\\s+");
+        String current = cursor >= 0 && cursor < options.size() ? options.get(cursor) : null;
+        options = entries.stream()
+                .filter(ore -> {
+                    String searchable = normalize(ore + " " + SurveyText.blockName(ore).getString());
+                    for (String word : words) {
+                        if (!searchable.contains(word)) return false;
+                    }
+                    return true;
+                })
+                .toList();
+        if (queryChanged) {
+            offset = 0;
+            cursor = -1;
+        } else {
+            cursor = current == null ? -1 : options.indexOf(current);
+        }
     }
 
     private static String normalize(String text) {
-        return text.strip().toLowerCase(Locale.ROOT).replace('ё', 'е');
+        return Normalizer.normalize(text, Normalizer.Form.NFKC)
+                .strip().toLowerCase(Locale.ROOT).replace('\u0451', '\u0435');
     }
 
     private void placeSearch(Rect bounds) {
@@ -89,8 +101,8 @@ final class OreFilterPopup {
 
     Rect bounds(int x, int top, int right, int bottom, int height, int count) {
         int wanted = Math.min(MAX_ROWS, Math.max(1, count)) * ROW + 2 * PAD + SEARCH;
-        int below = height - bottom - 4;
-        int above = top - 4;
+        int below = height - bottom - 5;
+        int above = top - 5;
         boolean down = below >= wanted || below >= above;
         int rows =
                 Math.min(
@@ -112,6 +124,7 @@ final class OreFilterPopup {
     }
 
     void scroll(Rect bounds, double amount) {
+        if (amount == 0) return;
         int count = options.size();
         int steps = Math.max(1, (int) Math.round(Math.abs(amount)));
         offset =
@@ -128,6 +141,8 @@ final class OreFilterPopup {
             search.mouseClicked(mouseX, mouseY, button);
             return;
         }
+        int right = bounds.right() - (options.size() > rows(bounds) ? 9 : PAD);
+        if (mouseX < bounds.x() + PAD || mouseX >= right) return;
         int row = (int) Math.floor((mouseY - bounds.y() - PAD - SEARCH) / ROW);
         if (row >= 0
                 && row < rows(bounds)
@@ -168,6 +183,7 @@ final class OreFilterPopup {
             TextMeasure measure,
             Rect bounds,
             Set<String> selected,
+            Set<String> eligible,
             Component empty,
             int mouseX,
             int mouseY,
@@ -193,16 +209,18 @@ final class OreFilterPopup {
         int first = start(bounds, options.size());
         int right = bounds.right() - (options.size() > visible ? 9 : PAD);
         int x = bounds.x() + PAD;
+        String hovered = null;
         for (int i = 0; i < Math.min(visible, options.size() - first); i++) {
             int index = first + i;
             String ore = options.get(index);
             int y = bounds.y() + PAD + SEARCH + i * ROW;
-            if (index == cursor
-                    || (mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + ROW)) {
+            boolean hover = mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + ROW;
+            if (hover) hovered = ore;
+            if (index == cursor || hover) {
                 graphics.fill(x, y, right, y + ROW, 0xFFA8B9CE);
             }
             Rect check = new Rect(x + 2, y + 3, 10, 10);
-            VanillaUi.inset(graphics, check, 0xFFE9E9E9);
+            VanillaUi.inset(graphics, check, eligible.contains(ore) ? 0xFFE9E9E9 : 0xFFC1C1C1);
             if (selected.contains(ore)) {
                 int px = check.x() + 2;
                 int py = check.y() + 5;
@@ -221,7 +239,7 @@ final class OreFilterPopup {
                             measure),
                     labelX,
                     y + (ROW - font.lineHeight) / 2 + 1,
-                    VanillaUi.TEXT,
+                    eligible.contains(ore) ? VanillaUi.TEXT : VanillaUi.TEXT_DIM,
                     false);
         }
         if (options.size() > visible) {
@@ -231,6 +249,13 @@ final class OreFilterPopup {
             int thumbY = y + (track - thumb) * first / (options.size() - visible);
             graphics.fill(right + 1, y, right + 5, y + track, 0xFF8B8B8B);
             graphics.fill(right + 1, thumbY, right + 5, thumbY + thumb, 0xFFE9E9E9);
+        }
+        if (hovered != null) {
+            Component label = Component.literal(hovered);
+            if (!eligible.contains(hovered)) {
+                label = label.copy().append(" — ").append(SurveyText.text("focus.unavailable"));
+            }
+            graphics.renderTooltip(font, label, mouseX, mouseY);
         }
     }
 }

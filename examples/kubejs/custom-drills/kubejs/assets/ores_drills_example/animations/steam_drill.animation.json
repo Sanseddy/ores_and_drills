@@ -1,0 +1,43 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.ores_drills_example.work": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "boring_head": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": [
+              0,
+              180,
+              0
+            ],
+            "1.0": [
+              0,
+              360,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "animation.ores_drills_example.idle": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "boring_head": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

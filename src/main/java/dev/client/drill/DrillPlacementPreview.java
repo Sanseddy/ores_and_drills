@@ -3,6 +3,7 @@ package dev.client.drill;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.OresAndDrillsMod;
+import dev.registry.ModBlocks;
 import dev.world.block.AbstractDrillBlock;
 import dev.world.block.AbstractDrillPartBlock;
 import dev.world.block.DrillModelCell;
@@ -63,6 +64,9 @@ public final class DrillPlacementPreview {
             ItemStack stack = player.getItemInHand(hand);
             if (stack.getItem() instanceof BlockItem blockItem
                     && blockItem.getBlock() instanceof AbstractDrillBlock drill) {
+                if (!showsMiningPreview(drill.structure())) {
+                    return;
+                }
                 BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hit);
                 if (context.canPlace()) {
                     render(
@@ -80,7 +84,9 @@ public final class DrillPlacementPreview {
 
         // Looking at a placed drill (its main block or any part) shows the area it mines.
         BlockState state = level.getBlockState(hit.getBlockPos());
-        if (state.getBlock() instanceof AbstractDrillBlock drill) {
+        if (state.getBlock() instanceof AbstractDrillBlock drill
+                && showsMiningPreview(drill.structure())
+                && drill.hasStructure(state)) {
             render(
                     event,
                     minecraft,
@@ -89,7 +95,8 @@ public final class DrillPlacementPreview {
                     hit.getBlockPos(),
                     state.getValue(AbstractDrillBlock.FACING),
                     false);
-        } else if (state.getBlock() instanceof AbstractDrillPartBlock part) {
+        } else if (state.getBlock() instanceof AbstractDrillPartBlock part
+                && showsMiningPreview(part.structure())) {
             render(
                     event,
                     minecraft,
@@ -99,6 +106,10 @@ public final class DrillPlacementPreview {
                     state.getValue(AbstractDrillBlock.FACING),
                     false);
         }
+    }
+
+    private static boolean showsMiningPreview(DrillStructure structure) {
+        return structure != ModBlocks.EXPLORATION_STRUCTURE;
     }
 
     private static void render(
@@ -139,6 +150,7 @@ public final class DrillPlacementPreview {
                                 structure.offset(origin, facing, offsetX, offsetY, offsetZ);
                         DrillModelCell cell =
                                 structure.exactCellForOffset(facing, offsetX, offsetY, offsetZ);
+                        if (cell == null) continue;
                         cell.forEachTriangle(
                                 (first, second, third, normal) ->
                                         addTriangle(

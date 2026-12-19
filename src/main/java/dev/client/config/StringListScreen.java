@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
@@ -52,6 +53,7 @@ final class StringListScreen extends Screen {
     @Override
     protected void init() {
         int listY = MARGIN + 32;
+        double scroll = list == null ? 0.0D : list.getScrollAmount();
         list =
                 addRenderableWidget(
                         new EntryList(
@@ -59,34 +61,60 @@ final class StringListScreen extends Screen {
                                 this.width,
                                 Math.max(48, this.height - listY - 36),
                                 listY));
+        list.setScrollAmount(scroll);
         int buttonY = this.height - 28;
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.settings.list.add"),
                                 button -> pendingAdd = true)
-                        .bounds(this.width / 2 - 155, buttonY, 100, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 3, 0), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
         done =
                 addRenderableWidget(
                         Button.builder(
                                         Component.translatable(
                                                 "gui.ores_and_drills.ore_settings.done"),
-                                        button -> {
-                                            onDone.accept(
-                                                    values.stream()
-                                                            .map(String::trim)
-                                                            .filter(value -> !value.isEmpty())
-                                                            .toList());
-                                            this.minecraft.setScreen(parent);
-                                        })
-                                .bounds(this.width / 2 - 50, buttonY, 100, 20)
+                                        button -> submit())
+                                .bounds(ConfigDiagnostics.footerX(width, 3, 1), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                                 .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(this.width / 2 + 55, buttonY, 100, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 3, 2), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
+        addRenderableOnly(ConfigDiagnostics.hint(width, this::diagnosticRows));
+        refreshSaveState();
+    }
+
+    private boolean draftValid() {
+        return values.stream().map(String::trim).allMatch(value -> value.isEmpty() || valid.test(value));
+    }
+
+    private void refreshSaveState() {
+        if (done != null) done.active = draftValid();
+    }
+
+    private void submit() {
+        if (!draftValid()) return;
+        onDone.accept(values.stream().map(String::trim).filter(value -> !value.isEmpty()).toList());
+        this.minecraft.setScreen(parent);
+    }
+
+    private List<Component> diagnosticRows() {
+        int empty = 0;
+        int invalid = 0;
+        for (String value : values) {
+            String trimmed = value.trim();
+            if (trimmed.isEmpty()) empty++;
+            else if (!valid.test(trimmed)) invalid++;
+        }
+        return List.of(
+                ConfigDiagnostics.label("list_scope", "Draft exclusion list; blank rows are omitted"),
+                ConfigDiagnostics.label("list_counts", "Valid: %s · invalid: %s · blank: %s",
+                        values.size() - empty - invalid, invalid, empty),
+                invalid == 0 ? ConfigDiagnostics.label("ready", "Ready to save")
+                        : ConfigDiagnostics.label("blocked", "Save unavailable: fix invalid fields"));
     }
 
     @Override
@@ -104,10 +132,7 @@ final class StringListScreen extends Screen {
             list.refresh();
             list.setScrollAmount(list.getMaxScroll());
         }
-        done.active =
-                values.stream()
-                        .map(String::trim)
-                        .allMatch(value -> value.isEmpty() || valid.test(value));
+        refreshSaveState();
     }
 
     @Override
@@ -118,8 +143,8 @@ final class StringListScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, MARGIN - 6, 0xFFFFFF);
-        guiGraphics.drawCenteredString(this.font, hint, this.width / 2, MARGIN + 10, 0xA0A0A0);
+        ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, MARGIN - 6);
+        ConfigDiagnostics.centered(guiGraphics, this.font, hint, this.width, 8, MARGIN + 10, 0xA0A0A0);
     }
 
     private final class EntryList extends ContainerObjectSelectionList<EntryList.Row> {
@@ -137,7 +162,7 @@ final class StringListScreen extends Screen {
 
         @Override
         public int getRowWidth() {
-            return Math.min(320, this.width - 40);
+            return Math.max(50, Math.min(320, this.width - 40));
         }
 
         private final class Row extends ContainerObjectSelectionList.Entry<Row> {
@@ -152,7 +177,7 @@ final class StringListScreen extends Screen {
                                 0,
                                 getRowWidth() - 24,
                                 20,
-                                Component.empty());
+                                ConfigDiagnostics.label("list_entry", "Exclusion entry %s", index + 1));
                 field.setMaxLength(256);
                 field.setValue(values.get(index));
                 field.setResponder(
@@ -162,13 +187,14 @@ final class StringListScreen extends Screen {
                                     text.isBlank() || valid.test(text.trim())
                                             ? VALID_COLOR
                                             : INVALID_COLOR);
+                            refreshSaveState();
                         });
-                field.setTextColor(
-                        valid.test(values.get(index).trim()) ? VALID_COLOR : INVALID_COLOR);
-                remove =
-                        Button.builder(Component.literal("✕"), button -> pendingRemoval = index)
-                                .size(20, 20)
-                                .build();
+                String initial = values.get(index).trim();
+                field.setTextColor(initial.isEmpty() || valid.test(initial) ? VALID_COLOR : INVALID_COLOR);
+                remove = Button.builder(Component.literal("×"), button -> pendingRemoval = index)
+                        .size(20, 20)
+                        .tooltip(Tooltip.create(ConfigDiagnostics.label("list_remove", "Remove entry %s", index + 1)))
+                        .build();
             }
 
             @Override

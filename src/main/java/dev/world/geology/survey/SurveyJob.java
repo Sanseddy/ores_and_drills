@@ -125,7 +125,7 @@ public final class SurveyJob {
     private int confirmedCursor;
     private final Set<Long> knownDeposits = new HashSet<>();
     private final List<SubsurfaceBody> bodies = new ArrayList<>();
-    private final Map<Long, SurveyInterpretation.DepositOre> depositOres = new HashMap<>();
+    private final Set<Long> depositKeys = new HashSet<>();
 
     private List<Cell> cells;
     private int cellCursor;
@@ -292,14 +292,8 @@ public final class SurveyJob {
                         : MAX_SMALL_BODIES;
         if (bodies.size() < limit) {
             bodies.addAll(confirmedBodies(level, deposit, setting));
-            rememberOre(deposit.depositId(), deposit.oreId());
+            depositKeys.add(deposit.depositId());
         }
-    }
-
-    private void rememberOre(long key, ResourceLocation oreId) {
-        depositOres.put(
-                key,
-                new SurveyInterpretation.DepositOre(oreId.toString(), RockPhysics.forOre(oreId)));
     }
 
     /**
@@ -370,7 +364,7 @@ public final class SurveyJob {
         }
         RockProperties ore = RockPhysics.forOre(oreId);
         RockProperties host = NaturalGeology.host(setting, y);
-        rememberOre(key, oreId);
+        depositKeys.add(key);
         bodies.addAll(
                 DepositBodies.bodies(
                         key, tier, x, y, z, radiusX, radiusZ, thickness, ore, host, remaining));
@@ -611,7 +605,7 @@ public final class SurveyJob {
                         minY,
                         datumY - 16.0D);
         List<OreSignature> table = OreSignatureTable.forAnalysis(request.dimension());
-        Map<Long, SurveyInterpretation.DepositOre> ores = Map.copyOf(depositOres);
+        Set<Long> deposits = Set.copyOf(depositKeys);
         model =
                 CompletableFuture.supplyAsync(
                         () -> {
@@ -659,7 +653,7 @@ public final class SurveyJob {
                             }
                             List<SurveyTarget> targets =
                                     SurveyInterpretation.interpret(
-                                            input, output, ores, table, request.focusOre());
+                                            input, output, deposits, table, request.focusOre());
                             CaveAnalysis.Result caves = null;
                             if (snapshot != null) {
                                 CaveAnalysis.resolveUnknown(

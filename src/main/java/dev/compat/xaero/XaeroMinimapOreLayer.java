@@ -4,7 +4,8 @@ import dev.OresAndDrillsMod;
 import dev.client.map.OreMapMarkers;
 import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
-import dev.client.map.OreMapTooltip;
+import dev.client.map.MapFeature;
+import dev.client.map.SeismicMapPoint;
 import dev.client.map.OreMapTransform;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ import xaero.hud.minimap.element.render.map.MinimapElementMapRendererHandler;
  * reflective reads here.
  */
 public final class XaeroMinimapOreLayer
-        extends MinimapElementRenderer<OreMapPatch, XaeroMinimapOreLayer.Context> {
+        extends MinimapElementRenderer<MapFeature, XaeroMinimapOreLayer.Context> {
     private static final XaeroMinimapOreLayer INSTANCE = new XaeroMinimapOreLayer();
     private static Field handlerField;
     private static Field sinField;
@@ -135,7 +136,7 @@ public final class XaeroMinimapOreLayer
 
     @Override
     public boolean renderElement(
-            OreMapPatch patch,
+            MapFeature patch,
             boolean highlighted,
             boolean outOfBounds,
             double optionalDepth,
@@ -145,6 +146,11 @@ public final class XaeroMinimapOreLayer
             MinimapElementRenderInfo info,
             GuiGraphics graphics,
             MultiBufferSource.BufferSource buffers) {
+        if (patch instanceof SeismicMapPoint point) {
+            if (outOfBounds) return false;
+            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255);
+            return true;
+        }
         // Xaero places each element at (ps*dx - pc*dz, pc*dx + ps*dz) * zoom; the cells follow the
         // same rotation.
         double zoom = context.zoom;
@@ -156,7 +162,7 @@ public final class XaeroMinimapOreLayer
                         context.cos * zoom,
                         context.sin * zoom,
                         partialY);
-        OreMapPainter.paint(graphics, patch, transform, OreMapPainter.TILE_ALPHA, null);
+        OreMapPainter.paint(graphics, (OreMapPatch) patch, transform, OreMapPainter.TILE_ALPHA, null);
         return true;
     }
 
@@ -168,11 +174,11 @@ public final class XaeroMinimapOreLayer
         private float halfView;
         private net.minecraft.resources.ResourceLocation dimension;
         private Vec3 renderPos = Vec3.ZERO;
-        private List<OreMapPatch> patches = List.of();
+        private List<MapFeature> patches = List.of();
         private int next;
     }
 
-    private static final class Provider extends MinimapElementRenderProvider<OreMapPatch, Context> {
+    private static final class Provider extends MinimapElementRenderProvider<MapFeature, Context> {
         @Override
         public void begin(MinimapElementRenderLocation location, Context context) {
             context.next = 0;
@@ -182,8 +188,8 @@ public final class XaeroMinimapOreLayer
             }
             // Only patches that can reach the visible square (its diagonal covers any rotation).
             double reach = context.halfView * Math.sqrt(2.0D) / context.zoom;
-            ArrayList<OreMapPatch> visible = new ArrayList<>();
-            for (OreMapPatch patch : OreMapMarkers.inDimension(context.dimension)) {
+            ArrayList<MapFeature> visible = new ArrayList<>();
+            for (MapFeature patch : OreMapMarkers.features(context.dimension)) {
                 double limit = reach + patch.extent();
                 if (Math.abs(patch.center().getX() - context.renderPos.x) <= limit
                         && Math.abs(patch.center().getZ() - context.renderPos.z) <= limit) {
@@ -199,7 +205,7 @@ public final class XaeroMinimapOreLayer
         }
 
         @Override
-        public OreMapPatch getNext(MinimapElementRenderLocation location, Context context) {
+        public MapFeature getNext(MinimapElementRenderLocation location, Context context) {
             return context.patches.get(context.next++);
         }
 
@@ -209,96 +215,96 @@ public final class XaeroMinimapOreLayer
         }
     }
 
-    private static final class Reader extends MinimapElementReader<OreMapPatch, Context> {
+    private static final class Reader extends MinimapElementReader<MapFeature, Context> {
         @Override
-        public boolean isHidden(OreMapPatch patch, Context context) {
+        public boolean isHidden(MapFeature patch, Context context) {
             return patch.isEmpty();
         }
 
         @Override
-        public double getRenderX(OreMapPatch patch, Context context, float partialTicks) {
-            return patch.center().getX();
+        public double getRenderX(MapFeature patch, Context context, float partialTicks) {
+            return patch.mapX();
         }
 
         @Override
-        public double getRenderY(OreMapPatch patch, Context context, float partialTicks) {
+        public double getRenderY(MapFeature patch, Context context, float partialTicks) {
             return patch.center().getY();
         }
 
         @Override
-        public double getRenderZ(OreMapPatch patch, Context context, float partialTicks) {
-            return patch.center().getZ();
+        public double getRenderZ(MapFeature patch, Context context, float partialTicks) {
+            return patch.mapZ();
         }
 
         @Override
         public double getCoordinateScale(
-                OreMapPatch patch, Context context, MinimapElementRenderInfo info) {
+                MapFeature patch, Context context, MinimapElementRenderInfo info) {
             // Patch coordinates already belong to the dimension being drawn; never rescale them.
             return info.backgroundCoordinateScale;
         }
 
         @Override
-        public int getInteractionBoxLeft(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxLeft(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxRight(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxRight(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxTop(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxTop(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxBottom(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxBottom(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxLeft(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxLeft(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxRight(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxRight(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxTop(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxTop(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxBottom(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxBottom(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getLeftSideLength(OreMapPatch patch, Minecraft minecraft) {
+        public int getLeftSideLength(MapFeature patch, Minecraft minecraft) {
             return 0;
         }
 
         @Override
-        public String getMenuName(OreMapPatch patch) {
-            return OreMapTooltip.oreName(patch).getString();
+        public String getMenuName(MapFeature patch) {
+            return patch.mapName();
         }
 
         @Override
-        public String getFilterName(OreMapPatch patch) {
+        public String getFilterName(MapFeature patch) {
             return getMenuName(patch);
         }
 
         @Override
-        public int getMenuTextFillLeftPadding(OreMapPatch patch) {
+        public int getMenuTextFillLeftPadding(MapFeature patch) {
             return 0;
         }
 
         @Override
-        public int getRightClickTitleBackgroundColor(OreMapPatch patch) {
+        public int getRightClickTitleBackgroundColor(MapFeature patch) {
             return 0;
         }
 

@@ -13,31 +13,75 @@ import org.junit.jupiter.api.Test;
 
 class OreTextureSynthesisTest {
     @Test
-    void nestedContoursKeepOneCenterAndTheirOriginalOuterBoundary() {
-        int size = 32;
-        int[] pixels = new int[size * size];
-        int[] palette = {0xFF403020, 0xFFA09080, 0xFF605040};
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                int ring = Math.min(Math.min(x, size - 1 - x), Math.min(y, size - 1 - y));
-                pixels[y * size + x] = palette[(ring / 2) % palette.length];
+    void nestedContoursBecomeDistinctGrainsWithoutChangingThePaletteHistogram() {
+        for (int size : new int[]{16, 32}) {
+            int[] pixels = new int[size * size];
+            int[] palette = {0xFF403020, 0xFFA09080, 0xFF605040};
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    int ring = Math.min(Math.min(x, size - 1 - x), Math.min(y, size - 1 - y));
+                    pixels[y * size + x] = palette[(ring / 2) % palette.length];
+                }
+            }
+            ArgbImage source = new ArgbImage(size, size, pixels);
+            int[] expected = pixels.clone();
+            Arrays.sort(expected);
+            int[][] copies = new int[12][];
+            for (int variant = 0; variant < copies.length; variant++) {
+                ArgbImage result = OreTextureSynthesis.synthesize(source, 87L, variant);
+                copies[variant] = result.pixels();
+                assertArrayEquals(result.pixels(), OreTextureSynthesis.synthesize(source, 87L, variant).pixels());
+                int[] histogram = result.pixels().clone();
+                Arrays.sort(histogram);
+                assertArrayEquals(expected, histogram);
+                assertTrue(longestBrightRim(result) <= 3 * size / 16);
+                for (int other = 0; other < variant; other++) {
+                    int difference = 0;
+                    for (int i = 0; i < pixels.length; i++) {
+                        if (copies[other][i] != result.pixels()[i]) difference++;
+                    }
+                    assertTrue(difference >= pixels.length * 0.30D, "Reused almost identical grain");
+                }
             }
         }
-        ArgbImage source = new ArgbImage(size, size, pixels);
-        Set<String> patterns = new HashSet<>();
-        for (int seed = 0; seed < 8; seed++) {
-            ArgbImage result = OreTextureSynthesis.synthesize(source, seed);
-            assertArrayEquals(
-                    result.pixels(), OreTextureSynthesis.synthesize(source, seed).pixels());
-            for (int coordinate = 0; coordinate < size; coordinate++) {
-                assertTrue(result.get(coordinate, 0) == pixels[0]);
-                assertTrue(result.get(coordinate, size - 1) == pixels[0]);
-                assertTrue(result.get(0, coordinate) == pixels[0]);
-                assertTrue(result.get(size - 1, coordinate) == pixels[0]);
-            }
-            patterns.add(Arrays.toString(result.pixels()));
+    }
+
+    @Test
+    void fixingLongHorizontalAndVerticalRimLinesDoesNotRecolorThem() {
+        int n = 16;
+        int[] pixels = new int[n * n];
+        Arrays.fill(pixels, 0xFF512C22);
+        for (int k = 1; k < n - 1; k++) {
+            pixels[n + k] = 0xFFBAA799;
+            pixels[k * n + n - 1] = 0xFFBAA799;
         }
-        assertTrue(patterns.size() > 1);
+        ArgbImage original = new ArgbImage(n, n, pixels);
+        ArgbImage fixed = OreCrystalGrain.removeStraightRim(original, 123L);
+        assertTrue(longestBrightRim(original) >= 12);
+        assertTrue(longestBrightRim(fixed) <= 3);
+        int[] expected = original.pixels().clone();
+        int[] actual = fixed.pixels().clone();
+        Arrays.sort(expected);
+        Arrays.sort(actual);
+        assertArrayEquals(expected, actual);
+    }
+
+    private static int longestBrightRim(ArgbImage image) {
+        int size = image.width();
+        int threshold = OreCrystalGrain.brightThreshold(image.pixels());
+        int max = 0;
+        for (int axis = 0; axis < 2; axis++) {
+            for (int lane = 0; lane < size; lane++) {
+                if (Math.min(lane, size - lane - 1) >= size / 8) continue;
+                int run = 0;
+                for (int k = 0; k < size; k++) {
+                    int color = axis == 0 ? image.get(k, lane) : image.get(lane, k);
+                    run = OreCrystalGrain.light(color) >= threshold ? run + 1 : 0;
+                    max = Math.max(run, max);
+                }
+            }
+        }
+        return max;
     }
 
     @Test

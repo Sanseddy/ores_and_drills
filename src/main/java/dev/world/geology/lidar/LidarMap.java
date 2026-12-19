@@ -378,6 +378,12 @@ public final class LidarMap {
         return result;
     }
 
+    /** Existing samples the sweep has to merge and may have to send again. */
+    synchronized int bucketSampleCount(long key) {
+        Bucket bucket = buckets.get(key);
+        return bucket == null ? 0 : bucket.entries.size();
+    }
+
     /** Stored samples of a bucket, for tests and merging. */
     public synchronized List<LidarSample> samples(long bucketKey) {
         Bucket bucket = buckets.get(bucketKey);

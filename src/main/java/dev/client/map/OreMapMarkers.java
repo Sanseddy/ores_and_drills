@@ -8,6 +8,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.OresAndDrillsMod;
 import dev.network.DiscoveredOreDepositPayload;
+import dev.registry.ModBlocks;
+import net.minecraft.client.multiplayer.ClientLevel;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,6 +38,7 @@ public final class OreMapMarkers {
     private static final int SAVE_DELAY_TICKS = 200;
 
     private static final Map<Long, OreMapPatch> PATCHES = new LinkedHashMap<>();
+    private static final Map<SeismicMapPoint.Key, SeismicMapPoint> MACHINES = new LinkedHashMap<>();
     private static final OreMapLiveRefresh LIVE = new OreMapLiveRefresh();
     private static String loadedWorld = "";
     private static Path loadedFile;
@@ -85,6 +88,73 @@ public final class OreMapMarkers {
         }
     }
 
+    /** Only the first block hit by a player sight ray may introduce a new point. */
+    static void observeMachine(UUID player, ClientLevel level, BlockPos hit) {
+        var state = level.getBlockState(hit);
+        BlockPos center = hit;
+        SeismicMapPoint.Kind kind;
+        if (state.is(ModBlocks.SEISMIC_STATION_PART.get())) {
+            center = ModBlocks.SEISMIC_STATION_STRUCTURE.originFromPart(hit, state);
+            kind = SeismicMapPoint.Kind.STATION;
+        } else if (state.is(ModBlocks.EXPLORATION_DRILL_PART.get())) {
+            center = ModBlocks.EXPLORATION_STRUCTURE.originFromPart(hit, state);
+            kind = SeismicMapPoint.Kind.DIRECTIONAL;
+        } else if (SeismicMapPoint.Kind.STATION.matches(state)) {
+            kind = SeismicMapPoint.Kind.STATION;
+        } else if (SeismicMapPoint.Kind.DIRECTIONAL.matches(state)) {
+            kind = SeismicMapPoint.Kind.DIRECTIONAL;
+        } else if (SeismicMapPoint.Kind.GEOPHONE.matches(state)) {
+            kind = SeismicMapPoint.Kind.GEOPHONE;
+        } else {
+            return;
+        }
+        if (!level.hasChunkAt(center) || !kind.matches(level.getBlockState(center))) return;
+        ensureWorld();
+        if (loadedFile == null) return;
+        var key = new SeismicMapPoint.Key(player, level.dimension().location(), center.immutable());
+        var point = new SeismicMapPoint(key, kind);
+        if (!point.equals(MACHINES.put(key, point))) {
+            revision++;
+            scheduleSave();
+        }
+    }
+
+    public static List<SeismicMapPoint> machines(ResourceLocation dimension) {
+        ensureWorld();
+        var player = Minecraft.getInstance().player;
+        if (player == null) return List.of();
+        UUID uuid = player.getUUID();
+        return MACHINES.values().stream()
+                .filter(p -> p.key().player().equals(uuid) && p.dimension().equals(dimension))
+                .toList();
+    }
+
+    public static boolean visible(SeismicMapPoint point) {
+        ensureWorld();
+        var player = Minecraft.getInstance().player;
+        return enabled && player != null && point.key().player().equals(player.getUUID())
+                && point.equals(MACHINES.get(point.key()));
+    }
+
+    public static List<MapFeature> features(ResourceLocation dimension) {
+        List<MapFeature> out = new ArrayList<>(inDimension(dimension));
+        if (enabled) out.addAll(machines(dimension));
+        return out;
+    }
+
+    private static void removeMissingMachines() {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null || mc.level.getGameTime() % 20L != 0L) return;
+        UUID viewer = mc.player.getUUID();
+        var dimension = mc.level.dimension().location();
+        if (MACHINES.values().removeIf(p -> p.key().player().equals(viewer)
+                && p.dimension().equals(dimension) && p.center().closerThan(mc.player.blockPosition(), 64)
+                && mc.level.hasChunkAt(p.center()) && !p.kind().matches(mc.level.getBlockState(p.center())))) {
+            revision++;
+            scheduleSave();
+        }
+    }
+
     /**
      * A synced block amount changed; the map re-sums that column from client data on the next tick.
      */
@@ -97,6 +167,7 @@ public final class OreMapMarkers {
      */
     public static void tick() {
         ensureWorld();
+        removeMissingMachines();
         if (LIVE.tick(PATCHES)) {
             revision++;
             scheduleSave();
@@ -104,6 +175,11 @@ public final class OreMapMarkers {
         if (ticksUntilSave > 0 && --ticksUntilSave == 0) {
             save();
         }
+    }
+
+    /** Client shutdown may disconnect without another tick to switch the active store. */
+    public static void flush() {
+        if (ticksUntilSave > 0) save();
     }
 
     /** Saves within {@link #SAVE_DELAY_TICKS}, however often the patches change in between. */
@@ -135,6 +211,12 @@ public final class OreMapMarkers {
     public static Collection<OreMapPatch> all() {
         ensureWorld();
         return List.copyOf(PATCHES.values());
+    }
+
+    /** All known patches in this world, including hidden ones, for diagnostics. */
+    public static int trackedCount() {
+        ensureWorld();
+        return PATCHES.size();
     }
 
     /** The newest version of a patch, or null while it is hidden, exhausted or unknown. */
@@ -234,6 +316,7 @@ public final class OreMapMarkers {
         }
         loadedWorld = world;
         PATCHES.clear();
+        MACHINES.clear();
         LIVE.reset();
         ticksUntilSave = 0;
         enabled = true;
@@ -276,9 +359,24 @@ public final class OreMapMarkers {
                     JsonParser.parseString(Files.readString(loadedFile)).getAsJsonObject();
             enabled = !root.has("enabled") || root.get("enabled").getAsBoolean();
             JsonArray markers = root.getAsJsonArray("markers");
-            if (markers == null) {
-                return;
+            JsonArray machines = root.getAsJsonArray("seismic");
+            if (machines != null) {
+                for (JsonElement element : machines) {
+                    try {
+                        JsonObject value = element.getAsJsonObject();
+                        var dimension = ResourceLocation.tryParse(value.get("dimension").getAsString());
+                        if (dimension == null) continue;
+                        var pos = BlockPos.of(value.get("pos").getAsLong());
+                        var key = new SeismicMapPoint.Key(
+                                UUID.fromString(value.get("player").getAsString()), dimension, pos);
+                        var kind = SeismicMapPoint.Kind.valueOf(value.get("kind").getAsString());
+                        MACHINES.put(key, new SeismicMapPoint(key, kind));
+                    } catch (RuntimeException invalidEntry) {
+                        OresAndDrillsMod.LOGGER.debug("Ignoring invalid seismic map point", invalidEntry);
+                    }
+                }
             }
+            if (markers == null) return;
             for (JsonElement element : markers) {
                 JsonObject value = element.getAsJsonObject();
                 ResourceLocation dimension =
@@ -345,6 +443,16 @@ public final class OreMapMarkers {
             markers.add(value);
         }
         root.add("markers", markers);
+        JsonArray machines = new JsonArray();
+        for (SeismicMapPoint point : MACHINES.values()) {
+            JsonObject entry = new JsonObject();
+            entry.addProperty("dimension", point.dimension().toString());
+            entry.addProperty("pos", point.center().asLong());
+            entry.addProperty("player", point.key().player().toString());
+            entry.addProperty("kind", point.kind().name());
+            machines.add(entry);
+        }
+        root.add("seismic", machines);
         try {
             Files.createDirectories(loadedFile.getParent());
             Files.writeString(loadedFile, GSON.toJson(root), StandardCharsets.UTF_8);

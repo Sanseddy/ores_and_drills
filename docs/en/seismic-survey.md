@@ -5,24 +5,24 @@
 Large deposits are rare and buried. The seismic survey finds them the way geophysicists do: a station
 strikes the ground, sensors record how the subsurface reflects the waves, and the player interprets the
 resulting anomaly maps. It is not an X-ray. A map shows how strongly the ground reflects, not where ore
-lies; caves, dense intrusions and rock contacts reflect too. Only a borehole confirms ore.
+lies; caves, dense intrusions and rock contacts reflect too. Use the precision station to check the promising area.
 
 ## The loop
 
 1. **Place a seismic survey station** (3×3×3, one item) on firm ground and power it with FE.
-2. **Regional survey** (2048 blocks, about 60 s): a coarse intensity map of the whole region. Large
+   Aim at the middle of the front row: the panel faces you and the rest of the machine extends away. FE enters through the lower rear socket.
+2. **Regional survey** (2048 blocks, 55 s of pulses): a coarse intensity map of the whole region. Large
    deposits stand out; medium ones barely do.
 3. **Pick an anomaly**, move closer, **set out geophones** around it in different directions (3–6).
-4. **Detailed survey** (512 blocks, about 30 s): a finer survey with polarity, interpreted depth and
+4. **Detailed survey** (512 blocks, 27.5 s of pulses): a finer survey with polarity, interpreted depth and
    absorption. Every anomaly becomes a **target** with an estimated position, size and the
    probabilities of what causes it. The station builds its **3D map** — a LiDAR-style point cloud —
    while the pulse travels outwards; with a **cave analyser** it maps the caves as well.
-5. **Drill** at the most promising point with the **exploration drill**. Its analyser identifies the
-   ore of the core, gives its depth and the ore around the hole.
+5. **Place the focused station** to survey a 4×4 column and read the depth profile and geological report.
 6. **Mine** the confirmed deposit with the existing drills.
 
 Each step narrows the uncertainty: more geophones, other station positions (stacked into one map),
-the detailed programme and boreholes (which calibrate the velocity) all sharpen the picture; the 3D map
+the detailed programme and local measurements all sharpen the picture; the 3D map
 averages them. Repeating a survey from the same position with the same equipment reproduces the same
 result and does not help.
 
@@ -32,12 +32,11 @@ result and does not help.
 |---|---|---|
 | Seismic survey station | 3×3×3 | source and recorder; stores up to 8 surveys (configurable) |
 | Geophone | small | receiver; registers itself, works even in unloaded chunks |
-| Exploration drill | 1 block | cores the column under itself; produces a core sample |
-| Scanner upgrade module | item | raises the scanner level of a station or exploration drill by one (0–4) |
-| Cave analyser module | item | installs or improves the cave analyser of a station or exploration drill (0–3) |
+| Focused Seismic Station | 2×2×2 | measures a 4×4 column and stores a digital depth report |
+| Scanner upgrade module | item | raises the scanner level of a station or focused station by one (0–4) |
+| Cave analyser module | item | installs or improves the cave analyser of a station or focused station (0–3) |
 
-**Station.** The station takes FE on every face of every block (buffer 120,000 FE; 80 FE/t regional,
-60 FE/t detailed). It needs nine sturdy blocks below; soft ground (soil, sand) couples less energy into
+**Station.** Connect the lower rear FE socket (120,000 FE buffer; 100 FE/t regional, 72 FE/t detailed). It needs nine sturdy blocks below; soft ground (soil, sand) couples less energy into
 the rock and costs signal. The model shows idle, start, repeating impacts, data processing, finish and a
 no-power state; lamps and the recorder screen change with it. Breaking any of its 27 blocks breaks the
 station and drops one item that keeps the station's survey archive and its scanner level, so a moved
@@ -48,29 +47,14 @@ station can stack surveys from several positions. Upgrade modules are used on an
 survey radius. Geophones in loaded chunks are checked against the world; ones in unloaded chunks are
 trusted, since only their own removal unregisters them.
 
-**Exploration drill.** Powered by FE (40 FE/t, 4 ticks per block, up to 256 blocks deep, stops at
-bedrock). It logs the column without removing blocks: rock types, voids, fluids and ore, plus ore the
-logging tool senses within 3 blocks of the hole. The core sample reports the ore interval, the
-analyser's identification of the ore with probabilities, whether the body is an industrial
-(MEDIUM/LARGE) deposit, and the ore units within 4 blocks of the hole only — never the whole deposit.
-The drill accepts the same upgrade modules as the station; its levels are kept by the dropped item and
-show on the model. Boreholes appear in station maps. The drill's **3D log** (the "3D" button) shows the
-core as it is drilled, ore the logging tool senses beside the hole and, with a cave analyser, the walls
-of voids in a ring around the hole (4/8/12 blocks, read from loaded chunks only); it is the drill's own
-map and is replaced by its next borehole.
+**Focused Seismic Station.** Measures one 4×4 layer every 4 ticks (56 FE/t, up to 256 layers).
+It does not remove any blocks or produce a core item. The depth profile and report show
+reflectors and likely ore contacts, not deposit reserves. The result is stored in the machine.
 
-**On Sable bodies.** A station or drill built on a Sable physics structure (a ship, vehicle or
-platform) works from the ground under it: from the first non-air block below the structure's position
-in the world (water counts, so a floating station surveys like a seismic vessel). That point is fixed
-when a survey or borehole starts and is saved with it, so the result, the map and the borehole lie in
-world coordinates and match a station on the ground. The station's impacts need it to stay put: drifting
-more than 3 blocks sideways before all impacts are made interrupts the survey ("the station moved");
-once processing has started the structure may move freely. A drill pulled more than 1.5 blocks off its
-hole ends the borehole and hands out the core drilled so far. Only loaded ground is read; a drill waits
-while the column under it is unloaded. Geophones must stand on the ground, not on the structure.
-Simulated's Physics Assembler (`simulated:physics_assembler`) takes the station as a whole once it
-reaches any of its 27 blocks, glued or not; assembling, disassembling and turning the structure keep
-the station intact with its archive and upgrades.
+**On Sable structures.** The survey originates at a world-space point below the structure.
+Moving too far during pulsing interrupts the survey; movement during processing is allowed.
+Place geophones on the ground. The Simulated physics assembler can move the wide station with
+its stored archive and modules.
 
 ## Station screen and the 3D map
 
@@ -78,11 +62,14 @@ The console looks like a vanilla container and lays itself out from the window s
 width of every label, so it holds together at any GUI scale and in any language. The left side is the
 **3D view**, the right side four tabs:
 
-- **Survey.** Installed levels; one **detail slider** with six settings from close and finest to full
-  regional — each a programme and a radius within what the scanner allows — with its radius, map cell,
-  expected position error, whether depth is resolved, the cave map, duration and energy; start and
-  stop; overall progress, how far the pulse and the void analysis have travelled; energy; what the view
-  shows (deposits, caves or both); camera reset and centring; point cloud quality.
+- **Survey.** The precision slider has six stops. Left gives wider coverage; right gives smaller
+  map cells and more detail. The panel shows the actual programme, radius and active scan time.
+  The FE estimate includes startup; processing and finishing do not draw power.
+- **Ore priority.** Once ore naming is unlocked, search by name or ID. All ores are searched without
+  bias by default. A selection applies to the **next scan** and never hides other ores or previous
+  results. A matching, coherent echo can be reported from 2.4σ rather than 3σ, but only if the
+  measured signature fits. Its identification probability is not raised. A different priority
+  on the same scan setup does not count as an independent physical measurement.
 - **Object.** The selected structure: name, type, coordinates (marked approximate with their errors),
   depth below the station, size, confidence, the possible sources with probabilities, how many surveys
   measured it and how long ago. **Copy coordinates** puts `X: …, Y: …, Z: …` on the clipboard; **Place
@@ -106,7 +93,7 @@ reading is a thin haze and a sharp one a tight cluster.
 - **Targets** also fill their estimated body (outline, thickness, orientation) blurred by their errors.
 - **Caves** (cave analyser) are points on their walls, coloured by what fills them (air, water, lava).
   Confirmed connections between caves are solid white lines, suspected ones dashed violet.
-- Station, geophones, boreholes and the outlines of the surveyed volumes are drawn as well; outside the
+- Stations, geophones, local surveys and the outlines of the surveyed volumes are drawn as well; outside the
   surveyed volumes the view stays dark.
 
 **Building in real time.** The survey is computed in the background while the station strikes. Points
@@ -238,8 +225,7 @@ The station's own sensor is a zero-offset receiver. Each geophone at offset x ad
 - **Lateral resolution**: σ = √(r²/(1 + N_geo·(0.3 + 0.7·coverage)) + pixel²/12).
 - **Velocity from moveout**: a weighted least-squares line through (x², t²) of t² = t₀² + x²/V²; its slope
   error gives σ_V/V, combined with a 25 % prior. Without offsets the depth is uncertain by about 25 %;
-  four spread geophones bring it near 10 %. A borehole inside a detailed survey calibrates the velocity
-  to 4 %.
+  four spread geophones bring it near 10 %. Accuracy depends on geophone placement and the chosen programme.
 - **Errors in the picture**: a depth error that would push a deep body below the record moves the
   whole body back in, keeping its thickness. Reflectors are shifted by about 0.6σ in a direction fixed per configuration
   and structure, and depths are scaled by one survey-wide velocity factor plus a small local term.
@@ -269,8 +255,8 @@ its lens within about 15 blocks and names the ore at over 99 %.
 
 ## Ore identification
 
-The station and the exploration drill share one identification model; a core is simply a
-measurement with much smaller errors.
+A match describes how well the echo fits a material model. It does not confirm the deposit
+or replace local investigation. The Focused Seismic Station records a digital report.
 
 **Ore table.** Built per world from what the game records, for every ore of the `c:ores` tags and every
 ore that worldgen recorded, vanilla or modded:
@@ -291,18 +277,13 @@ in other dimensions stay possible at that low prior. Datapack and API rock physi
 block replace its computed mineral. The table is rebuilt when tags, rock physics data or recorded
 generation change.
 
-**Measurement.** Each target is traced to the model element behind its strongest event — a deposit,
-a natural heterogeneity or the cave field; a weak event that no single element explains is noise. The
-measurement estimates the source's intrinsic contrast (its reflection coefficient at ore-body grade),
-its absorption (ln Q_host/Q_source) and its depth, with errors that shrink with the signal-to-noise
-ratio and by 0.72 per scanner level; a core has laboratory errors. The errors are deterministic per
-survey configuration, like all survey noise.
+**Measurement.** Source interpretation compares the simulated core and halo echoes, absorption,
+depth and signal-to-noise ratio. Uncertainty includes host-rock variation, map resolution,
+depth bin size and wave-velocity error.
 
-**Posterior.** Every ore (prior: its prevalence; likelihood: the fit of contrast and absorption, and of
-the depth to its generation range) and every natural kind (dense massif, porous lens, fractured zone,
-rock contact — integrated over their natural range — and caves) is weighed; the result is normalised.
-Similar ores share the probability, the commoner one getting more; a better scanner narrows the errors
-until they separate. A core rules out natural sources. Up to five candidates above 2 % are listed.
+**Identification.** The model compares the signal with ore/host mixtures, natural reflectors and
+cavities. Ore prevalence is a prior, not a measurement; similar candidates can share probability.
+The scanner reference table describes capabilities, not the result of the current survey.
 
 ## Scanner levels
 
@@ -317,9 +298,8 @@ level narrows identification and speeds up the survey by 7 %.
 | 3 | accuracy | position error ×0.5, velocity error ×0.6; the deposit's own lens with its thickness |
 | 4 | detail | map grid 25 % finer: denser point cloud, close deposits separated |
 
-Identification chances in a vanilla overworld at a signal-to-noise ratio of 8 (mean over all ores, if
-names were shown): survey 31 % → 40 % → 53 % → 67 % → 80 % from level 0 to 4; core 84 % → 94 % →
-98 % → 99.7 % → 100 %. Old stations with a range module load as level 1.
+Scanner levels improve the survey without guaranteeing identification. Old stations with a range
+module load at scanner level 1.
 
 ## Cave analyser
 
@@ -370,27 +350,27 @@ station processing after its impacts end.
 
 ## Storage
 
-- `ores_and_drills_geology` (per dimension): geophone positions and boreholes.
+- `ores_and_drills_geology` (per dimension): geophone positions and local survey records, including legacy data.
 - `ores_and_drills_seismic_<station id>` (in the overworld's data folder): one station's surveys —
   configuration, scanner level, the processed map (intensity at 1/64 σ, noise on a log scale) and the
   interpreted targets. Surveys keep what they measured even after the deposit is mined.
 - `ores_and_drills_lidar_<station id>` (in the overworld's data folder): the station's 3D maps, one
   per dimension — samples with their averaging state, objects and covered volumes, at most 250,000
   samples and 1024 objects per dimension (the parts farthest from the latest survey go first). The
-  exploration drill keeps its 3D log (at most 16,000 samples) in its block entity.
+  focused station keeps its 3D log (at most 16,000 samples) in its block entity.
 - The geology data and the 3D maps write `Format=1`, the survey archive `Format=2` (targets instead of model bodies);
   both reject other versions, so archives from the earlier format are dropped. A survey interrupted by
   a restart is resubmitted from the station's saved configuration and, being deterministic, ends with
   the same result.
-- Scanner and analyser levels are stored in the station and drill block entities and carried by their
+- Scanner and analyser levels are stored in both station block entities and carried by their
   items.
 
 ## Configuration
 
 `config/ores_and_drills-seismic.toml`: radii (`regional_radius` 2048, `detailed_radius` 512,
-`upgraded_regional_radius` 4096 from scanner level 1; `regional_upgrade` grants it to every station; level 1 also multiplies the detailed radius by 1.5), durations (1200 and 600 ticks), energy use and
+`upgraded_regional_radius` 4096 from scanner level 1; `regional_upgrade` grants it to every station; level 1 also multiplies the detailed radius by 1.5), pulse durations (1,100 and 550 ticks), energy use and
 buffer, geophone limit, saved surveys per station, server-thread budget, cave probe budget, and the
-exploration drill's energy, speed and depth; `[lidar_map]`: `max_samples`, `max_objects`, `stale_days`
+focused station's energy, measurement interval and depth; `[lidar_map]`: `max_samples`, `max_objects`, `stale_days`
 (5) and `sync_samples_per_tick`. The client's `config/ores_and_drills-client.toml` holds the view
 quality.
 
@@ -425,3 +405,8 @@ with `RockPhysics.register(blockId, new RockProperties(ρ, V, Q))`.
 - Ore minerals are conditional: they are consistent within a world and between the survey and the
   drill, not laboratory values. Two ores of one class, hardness and depth cannot be told apart by
   measurement at all; only their prevalence separates them.
+
+A smaller radius makes weak veins easier to detect, trading coverage for sensitivity.
+Echo points are collected and shown in step with the sweep; completion waits for processing.
+The wide station, focused station and geophone appear as markers on supported maps only after
+the player has seen the equipment; the markers do not expose unseen machines.

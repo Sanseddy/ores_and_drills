@@ -69,6 +69,60 @@ class LidarSweepTest {
     }
 
     @Test
+    void denseSweepPausesAtTheBacklogAndSettlesOnlyAfterAllPoints() {
+        LidarMap map = new LidarMap(10_000, 64);
+        LidarSweep sweep = new LidarSweep(map, context(1L),
+                List.of(cell(1L, 10), cell(2L, 50), cell(3L, 115, 1)),
+                List.of(target(115, 10)), List.of(), List.of());
+
+        assertFalse(sweep.advance(map, 200, 0, 1));
+        assertEquals(1, map.sampleCount());
+        assertTrue(sweep.oreRevealed() < LidarMap.horizontalDistance(
+                LidarMap.bucketKey(50, 0, 0), 0, 0));
+        assertTrue(map.objects().isEmpty());
+        assertTrue(map.coverage().isEmpty());
+
+        assertFalse(sweep.advance(map, 200, 0, 1));
+        assertEquals(2, map.sampleCount());
+        assertTrue(sweep.oreRevealed() < 115);
+        assertTrue(map.objects().isEmpty());
+
+        assertTrue(sweep.advance(map, 200, 0, 1));
+        assertEquals(3, map.sampleCount());
+        assertEquals(200.0D, sweep.oreRevealed());
+        assertEquals(1, map.objects().size());
+        assertEquals(1, map.coverage().size());
+    }
+
+    @Test
+    void anUnreachedBucketCannotPullTheFrontAcrossEmptySpace() {
+        LidarMap map = new LidarMap(10_000, 64);
+        LidarSweep sweep = new LidarSweep(map, context(1L),
+                List.of(cell(1L, 150)), List.of(target(130, 10)), List.of(), List.of());
+
+        for (int front = 5; front <= 120; front += 5) {
+            assertFalse(sweep.advance(map, front, 0));
+            assertEquals(front, sweep.oreRevealed());
+            assertEquals(0, map.sampleCount());
+            assertTrue(map.objects().isEmpty());
+        }
+    }
+
+    @Test
+    void oreAndCaveFrontsEachStayAtTheirOwnRequestedDistance() {
+        LidarMap map = new LidarMap(10_000, 64);
+        LidarSweep.Context context = new LidarSweep.Context(
+                0, 0, 64, -60, 200, 200, 2, 1, 8.0F, 1L, 100L, 120_000L, c -> 0.3D);
+        var cells = List.of(cell(1L, 150));
+        LidarSweep sweep = new LidarSweep(map, context, cells, List.of(),
+                List.of(cells.getFirst().sample()), List.of());
+        assertFalse(sweep.advance(map, 49.75, 12.25, 1));
+        assertEquals(49.75, sweep.oreRevealed());
+        assertEquals(12.25, sweep.caveRevealed());
+        assertEquals(0, map.sampleCount());
+    }
+
+    @Test
     void nothingBeyondTheFrontIsRevealed() {
         LidarMap map = new LidarMap(10_000, 64);
         LidarSweep sweep =

@@ -73,7 +73,7 @@ public final class OreSpeckLayout {
     private final List<Placement> extras;
     private final boolean noiseMode;
     private final boolean pixelBudget;
-    @Nullable private final OreExposure opening;
+    @Nullable private final java.util.function.IntFunction<ArgbImage> opening;
 
     /** Pixel indices of the normal state, most noise-resistant first (noise mode only). */
     private final int[] noiseOrder;
@@ -87,7 +87,7 @@ public final class OreSpeckLayout {
             boolean noiseMode,
             boolean pixelBudget,
             int[] noiseOrder,
-            @Nullable OreExposure opening) {
+            @Nullable java.util.function.IntFunction<ArgbImage> opening) {
         this.size = size;
         this.baseCount = baseCount;
         this.normal = List.copyOf(normal);
@@ -118,6 +118,19 @@ public final class OreSpeckLayout {
                 true);
     }
 
+    /** Returns an empty list for specks or projected shapes that have a transparent footprint. */
+    public static List<OreSpeckLayout> connectedVariants(OreSpeckAnalysis analysis, long seed) {
+        ArgbImage face = analysis.proceduralTexture();
+        if (face == null || !OreConnectedSurface.supports(face)) return List.of();
+        return OreConnectedSurface.build(face, seed).stream().map(surface -> new OreSpeckLayout(
+                analysis.resolution(), 0, List.of(), new int[0], List.of(), false, true,
+                new int[0], surface::render)).toList();
+    }
+
+    public static int connectedVariantFor(int u, int v, int plane, int sideSalt) {
+        return OreConnectedSurface.variant(u, v, plane, sideSalt);
+    }
+
     private static OreSpeckLayout plan(
             OreSpeckAnalysis analysis,
             long seed,
@@ -137,7 +150,7 @@ public final class OreSpeckLayout {
                     false,
                     pixelBudget,
                     new int[0],
-                    new OreExposure(proceduralTexture, seed, pattern.ordinal()));
+                    new OreExposure(proceduralTexture, seed, pattern.ordinal())::render);
         }
         Grid grid = new Grid(size, PlacementBias.forPattern(pattern, size, random));
         int minimumFragmentSize = OreSpeckType.TYPE_2.minimumPixels(size);
@@ -501,7 +514,7 @@ public final class OreSpeckLayout {
     public ArgbImage renderOreForStage(int stage) {
         return opening == null
                 ? renderOre(OreVisualStages.fillFactor(stage))
-                : opening.render(OreVisualStages.clamp(stage));
+                : opening.apply(OreVisualStages.clamp(stage));
     }
 
     public ArgbImage renderTraceForStage(int stage) {

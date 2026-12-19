@@ -85,7 +85,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             List<Block> canonicalOres,
             Map<ResourceLocation, OreOverrides.OreOverride> initial,
             Set<ResourceLocation> initialDisabled) {
-        this(minecraft, width, height, y, canonicalOres, initial, initialDisabled, null);
+        this(minecraft, width, height, y, canonicalOres, initial, initialDisabled, null, null);
     }
 
     public OreOverrideList(
@@ -96,7 +96,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             List<Block> canonicalOres,
             Map<ResourceLocation, OreOverrides.OreOverride> initial,
             Set<ResourceLocation> initialDisabled,
-            Set<String> pendingDimensionDisabled) {
+            Set<String> pendingDimensionDisabled,
+            List<String> previewOrder) {
         super(minecraft, width, height, y, rowHeightFor(canonicalOres));
         this.pendingDimensionDisabled = pendingDimensionDisabled;
         setRenderHeader(true, HEADER_HEIGHT);
@@ -154,7 +155,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                             dimensionInfo(members),
                             existing,
                             enabled,
-                            bestPriorityRank(members),
+                            bestPriorityRank(members, previewOrder),
                             rarityRank(material, members)));
         }
 
@@ -191,12 +192,14 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     /**
      * Sorts material rows by the same mod-priority order OreUnifier uses to pick canonical ores.
      */
-    private static int bestPriorityRank(List<ResourceLocation> members) {
+    private static int bestPriorityRank(List<ResourceLocation> members, List<String> previewOrder) {
         int best = Integer.MAX_VALUE;
         for (ResourceLocation member : members) {
             Block block = BuiltInRegistries.BLOCK.get(member);
             if (block != null) {
-                best = Math.min(best, OreUnifier.modPriorityRank(block));
+                int rank = previewOrder == null ? OreUnifier.modPriorityRank(block)
+                        : previewOrder.indexOf(member.getNamespace());
+                best = Math.min(best, rank < 0 ? Integer.MAX_VALUE / 2 : rank);
             }
         }
         return best;

@@ -1,0 +1,1177 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "level": "1|2|3|4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_upgrade_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "level": "1|2|3|4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_upgrade_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "level": "1|2|3|4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_upgrade_1"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "0",
+        "level": "1|2|3|4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/000_upgrade_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "1|2|3|4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "1|2|3|4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "1|2|3|4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_1"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "1|2|3|4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "2|3|4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "2|3|4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "2|3|4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_2"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "0",
+        "offset_z": "1",
+        "level": "2|3|4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/001_upgrade_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "3|4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "3|4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "3|4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_3"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "3|4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_4"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "0",
+        "level": "4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/010_upgrade_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "level": "4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_upgrade_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "level": "4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_upgrade_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "level": "4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_upgrade_4"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "0",
+        "offset_y": "1",
+        "offset_z": "1",
+        "level": "4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/011_upgrade_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "analyzer": "1|2|3",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_analyzer_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "analyzer": "1|2|3",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_analyzer_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "analyzer": "1|2|3",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_analyzer_1"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "0",
+        "offset_z": "1",
+        "analyzer": "1|2|3",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/101_analyzer_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "analyzer": "3",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_analyzer_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "analyzer": "3",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_analyzer_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "analyzer": "3",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_analyzer_3"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "0",
+        "analyzer": "3",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/110_analyzer_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base_active",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base_active",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base_active"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_base_active",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "analyzer": "3",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_analyzer_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "analyzer": "3",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_analyzer_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "analyzer": "3",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_analyzer_3"
+      }
+    },
+    {
+      "when": {
+        "offset_x": "1",
+        "offset_y": "1",
+        "offset_z": "1",
+        "analyzer": "3",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/exploration_body/111_analyzer_3",
+        "y": 90
+      }
+    }
+  ]
+}

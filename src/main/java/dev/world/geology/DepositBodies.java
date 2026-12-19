@@ -65,8 +65,7 @@ public final class DepositBodies {
             double scale = haloScale(tierIndex);
             double margin = haloMargin(tierIndex);
             // Alteration fractures the rock as well as mineralising it: Q falls to under half.
-            RockProperties halo = host.mixedWith(ore, haloGrade);
-            halo = halo.withQuality(halo.quality() * 0.45D);
+            RockProperties halo = alteredRock(host, ore, haloGrade);
             bodies.add(
                     new SubsurfaceBody(
                             SubsurfaceBody.Kind.MINERALIZED_HALO,
@@ -84,13 +83,19 @@ public final class DepositBodies {
         return List.copyOf(bodies);
     }
 
+    /** Fractured, partially mineralised host around a lens. */
+    public static RockProperties alteredRock(RockProperties host, RockProperties mineral, double grade) {
+        RockProperties mixed = host.mixedWith(mineral, grade);
+        return mixed.withQuality(mixed.quality() * 0.45D);
+    }
+
     /**
      * Ore-mineral share of the halo: none around TINY, faint around SMALL. MEDIUM/LARGE lenses hold
      * hundreds of thousands of units in a few thousand blocks — massive ore — and sit in
      * correspondingly strong alteration zones. The values were calibrated against the real
      * overworld cave field (OverworldCalibrationGameTests) so that such zones compete with caves.
      */
-    static double haloGrade(int tierIndex) {
+    public static double haloGrade(int tierIndex) {
         return switch (tierIndex) {
             case 0 -> 0.0D;
             case 1 -> 0.03D;

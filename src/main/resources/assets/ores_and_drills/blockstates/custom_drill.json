@@ -1,0 +1,43 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "modeled": "false"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/custom_drill"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "modeled": "false"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/custom_drill",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "modeled": "false"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/custom_drill",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "modeled": "false"
+      },
+      "apply": {
+        "model": "ores_and_drills:block/custom_drill",
+        "y": 270
+      }
+    }
+  ]
+}

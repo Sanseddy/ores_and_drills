@@ -1,8 +1,11 @@
 package dev.client.assembly;
 
 import dev.OresAndDrillsMod;
+import dev.client.drill.DrillDiagnostics;
+import dev.util.ProgressMath;
 import dev.world.assembly.AssemblyMenu;
 import dev.world.assembly.AssemblyRecipe;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
@@ -75,18 +78,29 @@ public final class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> 
                         Button.builder(Component.empty(), button -> send(menu.working() ? 3 : 2))
                                 .bounds(leftPos + 131, topPos + 89, 56, 20)
                                 .build());
+        refreshAction();
     }
 
     @Override
     protected void containerTick() {
         super.containerTick();
         refreshRecipes();
+        refreshAction();
+    }
+
+    private void refreshAction() {
         assemble.setMessage(
                 Component.translatable(
                         menu.working()
                                 ? "gui.ores_and_drills.assembly.cancel"
                                 : "gui.ores_and_drills.assembly.start"));
         assemble.active = menu.working() || menu.ready();
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+        DrillDiagnostics.drawTitle(gui, font, title, imageWidth - 16);
+        gui.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL_COLOR, false);
     }
 
     @Override
@@ -139,9 +153,9 @@ public final class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> 
                     LABEL_COLOR,
                     false);
         }
-        int arrow = Math.clamp(menu.progress() * 23 / menu.duration(), 0, 23);
+        int arrow = ProgressMath.scaled(menu.progress(), menu.duration(), 23);
         if (arrow > 0) gui.blit(TEXTURE, x + 117, y + 57, 204, 0, arrow, 17, 256, 256);
-        int bar = Math.clamp(menu.progress() * 64 / menu.duration(), 0, 64);
+        int bar = ProgressMath.scaled(menu.progress(), menu.duration(), 64);
         if (bar > 0) gui.blit(TEXTURE, x + 48, y + 103, 0, 236, bar, 5, 256, 256);
         for (int i = 1; i < 3; i++)
             gui.fill(x + 47 + i * 22, y + 103, x + 48 + i * 22, y + 108, 0xffc6c6c6);
@@ -235,7 +249,8 @@ public final class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> 
         super.render(gui, mouseX, mouseY, partialTick);
         renderTooltip(gui, mouseX, mouseY);
         var holder = menu.recipe();
-        if (holder == null || hoveredSlot == null || hoveredSlot.hasItem()) return;
+        if (!menu.getCarried().isEmpty()
+                || holder == null || hoveredSlot == null || hoveredSlot.hasItem()) return;
         int slot = hoveredSlot.index;
         if (slot >= 0 && slot < holder.value().parts().size()) {
             var part = holder.value().parts().get(slot);

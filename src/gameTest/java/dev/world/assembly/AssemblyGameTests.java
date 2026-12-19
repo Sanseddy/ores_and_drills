@@ -75,14 +75,20 @@ public final class AssemblyGameTests {
     public static void allDrillsHaveReachableRecipesAndCorrectWorkstations(GameTestHelper helper) {
         var level = helper.getLevel();
         List<RecipeHolder<AssemblyRecipe>> recipes = AssemblyBlockEntity.recipes(level);
-        helper.assertTrue(recipes.size() == 9, "Assembly recipes are missing or duplicated");
-        boolean reachedItems = false;
-        for (var holder : recipes) {
-            boolean block =
-                    holder.value().result().getItem() instanceof net.minecraft.world.item.BlockItem;
-            helper.assertTrue(!block || !reachedItems, "A block recipe follows an item recipe");
-            if (!block) reachedItems = true;
-        }
+        helper.assertTrue(recipes.size() == 20, "Assembly recipes are missing or duplicated");
+        var outputs = recipes.stream()
+                .map(holder -> net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(holder.value().result().getItem()).getPath())
+                .toList();
+        helper.assertTrue(outputs.equals(List.of(
+                        "electric_mining_drill", "advanced_mining_drill", "ultimate_mining_drill",
+                        "exploration_drill", "seismic_survey_station", "electric_motor",
+                        "reinforced_drill_head", "precision_control", "fluid_manifold",
+                        "speed_module_1", "speed_module_2", "speed_module_3",
+                        "efficiency_module_1", "efficiency_module_2", "efficiency_module_3",
+                        "productivity_module_1", "productivity_module_2", "productivity_module_3",
+                        "seismic_upgrade_module", "cave_analyzer_module")),
+                "Incorrect recipe order in the assembly menu: " + outputs);
         for (var item :
                 List.of(
                         ModBlocks.ELECTRIC_MINING_DRILL_ITEM.get(),
@@ -133,17 +139,17 @@ public final class AssemblyGameTests {
                         .orElseThrow()
                         .value();
         helper.assertTrue(
-                station.duration() == 400 && station.parts().size() == 6,
-                "Station must use six component fixtures and twenty seconds");
+                station.duration() == 240 && station.parts().size() == 6,
+                "Station must use six component fixtures and twelve seconds");
         var stationParts =
                 List.of(
                         ModAssembly.FRAME.get(),
                         ModAssembly.MOTOR.get(),
-                        ModAssembly.DRIVE.get(),
-                        ModAssembly.MANIFOLD.get(),
-                        ModAssembly.CONTROL.get(),
-                        Items.ANVIL);
-        int[] stationCounts = {4, 2, 2, 1, 1, 1};
+                        Items.COPPER_INGOT,
+                        Items.REDSTONE,
+                        Items.AMETHYST_SHARD,
+                        Items.COMPARATOR);
+        int[] stationCounts = {3, 1, 8, 6, 2, 1};
         for (int i = 0; i < stationParts.size(); i++) {
             helper.assertTrue(
                     station.parts().get(i).ingredient().test(new ItemStack(stationParts.get(i)))
@@ -166,6 +172,56 @@ public final class AssemblyGameTests {
                                                 .getResultItem(level.registryAccess())
                                                 .is(ModBlocks.EXPLORATION_DRILL_ITEM.get())),
                 "Old exploration drill recipe bypasses the assembly table");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void upgradesUseOnlyTheAssemblyTable(GameTestHelper helper) {
+        var table = table(helper);
+        var level = helper.getLevel();
+        var assembly = AssemblyBlockEntity.recipes(level);
+        var crafting = level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
+        var expected = new java.util.ArrayList<String>();
+        for (var grade : dev.world.item.DrillModuleItem.Grade.values()) expected.add(grade.id);
+        expected.add("seismic_upgrade_module");
+        expected.add("cave_analyzer_module");
+        for (String name : expected) {
+            var id = ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID, name);
+            var holder =
+                    assembly.stream()
+                            .filter(recipe -> recipe.id().equals(id))
+                            .findFirst()
+                            .orElseThrow(() -> new AssertionError("Missing assembly " + id));
+            var recipe = holder.value();
+            helper.assertTrue(
+                    recipe.result().getCount() == 1
+                            && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                    .getKey(recipe.result().getItem())
+                                    .equals(id),
+                    "Wrong assembly result for " + id);
+            helper.assertTrue(
+                    crafting.stream()
+                            .noneMatch(
+                                    row ->
+                                            row.id().equals(id)
+                                                    || row.value()
+                                                            .getResultItem(level.registryAccess())
+                                                            .is(recipe.result().getItem())),
+                    "Standard crafting still produces " + id);
+            select(table, holder);
+            fill(table.inventory(), recipe);
+            for (int i = 0; i < recipe.parts().size(); i++) table.inventory().getItem(i).grow(1);
+            helper.assertTrue(table.start(), "Assembly cannot start for " + id);
+            for (int tick = 0; tick < recipe.duration(); tick++) table.tick();
+            helper.assertTrue(
+                    ItemStack.matches(table.inventory().getItem(6), recipe.result()),
+                    "Assembly produced the wrong output for " + id);
+            for (int i = 0; i < recipe.parts().size(); i++) {
+                helper.assertTrue(
+                        table.inventory().getItem(i).getCount() == 1,
+                        "Wrong ingredient count consumed by " + id + " at slot " + i);
+            }
+        }
         helper.succeed();
     }
 

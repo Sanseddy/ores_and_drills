@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.mojang.serialization.MapCodec;
 import dev.OresAndDrillsMod;
+import dev.client.drill.DrillDiagnostics;
 import dev.client.drill.DrillGeoRenderer;
 import dev.registry.ModBlockEntities;
 import dev.registry.ModBlocks;
@@ -19,6 +20,7 @@ import dev.world.block.entity.drill.DrillBit;
 import dev.world.block.entity.drill.FuelBurner;
 import dev.world.inventory.DrillMenuValidity;
 import dev.world.item.AbstractDrillBlockItem;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -60,10 +62,10 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public final class BurnerMiningDrill {
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(2, 160, 1, new ItemStack(Items.STONE_PICKAXE), 0);
+            new MiningDrillTier(2, 200, 1, new ItemStack(Items.STONE_PICKAXE), 0);
 
     /**
-     * The bit sits at the centre of the 2×2 body: half a block left of and in front of the main
+     * The bit sits at the centre of the 2Р“вЂ”2 body: half a block left of and in front of the main
      * block.
      */
     public static final DrillBit DRILL_BIT = new DrillBit(-0.5D, 0.5D, 0.3D, 1.6D);
@@ -214,12 +216,13 @@ public final class BurnerMiningDrill {
             boolean changed = exportOutput(serverLevel, pos, facing, blockEntity);
             ScanResult scan = scanAndPreview(serverLevel, pos, facing, blockEntity);
             boolean canMine = !scan.mineable().isEmpty();
-            boolean outputReady = canOutputTargets(blockEntity, scan.mineable());
+            WorkStatus readiness = outputReadiness(blockEntity, scan.mineable());
+            boolean outputReady = readiness == WorkStatus.MINING;
             changed |= scan.changed();
             FuelBurner fuelBurner = blockEntity.fuelBurner;
 
-            // Like a furnace: new fuel is lit only when there is work, but lit fuel burns down
-            // every tick until it is spent, whether or not the drill can keep mining.
+            // Like a furnace: ignite the next item only if work can start, but an
+            // already burning item continues to burn while the output is blocked.
             if (!fuelBurner.isBurning() && canMine && outputReady) {
                 changed |= fuelBurner.consume(blockEntity.inventory, FUEL_SLOT);
             } else if (!fuelBurner.isBurning()) {
@@ -228,8 +231,10 @@ public final class BurnerMiningDrill {
 
             boolean wasBurning = fuelBurner.isBurning();
             boolean poweredAndMining = wasBurning && canMine && outputReady;
+            blockEntity.updateWorkStatus(readiness, wasBurning);
             if (wasBurning) {
                 fuelBurner.tickDown();
+                changed = true;
             }
 
             changed |= advanceMining(blockEntity, level, poweredAndMining, scan.mineable());
@@ -264,7 +269,7 @@ public final class BurnerMiningDrill {
         private static final int HOTBAR_END = 44;
 
         private final ContainerLevelAccess access;
-        private final int[] clientData = new int[5];
+        private final int[] clientData = new int[6];
 
         public Menu(int containerId, Inventory playerInventory) {
             this(
@@ -404,6 +409,7 @@ public final class BurnerMiningDrill {
                 addDataSlot(DataSlot.shared(clientData, 2));
                 addDataSlot(DataSlot.shared(clientData, 3));
                 addDataSlot(DataSlot.shared(clientData, 4));
+                addDataSlot(DataSlot.shared(clientData, 5));
                 return;
             }
 
@@ -470,6 +476,14 @@ public final class BurnerMiningDrill {
                             clientData[4] = value;
                         }
                     });
+            addDataSlot(new DataSlot() {
+                @Override public int get() { return blockEntity.getWorkStatusId(); }
+                @Override public void set(int value) { clientData[5] = value; }
+            });
+        }
+
+        public int getWorkStatusId() {
+            return clientData[5];
         }
 
         private static class FuelSlot extends Slot {
@@ -547,6 +561,7 @@ public final class BurnerMiningDrill {
     }
 
     public static class Screen extends AbstractContainerScreen<Menu> {
+        private static final int INVENTORY_LABEL_Y = 95;
         private static final ResourceLocation TEXTURE =
                 ResourceLocation.fromNamespaceAndPath(
                         OresAndDrillsMod.MOD_ID, "textures/gui/burner_drill_gui.png");
@@ -579,6 +594,7 @@ public final class BurnerMiningDrill {
         private static final String MINING_PROGRESS_TOOLTIP_KEY =
                 "tooltip.ores_and_drills.mining_drill.progress";
 
+
         public Screen(Menu menu, Inventory playerInventory, Component title) {
             super(menu, playerInventory, title);
             imageWidth = GUI_WIDTH;
@@ -586,8 +602,30 @@ public final class BurnerMiningDrill {
         }
 
         @Override
+        protected void init() {
+            super.init();
+            addRenderableOnly(
+                            DrillDiagnostics.atInventoryLabel(leftPos + imageWidth,
+                                    topPos + INVENTORY_LABEL_Y, this::diagnostics));
+        }
+
+
+        private List<Component> diagnostics() {
+            return List.of(fuelTooltip());
+        }
+
+        private Component fuelTooltip() {
+            return DrillDiagnostics.label(
+                    "fuel", "Fuel: %s / %s ticks", menu.getFuelTime(), menu.getFuelDuration());
+        }
+
+        @Override
         public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
             super.render(guiGraphics, mouseX, mouseY, partialTick);
+            if (isHovering(FUEL_PROGRESS_X, FUEL_PROGRESS_Y, FUEL_PROGRESS_SIZE, FUEL_PROGRESS_SIZE, mouseX, mouseY)) {
+                guiGraphics.renderTooltip(font, fuelTooltip(), mouseX, mouseY);
+                return;
+            }
             if (isHovering(
                     MINING_PROGRESS_X,
                     MINING_PROGRESS_Y,
@@ -603,6 +641,7 @@ public final class BurnerMiningDrill {
                                 .withStyle(style -> style.withItalic(false)),
                         mouseX,
                         mouseY);
+                return;
             }
             renderTooltip(guiGraphics, mouseX, mouseY);
         }
@@ -650,7 +689,7 @@ public final class BurnerMiningDrill {
                         MINING_PROGRESS_HEIGHT);
             }
 
-            int frame = menu.getAnimationFrame();
+            int frame = Math.clamp(menu.getAnimationFrame(), 0, AbstractDrillBlockEntity.GUI_ANIMATION_FRAME_COUNT - 1);
             guiGraphics.blit(
                     DRILL_ICON_TEXTURE,
                     leftPos + DRILL_ICON_X,
@@ -665,8 +704,8 @@ public final class BurnerMiningDrill {
 
         @Override
         protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-            guiGraphics.drawString(font, title, 8, 6, 0x404040, false);
-            guiGraphics.drawString(font, playerInventoryTitle, 8, 95, 0x404040, false);
+            DrillDiagnostics.drawTitle(guiGraphics, font, title, imageWidth - 16);
+            guiGraphics.drawString(font, playerInventoryTitle, 8, INVENTORY_LABEL_Y, 0x404040, false);
         }
     }
 

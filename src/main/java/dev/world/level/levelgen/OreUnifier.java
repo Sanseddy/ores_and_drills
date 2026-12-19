@@ -4,7 +4,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.OresAndDrillsMod;
+import dev.config.ModPriorityOrder;
 import dev.config.OreDepositConfig;
+import dev.world.level.storage.OreWorldSettingsHolder;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -21,18 +23,23 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 public final class OreUnifier {
     private static final String ORE_TAG_PREFIX = "ores/";
     private static final Map<Block, String> OBSERVED_BASE = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, String> MATERIAL_KEYS = new ConcurrentHashMap<>();
-    private static Map<String, MaterialGroup> groups;
-    private static List<String> modPriorities;
+    private static volatile Map<String, MaterialGroup> groups;
+    private static volatile List<String> inactivePriorities;
+    private static volatile ActiveWorld activeWorld;
+
+    private record ActiveWorld(MinecraftServer server, List<String> order) {}
 
     private OreUnifier() {}
 
@@ -50,12 +57,16 @@ public final class OreUnifier {
     }
 
     public static Optional<Block> canonicalFor(Block sourceOre) {
+        return canonicalFor(sourceOre, groups());
+    }
+
+    private static Optional<Block> canonicalFor(Block sourceOre, Map<String, MaterialGroup> materialGroups) {
         ResourceLocation sourceId = BuiltInRegistries.BLOCK.getKey(sourceOre);
         if (sourceId == null) {
             return Optional.empty();
         }
 
-        MaterialGroup group = groups().get(materialKey(sourceOre, sourceId));
+        MaterialGroup group = materialGroups.get(materialKey(sourceOre, sourceId));
         if (group == null) {
             return Optional.of(sourceOre);
         }
@@ -172,31 +183,65 @@ public final class OreUnifier {
                 : priorityIndex(modPriorities(), id.getNamespace());
     }
 
-    /** Tags and datapacks were reloaded; rebuild material membership and priorities on demand. */
-    public static void clearCache() {
+    /** Client-only preview does not publish an active order or touch a running server. */
+    public static List<Block> previewCanonicalSources(List<Block> ores, List<String> order) {
+        Map<String, MaterialGroup> preview = buildGroups(order);
+        return ores.stream().filter(block -> canonicalFor(block, preview).isPresent()).toList();
+    }
+
+    public static synchronized void activateWorldPriorities(MinecraftServer server) {
+        List<String> order = server.getWorldData() instanceof OreWorldSettingsHolder holder
+                ? holder.oresAndDrills$modPriorities()
+                : templatePriorities();
+        activeWorld = new ActiveWorld(server, List.copyOf(order));
+        DataDrivenOreDepositBiomeModifier.clearWorldFeatures();
+        ReplaceOreFeaturesBiomeModifier.clearWorldFeatures();
+        SmallDepositAttemptPlanner.clearWorldSources();
+        clearCache();
+    }
+
+    public static synchronized void onServerStopped(ServerStoppedEvent event) {
+        if (activeWorld != null && activeWorld.server() == event.getServer()) {
+            activeWorld = null;
+            clearCache();
+        }
+    }
+
+    /** Tags and datapacks were reloaded; rebuild from the active world's snapshot, not the template. */
+    public static synchronized void clearCache() {
         groups = null;
-        modPriorities = null;
+        inactivePriorities = null;
         OBSERVED_BASE.clear();
         MATERIAL_KEYS.clear();
         DataDrivenOreDepositBiomeModifier.invalidateOreSelections();
     }
 
     private static List<String> modPriorities() {
-        if (modPriorities == null) {
-            modPriorities = loadModPriorities();
+        ActiveWorld current = activeWorld;
+        if (current != null) return current.order();
+        List<String> cached = inactivePriorities;
+        if (cached == null) {
+            synchronized (OreUnifier.class) {
+                if (activeWorld != null) return activeWorld.order();
+                if (inactivePriorities == null) inactivePriorities = legacyPriorities();
+                cached = inactivePriorities;
+            }
         }
-        return modPriorities;
+        return cached;
     }
 
     private static Map<String, MaterialGroup> groups() {
-        if (groups == null) {
-            groups = buildGroups();
+        Map<String, MaterialGroup> cached = groups;
+        if (cached == null) {
+            synchronized (OreUnifier.class) {
+                if (groups == null) groups = buildGroups(modPriorities());
+                cached = groups;
+            }
         }
-        return groups;
+        return cached;
     }
 
-    private static Map<String, MaterialGroup> buildGroups() {
-        List<String> priorities = modPriorities();
+    private static Map<String, MaterialGroup> buildGroups(List<String> priorities) {
         Map<String, List<OreCandidate>> candidatesByMaterial = new HashMap<>();
 
         for (Block block : OreTags.oreBlocks()) {
@@ -234,7 +279,16 @@ public final class OreUnifier {
         return FMLPaths.CONFIGDIR.get().resolve("almostunified").resolve("unify.json");
     }
 
-    private static List<String> loadModPriorities() {
+    public static List<String> templatePriorities() {
+        return ModPriorityOrder.snapshot(configuredModPriorities(), almostUnifiedPriorities());
+    }
+
+    /** Worlds without a stored snapshot inherit the previous precedence on first open. */
+    public static List<String> legacyPriorities() {
+        return ModPriorityOrder.snapshot(almostUnifiedPriorities(), configuredModPriorities());
+    }
+
+    private static List<String> almostUnifiedPriorities() {
         List<String> priorities = new ArrayList<>();
         Path almostUnifiedConfig = almostUnifiedConfig();
         if (Files.exists(almostUnifiedConfig)) {
@@ -259,11 +313,6 @@ public final class OreUnifier {
             }
         }
 
-        for (String fallback : configuredModPriorities()) {
-            if (!priorities.contains(fallback)) {
-                priorities.add(fallback);
-            }
-        }
         return List.copyOf(priorities);
     }
 

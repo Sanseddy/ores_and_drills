@@ -1,6 +1,5 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 120,
+  "duration": 140,
   "parts": [
     {
       "count": 1,
@@ -21,7 +20,7 @@
       }
     },
     {
-      "count": 2,
+      "count": 4,
       "ingredient": {
         "tag": "c:dusts/redstone"
       }
@@ -30,5 +29,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:electric_motor"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

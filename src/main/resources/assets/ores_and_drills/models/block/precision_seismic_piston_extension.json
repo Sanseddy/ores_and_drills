@@ -1,0 +1,58 @@
+{
+  "textures": {
+    "particle": "ores_and_drills:block/focused_seismic_particle_plate_24",
+    "atlas": "ores_and_drills:block/focused_seismic_station_atlas"
+  },
+  "elements": [
+    {
+      "from": [
+        14.5,
+        0,
+        14.5
+      ],
+      "to": [
+        17.5,
+        3,
+        17.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            0.15625,
+            13.208333333333334,
+            0.25,
+            13.333333333333334
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            0.34375,
+            13.208333333333334,
+            0.4375,
+            13.333333333333334
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            0.0625,
+            13.208333333333334,
+            0.15625,
+            13.333333333333334
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            0.25,
+            13.208333333333334,
+            0.34375,
+            13.333333333333334
+          ]
+        }
+      }
+    }
+  ]
+}

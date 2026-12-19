@@ -1,0 +1,4897 @@
+{
+  "base": {
+    "parent": "minecraft:block/block",
+    "textures": {
+      "particle": "ores_and_drills:block/exploration_v2_plate_00",
+      "plate_23": "ores_and_drills:block/exploration_v2_plate_23",
+      "plate_06": "ores_and_drills:block/exploration_v2_plate_06",
+      "plate_10": "ores_and_drills:block/exploration_v2_plate_10",
+      "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+      "plate_17": "ores_and_drills:block/exploration_v2_plate_17",
+      "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+      "plate_18": "ores_and_drills:block/exploration_v2_plate_18",
+      "plate_24": "ores_and_drills:block/exploration_v2_plate_24",
+      "plate_22": "ores_and_drills:block/exploration_v2_plate_22",
+      "plate_16": "ores_and_drills:block/exploration_v2_plate_16",
+      "plate_15": "ores_and_drills:block/exploration_v2_plate_15",
+      "plate_19": "ores_and_drills:block/exploration_v2_plate_19",
+      "plate_08": "ores_and_drills:block/exploration_v2_plate_08",
+      "plate_11": "ores_and_drills:block/exploration_v2_plate_11",
+      "plate_12": "ores_and_drills:block/exploration_v2_plate_12",
+      "plate_07": "ores_and_drills:block/exploration_v2_plate_07",
+      "plate_21": "ores_and_drills:block/exploration_v2_plate_21",
+      "plate_03": "ores_and_drills:block/exploration_v2_plate_03",
+      "plate_20": "ores_and_drills:block/exploration_v2_plate_20",
+      "plate_13": "ores_and_drills:block/exploration_v2_plate_13",
+      "plate_09": "ores_and_drills:block/exploration_v2_plate_09",
+      "plate_04": "ores_and_drills:block/exploration_v2_plate_04",
+      "plate_05": "ores_and_drills:block/exploration_v2_plate_05",
+      "plate_00": "ores_and_drills:block/exploration_v2_plate_00",
+      "plate_01": "ores_and_drills:block/exploration_v2_plate_01",
+      "lamp": "ores_and_drills:block/exploration_v2_lamp_off",
+      "plate_02": "ores_and_drills:block/exploration_v2_plate_02"
+    },
+    "elements": [
+      {
+        "name": "Isolation skid",
+        "from": [
+          0,
+          0,
+          0
+        ],
+        "to": [
+          8,
+          3,
+          16
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              13,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_10",
+            "uv": [
+              0,
+              0,
+              8,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_10",
+            "uv": [
+              8,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Isolation skid",
+        "from": [
+          0,
+          0,
+          16
+        ],
+        "to": [
+          8,
+          3,
+          32
+        ],
+        "faces": {
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              13,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_10",
+            "uv": [
+              0,
+              0,
+              8,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_10",
+            "uv": [
+              8,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Ground contact plate",
+        "from": [
+          0,
+          3,
+          0
+        ],
+        "to": [
+          8,
+          5,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "up": {
+            "texture": "#plate_17",
+            "uv": [
+              0,
+              0,
+              8,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "name": "Ground contact plate",
+        "from": [
+          0,
+          3,
+          24
+        ],
+        "to": [
+          8,
+          5,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              2,
+              6,
+              4
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              2,
+              6,
+              4
+            ]
+          },
+          "up": {
+            "texture": "#plate_18",
+            "uv": [
+              8,
+              10,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Shear block",
+        "from": [
+          1,
+          5,
+          2
+        ],
+        "to": [
+          7,
+          8,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              0,
+              12,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "name": "Damping pack",
+        "from": [
+          1,
+          8,
+          3
+        ],
+        "to": [
+          7,
+          12,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_16",
+            "uv": [
+              0,
+              12,
+              6,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              5,
+              6,
+              9
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              10,
+              9,
+              15,
+              13
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              10,
+              9,
+              15,
+              13
+            ]
+          },
+          "up": {
+            "texture": "#plate_23",
+            "uv": [
+              10,
+              8,
+              16,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Saddle",
+        "from": [
+          0,
+          12,
+          4
+        ],
+        "to": [
+          8,
+          14,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              0,
+              8,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              0,
+              8,
+              2
+            ]
+          },
+          "east": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              11,
+              10,
+              13
+            ]
+          },
+          "west": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              11,
+              10,
+              13
+            ]
+          },
+          "up": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              4,
+              8,
+              8
+            ]
+          },
+          "down": {
+            "texture": "#plate_23",
+            "uv": [
+              8,
+              4,
+              16,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "name": "Meter housing",
+        "from": [
+          2,
+          14,
+          5
+        ],
+        "to": [
+          8,
+          24,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_15",
+            "uv": [
+              9,
+              0,
+              15,
+              10
+            ]
+          },
+          "south": {
+            "texture": "#plate_19",
+            "uv": [
+              6,
+              0,
+              12,
+              10
+            ]
+          },
+          "west": {
+            "texture": "#plate_08",
+            "uv": [
+              0,
+              0,
+              16,
+              10
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              10,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_12",
+            "uv": [
+              10,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Louvered brow",
+        "from": [
+          1,
+          21,
+          6
+        ],
+        "to": [
+          2,
+          24,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_08",
+            "uv": [
+              14,
+              13,
+              15,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_08",
+            "uv": [
+              14,
+              13,
+              15,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_07",
+            "uv": [
+              0,
+              12,
+              15,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_07",
+            "uv": [
+              15,
+              0,
+              16,
+              15
+            ]
+          },
+          "down": {
+            "texture": "#plate_14",
+            "uv": [
+              15,
+              0,
+              16,
+              15
+            ]
+          }
+        }
+      },
+      {
+        "name": "Rear gusset",
+        "from": [
+          2,
+          13,
+          21
+        ],
+        "to": [
+          8,
+          21,
+          26
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              8,
+              6,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              8,
+              6,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              11,
+              0,
+              16,
+              8
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              11,
+              0,
+              16,
+              8
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              0,
+              6,
+              5
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              0,
+              12,
+              5
+            ]
+          }
+        }
+      },
+      {
+        "name": "Induction bus",
+        "from": [
+          0,
+          14,
+          7
+        ],
+        "to": [
+          2,
+          16,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "west": {
+            "texture": "#plate_03",
+            "uv": [
+              0,
+              14,
+              16,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_16",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_20",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Induction bus",
+        "from": [
+          0,
+          19,
+          7
+        ],
+        "to": [
+          2,
+          21,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "west": {
+            "texture": "#plate_03",
+            "uv": [
+              0,
+              14,
+              16,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_16",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_20",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bus return",
+        "from": [
+          0,
+          16,
+          7
+        ],
+        "to": [
+          2,
+          19,
+          9
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bus return",
+        "from": [
+          0,
+          16,
+          21
+        ],
+        "to": [
+          2,
+          19,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Insulated tie",
+        "from": [
+          0,
+          16,
+          10
+        ],
+        "to": [
+          2,
+          19,
+          11
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              15,
+              9,
+              16,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Insulated tie",
+        "from": [
+          0,
+          16,
+          18
+        ],
+        "to": [
+          2,
+          19,
+          19
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              15,
+              9,
+              16,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Power manifold",
+        "from": [
+          1,
+          5,
+          24
+        ],
+        "to": [
+          13,
+          13,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_13",
+            "uv": [
+              0,
+              8,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_13",
+            "uv": [
+              0,
+              0,
+              12,
+              8
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              0,
+              6,
+              8
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              0,
+              6,
+              8
+            ]
+          },
+          "up": {
+            "texture": "#plate_15",
+            "uv": [
+              0,
+              10,
+              12,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              9,
+              12,
+              15
+            ]
+          }
+        }
+      },
+      {
+        "name": "Power socket",
+        "from": [
+          3,
+          3,
+          30
+        ],
+        "to": [
+          13,
+          13,
+          32
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_11",
+            "uv": [
+              0,
+              0,
+              10,
+              10
+            ]
+          },
+          "south": {
+            "texture": "#plate_12",
+            "uv": [
+              0,
+              0,
+              10,
+              10
+            ]
+          },
+          "east": {
+            "texture": "#plate_18",
+            "uv": [
+              14,
+              0,
+              16,
+              10
+            ]
+          },
+          "west": {
+            "texture": "#plate_18",
+            "uv": [
+              14,
+              0,
+              16,
+              10
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              5,
+              16,
+              7
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              7,
+              16,
+              9
+            ]
+          }
+        }
+      },
+      {
+        "name": "Copper riser",
+        "from": [
+          8,
+          13,
+          27
+        ],
+        "to": [
+          11,
+          21,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              10,
+              15,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Cable keeper",
+        "from": [
+          7,
+          15,
+          30
+        ],
+        "to": [
+          12,
+          17,
+          31
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              2,
+              16,
+              4
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              2,
+              11,
+              4
+            ]
+          },
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              8,
+              10,
+              9,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              8,
+              10,
+              9,
+              12
+            ]
+          },
+          "up": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              4,
+              16,
+              5
+            ]
+          },
+          "down": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              5,
+              16,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "name": "Return elbow",
+        "from": [
+          8,
+          18,
+          26
+        ],
+        "to": [
+          11,
+          21,
+          27
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              14,
+              12,
+              15,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              14,
+              12,
+              15,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_07",
+            "uv": [
+              13,
+              15,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              11,
+              15,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Isolation skid",
+        "from": [
+          24,
+          0,
+          0
+        ],
+        "to": [
+          32,
+          3,
+          16
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              13,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_10",
+            "uv": [
+              0,
+              0,
+              8,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_10",
+            "uv": [
+              8,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Isolation skid",
+        "from": [
+          24,
+          0,
+          16
+        ],
+        "to": [
+          32,
+          3,
+          32
+        ],
+        "faces": {
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              13,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              12,
+              16,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_10",
+            "uv": [
+              0,
+              0,
+              8,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_10",
+            "uv": [
+              8,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Ground contact plate",
+        "from": [
+          24,
+          3,
+          0
+        ],
+        "to": [
+          32,
+          5,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "up": {
+            "texture": "#plate_17",
+            "uv": [
+              0,
+              0,
+              8,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "name": "Ground contact plate",
+        "from": [
+          24,
+          3,
+          24
+        ],
+        "to": [
+          32,
+          5,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              10,
+              8,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              2,
+              6,
+              4
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              2,
+              6,
+              4
+            ]
+          },
+          "up": {
+            "texture": "#plate_18",
+            "uv": [
+              8,
+              10,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Shear block",
+        "from": [
+          25,
+          5,
+          2
+        ],
+        "to": [
+          31,
+          8,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              13,
+              12,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              0,
+              12,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "name": "Damping pack",
+        "from": [
+          25,
+          8,
+          3
+        ],
+        "to": [
+          31,
+          12,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_16",
+            "uv": [
+              0,
+              12,
+              6,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              5,
+              6,
+              9
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              10,
+              9,
+              15,
+              13
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              10,
+              9,
+              15,
+              13
+            ]
+          },
+          "up": {
+            "texture": "#plate_23",
+            "uv": [
+              10,
+              8,
+              16,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Saddle",
+        "from": [
+          24,
+          12,
+          4
+        ],
+        "to": [
+          32,
+          14,
+          8
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              0,
+              8,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              0,
+              8,
+              2
+            ]
+          },
+          "east": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              11,
+              10,
+              13
+            ]
+          },
+          "west": {
+            "texture": "#plate_23",
+            "uv": [
+              6,
+              11,
+              10,
+              13
+            ]
+          },
+          "up": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              4,
+              8,
+              8
+            ]
+          },
+          "down": {
+            "texture": "#plate_23",
+            "uv": [
+              8,
+              4,
+              16,
+              8
+            ]
+          }
+        }
+      },
+      {
+        "name": "Meter housing",
+        "from": [
+          24,
+          14,
+          5
+        ],
+        "to": [
+          30,
+          24,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              0,
+              6,
+              10
+            ]
+          },
+          "south": {
+            "texture": "#plate_19",
+            "uv": [
+              6,
+              0,
+              12,
+              10
+            ]
+          },
+          "east": {
+            "texture": "#plate_08",
+            "uv": [
+              0,
+              0,
+              16,
+              10
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              10,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_12",
+            "uv": [
+              10,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Louvered brow",
+        "from": [
+          30,
+          21,
+          6
+        ],
+        "to": [
+          31,
+          24,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_08",
+            "uv": [
+              14,
+              13,
+              15,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_08",
+            "uv": [
+              14,
+              13,
+              15,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_07",
+            "uv": [
+              0,
+              12,
+              15,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_07",
+            "uv": [
+              15,
+              0,
+              16,
+              15
+            ]
+          },
+          "down": {
+            "texture": "#plate_14",
+            "uv": [
+              15,
+              0,
+              16,
+              15
+            ]
+          }
+        }
+      },
+      {
+        "name": "Rear gusset",
+        "from": [
+          24,
+          13,
+          21
+        ],
+        "to": [
+          30,
+          21,
+          26
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              8,
+              6,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              8,
+              6,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              11,
+              0,
+              16,
+              8
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              11,
+              0,
+              16,
+              8
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              0,
+              6,
+              5
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              0,
+              12,
+              5
+            ]
+          }
+        }
+      },
+      {
+        "name": "Induction bus",
+        "from": [
+          30,
+          14,
+          7
+        ],
+        "to": [
+          32,
+          16,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "east": {
+            "texture": "#plate_03",
+            "uv": [
+              0,
+              14,
+              16,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_16",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_20",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Induction bus",
+        "from": [
+          30,
+          19,
+          7
+        ],
+        "to": [
+          32,
+          21,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              14,
+              0,
+              16,
+              2
+            ]
+          },
+          "east": {
+            "texture": "#plate_03",
+            "uv": [
+              0,
+              14,
+              16,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_16",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_20",
+            "uv": [
+              14,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bus return",
+        "from": [
+          30,
+          16,
+          7
+        ],
+        "to": [
+          32,
+          19,
+          9
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bus return",
+        "from": [
+          30,
+          16,
+          21
+        ],
+        "to": [
+          32,
+          19,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_23",
+            "uv": [
+              14,
+              13,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Insulated tie",
+        "from": [
+          30,
+          16,
+          10
+        ],
+        "to": [
+          32,
+          19,
+          11
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              15,
+              9,
+              16,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Insulated tie",
+        "from": [
+          30,
+          16,
+          18
+        ],
+        "to": [
+          32,
+          19,
+          19
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "south": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              9,
+              16,
+              12
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              15,
+              9,
+              16,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Power manifold",
+        "from": [
+          19,
+          5,
+          24
+        ],
+        "to": [
+          31,
+          13,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_13",
+            "uv": [
+              0,
+              8,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_13",
+            "uv": [
+              0,
+              0,
+              12,
+              8
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              0,
+              6,
+              8
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              0,
+              0,
+              6,
+              8
+            ]
+          },
+          "up": {
+            "texture": "#plate_15",
+            "uv": [
+              0,
+              10,
+              12,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              9,
+              12,
+              15
+            ]
+          }
+        }
+      },
+      {
+        "name": "Power socket",
+        "from": [
+          19,
+          3,
+          30
+        ],
+        "to": [
+          29,
+          13,
+          32
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_11",
+            "uv": [
+              0,
+              0,
+              10,
+              10
+            ]
+          },
+          "south": {
+            "texture": "#plate_12",
+            "uv": [
+              0,
+              0,
+              10,
+              10
+            ]
+          },
+          "east": {
+            "texture": "#plate_18",
+            "uv": [
+              14,
+              0,
+              16,
+              10
+            ]
+          },
+          "west": {
+            "texture": "#plate_18",
+            "uv": [
+              14,
+              0,
+              16,
+              10
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              5,
+              16,
+              7
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              6,
+              7,
+              16,
+              9
+            ]
+          }
+        }
+      },
+      {
+        "name": "Copper riser",
+        "from": [
+          21,
+          13,
+          27
+        ],
+        "to": [
+          24,
+          21,
+          30
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              12,
+              8,
+              15,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              10,
+              15,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Cable keeper",
+        "from": [
+          20,
+          15,
+          30
+        ],
+        "to": [
+          25,
+          17,
+          31
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              2,
+              16,
+              4
+            ]
+          },
+          "south": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              2,
+              11,
+              4
+            ]
+          },
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              8,
+              10,
+              9,
+              12
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              8,
+              10,
+              9,
+              12
+            ]
+          },
+          "up": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              4,
+              16,
+              5
+            ]
+          },
+          "down": {
+            "texture": "#plate_25",
+            "uv": [
+              11,
+              5,
+              16,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "name": "Return elbow",
+        "from": [
+          21,
+          18,
+          26
+        ],
+        "to": [
+          24,
+          21,
+          27
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_14",
+            "uv": [
+              14,
+              12,
+              15,
+              15
+            ]
+          },
+          "west": {
+            "texture": "#plate_14",
+            "uv": [
+              14,
+              12,
+              15,
+              15
+            ]
+          },
+          "up": {
+            "texture": "#plate_07",
+            "uv": [
+              13,
+              15,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              11,
+              15,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Galvanized signal console",
+        "from": [
+          8,
+          14,
+          5
+        ],
+        "to": [
+          24,
+          25,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_04",
+            "uv": [
+              0,
+              0,
+              16,
+              11
+            ]
+          },
+          "east": {
+            "texture": "#plate_05",
+            "uv": [
+              0,
+              0,
+              16,
+              11
+            ]
+          },
+          "west": {
+            "texture": "#plate_05",
+            "uv": [
+              0,
+              0,
+              16,
+              11
+            ]
+          },
+          "up": {
+            "texture": "#plate_00",
+            "uv": [
+              0,
+              0,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_01",
+            "uv": [
+              0,
+              0,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Seismograph",
+        "from": [
+          8,
+          15,
+          3
+        ],
+        "to": [
+          24,
+          24,
+          5
+        ],
+        "faces": {
+          "north": {
+            "texture": "#lamp",
+            "uv": [
+              0,
+              0,
+              16,
+              9
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              0,
+              16,
+              9
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              0,
+              16,
+              9
+            ]
+          },
+          "up": {
+            "texture": "#plate_02",
+            "uv": [
+              0,
+              14,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              0,
+              16,
+              2
+            ]
+          }
+        }
+      },
+      {
+        "name": "Survey datum",
+        "from": [
+          9,
+          25,
+          9
+        ],
+        "to": [
+          23,
+          26,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              15,
+              14,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              15,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              15,
+              14,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              15,
+              14,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_03",
+            "uv": [
+              0,
+              0,
+              14,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "name": "Service panel",
+        "from": [
+          8,
+          23,
+          21
+        ],
+        "to": [
+          24,
+          25,
+          26
+        ],
+        "faces": {
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              2,
+              16,
+              4
+            ]
+          },
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              4,
+              5,
+              6
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              0,
+              4,
+              5,
+              6
+            ]
+          },
+          "up": {
+            "texture": "#plate_04",
+            "uv": [
+              0,
+              11,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Signal conditioner",
+        "from": [
+          8,
+          14,
+          21
+        ],
+        "to": [
+          24,
+          23,
+          26
+        ],
+        "faces": {
+          "south": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              0,
+              16,
+              9
+            ]
+          },
+          "east": {
+            "texture": "#plate_21",
+            "uv": [
+              6,
+              0,
+              11,
+              9
+            ]
+          },
+          "west": {
+            "texture": "#plate_21",
+            "uv": [
+              6,
+              0,
+              11,
+              9
+            ]
+          },
+          "down": {
+            "texture": "#plate_05",
+            "uv": [
+              0,
+              11,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Suspension cradle",
+        "from": [
+          9,
+          12,
+          9
+        ],
+        "to": [
+          23,
+          14,
+          23
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_20",
+            "uv": [
+              0,
+              14,
+              14,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_20",
+            "uv": [
+              0,
+              14,
+              14,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_20",
+            "uv": [
+              0,
+              14,
+              14,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_20",
+            "uv": [
+              0,
+              14,
+              14,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_02",
+            "uv": [
+              0,
+              0,
+              14,
+              14
+            ]
+          }
+        }
+      },
+      {
+        "name": "Sliding piston",
+        "from": [
+          14,
+          9,
+          14
+        ],
+        "to": [
+          18,
+          12,
+          18
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_24",
+            "uv": [
+              12,
+              13,
+              16,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_24",
+            "uv": [
+              12,
+              13,
+              16,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_24",
+            "uv": [
+              12,
+              13,
+              16,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_24",
+            "uv": [
+              12,
+              13,
+              16,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              12,
+              0,
+              16,
+              4
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "emitter": {
+    "parent": "minecraft:block/block",
+    "textures": {
+      "particle": "ores_and_drills:block/exploration_v2_plate_00",
+      "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+      "plate_19": "ores_and_drills:block/exploration_v2_plate_19",
+      "plate_06": "ores_and_drills:block/exploration_v2_plate_06",
+      "plate_07": "ores_and_drills:block/exploration_v2_plate_07",
+      "plate_23": "ores_and_drills:block/exploration_v2_plate_23",
+      "plate_08": "ores_and_drills:block/exploration_v2_plate_08",
+      "plate_24": "ores_and_drills:block/exploration_v2_plate_24",
+      "plate_09": "ores_and_drills:block/exploration_v2_plate_09",
+      "plate_15": "ores_and_drills:block/exploration_v2_plate_15",
+      "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+      "plate_11": "ores_and_drills:block/exploration_v2_plate_11",
+      "plate_22": "ores_and_drills:block/exploration_v2_plate_22",
+      "plate_12": "ores_and_drills:block/exploration_v2_plate_12"
+    },
+    "elements": [
+      {
+        "name": "Pressure shoe",
+        "from": [
+          9,
+          6,
+          10
+        ],
+        "to": [
+          23,
+          9,
+          22
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              12,
+              14,
+              15
+            ]
+          },
+          "south": {
+            "texture": "#plate_14",
+            "uv": [
+              0,
+              12,
+              14,
+              15
+            ]
+          },
+          "east": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              13,
+              12,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              13,
+              12,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_06",
+            "uv": [
+              0,
+              0,
+              14,
+              12
+            ]
+          },
+          "down": {
+            "texture": "#plate_07",
+            "uv": [
+              0,
+              0,
+              14,
+              12
+            ]
+          }
+        }
+      },
+      {
+        "name": "Pressure shoe edge",
+        "from": [
+          11,
+          6,
+          8
+        ],
+        "to": [
+          21,
+          9,
+          10
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              8,
+              10,
+              11
+            ]
+          },
+          "east": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              13,
+              14,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              13,
+              14,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              9,
+              10,
+              11
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              11,
+              10,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Pressure shoe edge",
+        "from": [
+          11,
+          6,
+          22
+        ],
+        "to": [
+          21,
+          9,
+          24
+        ],
+        "faces": {
+          "south": {
+            "texture": "#plate_23",
+            "uv": [
+              0,
+              8,
+              10,
+              11
+            ]
+          },
+          "east": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              13,
+              14,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_08",
+            "uv": [
+              12,
+              13,
+              14,
+              16
+            ]
+          },
+          "up": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              9,
+              10,
+              11
+            ]
+          },
+          "down": {
+            "texture": "#plate_24",
+            "uv": [
+              0,
+              11,
+              10,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          10,
+          9,
+          10
+        ],
+        "to": [
+          22,
+          10,
+          13
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "west": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "up": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              10,
+              12,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          10,
+          9,
+          19
+        ],
+        "to": [
+          22,
+          10,
+          22
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "west": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "up": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              10,
+              12,
+              13
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          10,
+          9,
+          13
+        ],
+        "to": [
+          13,
+          10,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          19,
+          9,
+          13
+        ],
+        "to": [
+          22,
+          10,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          11,
+          10,
+          11
+        ],
+        "to": [
+          21,
+          11,
+          13
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              6,
+              16,
+              7
+            ]
+          },
+          "south": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              6,
+              16,
+              7
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              15,
+              16,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              15,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          11,
+          10,
+          19
+        ],
+        "to": [
+          21,
+          11,
+          21
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              6,
+              16,
+              7
+            ]
+          },
+          "south": {
+            "texture": "#plate_22",
+            "uv": [
+              6,
+              6,
+              16,
+              7
+            ]
+          },
+          "east": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              15,
+              16,
+              16
+            ]
+          },
+          "west": {
+            "texture": "#plate_06",
+            "uv": [
+              14,
+              15,
+              16,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          11,
+          10,
+          13
+        ],
+        "to": [
+          13,
+          11,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              6,
+              12,
+              7
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              6,
+              12,
+              7
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          19,
+          10,
+          13
+        ],
+        "to": [
+          21,
+          11,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              6,
+              12,
+              7
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              6,
+              6,
+              12,
+              7
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          10,
+          11,
+          10
+        ],
+        "to": [
+          22,
+          12,
+          13
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "west": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "up": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              10,
+              12,
+              13
+            ]
+          },
+          "down": {
+            "texture": "#plate_22",
+            "uv": [
+              0,
+              7,
+              12,
+              10
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows lip",
+        "from": [
+          10,
+          11,
+          19
+        ],
+        "to": [
+          22,
+          12,
+          22
+        ],
+        "faces": {
+          "north": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "south": {
+            "texture": "#plate_09",
+            "uv": [
+              0,
+              15,
+              12,
+              16
+            ]
+          },
+          "east": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "west": {
+            "texture": "#plate_15",
+            "uv": [
+              12,
+              10,
+              15,
+              11
+            ]
+          },
+          "up": {
+            "texture": "#plate_19",
+            "uv": [
+              0,
+              10,
+              12,
+              13
+            ]
+          },
+          "down": {
+            "texture": "#plate_22",
+            "uv": [
+              0,
+              7,
+              12,
+              10
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          10,
+          11,
+          13
+        ],
+        "to": [
+          13,
+          12,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_12",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          }
+        }
+      },
+      {
+        "name": "Bellows cheek",
+        "from": [
+          19,
+          11,
+          13
+        ],
+        "to": [
+          22,
+          12,
+          19
+        ],
+        "faces": {
+          "east": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "west": {
+            "texture": "#plate_25",
+            "uv": [
+              5,
+              5,
+              11,
+              6
+            ]
+          },
+          "up": {
+            "texture": "#plate_11",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          },
+          "down": {
+            "texture": "#plate_12",
+            "uv": [
+              7,
+              10,
+              10,
+              16
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "activeTextures": {
+    "lamp": "ores_and_drills:block/exploration_v2_lamp_on"
+  },
+  "layers": [
+    {
+      "name": "upgrade_1",
+      "when": {
+        "level": "1|2|3|4"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_18": "ores_and_drills:block/exploration_v2_plate_18",
+          "plate_15": "ores_and_drills:block/exploration_v2_plate_15",
+          "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+          "plate_16": "ores_and_drills:block/exploration_v2_plate_16"
+        },
+        "elements": [
+          {
+            "name": "Geophone receiver",
+            "from": [
+              25,
+              3,
+              8
+            ],
+            "to": [
+              31,
+              13,
+              17
+            ],
+            "faces": {
+              "south": {
+                "texture": "#plate_18",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  10
+                ]
+              },
+              "east": {
+                "texture": "#plate_15",
+                "uv": [
+                  0,
+                  0,
+                  9,
+                  10
+                ]
+              },
+              "west": {
+                "texture": "#plate_14",
+                "uv": [
+                  0,
+                  0,
+                  9,
+                  10
+                ]
+              }
+            }
+          },
+          {
+            "name": "Receiver hood",
+            "from": [
+              24,
+              13,
+              8
+            ],
+            "to": [
+              32,
+              14,
+              17
+            ],
+            "faces": {
+              "south": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_14",
+                "uv": [
+                  0,
+                  15,
+                  9,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_14",
+                "uv": [
+                  0,
+                  15,
+                  9,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_16",
+                "uv": [
+                  6,
+                  0,
+                  14,
+                  9
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_2",
+      "when": {
+        "level": "2|3|4"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+          "plate_21": "ores_and_drills:block/exploration_v2_plate_21",
+          "plate_18": "ores_and_drills:block/exploration_v2_plate_18",
+          "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+          "plate_16": "ores_and_drills:block/exploration_v2_plate_16"
+        },
+        "elements": [
+          {
+            "name": "Pulse transformer bed",
+            "from": [
+              25,
+              3,
+              17
+            ],
+            "to": [
+              31,
+              5,
+              23
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "south": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "east": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "west": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "name": "Exciter winding",
+            "from": [
+              25,
+              5,
+              17
+            ],
+            "to": [
+              31,
+              12,
+              23
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_21",
+                "uv": [
+                  6,
+                  9,
+                  12,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_21",
+                "uv": [
+                  6,
+                  9,
+                  12,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_21",
+                "uv": [
+                  6,
+                  9,
+                  12,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_21",
+                "uv": [
+                  6,
+                  9,
+                  12,
+                  16
+                ]
+              }
+            }
+          },
+          {
+            "name": "Ferrite return",
+            "from": [
+              24,
+              12,
+              17
+            ],
+            "to": [
+              32,
+              13,
+              24
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_14",
+                "uv": [
+                  9,
+                  15,
+                  16,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_14",
+                "uv": [
+                  9,
+                  15,
+                  16,
+                  16
+                ]
+              },
+              "up": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  8,
+                  8,
+                  15
+                ]
+              },
+              "down": {
+                "texture": "#plate_16",
+                "uv": [
+                  6,
+                  9,
+                  14,
+                  16
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_3",
+      "when": {
+        "level": "3|4"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_24": "ores_and_drills:block/exploration_v2_plate_24",
+          "plate_22": "ores_and_drills:block/exploration_v2_plate_22",
+          "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+          "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+          "plate_11": "ores_and_drills:block/exploration_v2_plate_11",
+          "plate_12": "ores_and_drills:block/exploration_v2_plate_12"
+        },
+        "elements": [
+          {
+            "name": "Rangefinder base",
+            "from": [
+              25,
+              24,
+              6
+            ],
+            "to": [
+              29,
+              25,
+              10
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              },
+              "south": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              },
+              "east": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              },
+              "west": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              }
+            }
+          },
+          {
+            "name": "Rangefinder slit",
+            "from": [
+              24,
+              25,
+              5
+            ],
+            "to": [
+              30,
+              28,
+              11
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_24",
+                "uv": [
+                  0,
+                  13,
+                  6,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_24",
+                "uv": [
+                  0,
+                  13,
+                  6,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_24",
+                "uv": [
+                  0,
+                  13,
+                  6,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_24",
+                "uv": [
+                  0,
+                  13,
+                  6,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_22",
+                "uv": [
+                  6,
+                  10,
+                  12,
+                  16
+                ]
+              }
+            }
+          },
+          {
+            "name": "Rangefinder visor",
+            "from": [
+              24,
+              28,
+              5
+            ],
+            "to": [
+              31,
+              29,
+              11
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_14",
+                "uv": [
+                  9,
+                  15,
+                  16,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_14",
+                "uv": [
+                  9,
+                  15,
+                  16,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_25",
+                "uv": [
+                  5,
+                  4,
+                  11,
+                  5
+                ]
+              },
+              "west": {
+                "texture": "#plate_25",
+                "uv": [
+                  5,
+                  4,
+                  11,
+                  5
+                ]
+              },
+              "up": {
+                "texture": "#plate_11",
+                "uv": [
+                  0,
+                  10,
+                  7,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_12",
+                "uv": [
+                  0,
+                  10,
+                  7,
+                  16
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "upgrade_4",
+      "when": {
+        "level": "4"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_24": "ores_and_drills:block/exploration_v2_plate_24",
+          "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+          "plate_22": "ores_and_drills:block/exploration_v2_plate_22",
+          "plate_08": "ores_and_drills:block/exploration_v2_plate_08",
+          "plate_14": "ores_and_drills:block/exploration_v2_plate_14",
+          "plate_16": "ores_and_drills:block/exploration_v2_plate_16"
+        },
+        "elements": [
+          {
+            "name": "Array support",
+            "from": [
+              25,
+              24,
+              13
+            ],
+            "to": [
+              29,
+              25,
+              19
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              },
+              "south": {
+                "texture": "#plate_24",
+                "uv": [
+                  12,
+                  4,
+                  16,
+                  5
+                ]
+              },
+              "east": {
+                "texture": "#plate_25",
+                "uv": [
+                  0,
+                  6,
+                  6,
+                  7
+                ]
+              },
+              "west": {
+                "texture": "#plate_25",
+                "uv": [
+                  0,
+                  6,
+                  6,
+                  7
+                ]
+              }
+            }
+          },
+          {
+            "name": "Phased array",
+            "from": [
+              24,
+              25,
+              12
+            ],
+            "to": [
+              30,
+              31,
+              24
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  10,
+                  6,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  10,
+                  6,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_08",
+                "uv": [
+                  0,
+                  10,
+                  12,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_08",
+                "uv": [
+                  0,
+                  10,
+                  12,
+                  16
+                ]
+              },
+              "up": {
+                "texture": "#plate_14",
+                "uv": [
+                  9,
+                  0,
+                  15,
+                  12
+                ]
+              },
+              "down": {
+                "texture": "#plate_16",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  12
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "analyzer_1",
+      "when": {
+        "analyzer": "1|2|3"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_21": "ores_and_drills:block/exploration_v2_plate_21",
+          "plate_17": "ores_and_drills:block/exploration_v2_plate_17",
+          "plate_18": "ores_and_drills:block/exploration_v2_plate_18"
+        },
+        "elements": [
+          {
+            "name": "Strip chart recorder",
+            "from": [
+              1,
+              3,
+              16
+            ],
+            "to": [
+              7,
+              11,
+              24
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_21",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  8
+                ]
+              },
+              "east": {
+                "texture": "#plate_17",
+                "uv": [
+                  8,
+                  0,
+                  16,
+                  8
+                ]
+              },
+              "west": {
+                "texture": "#plate_17",
+                "uv": [
+                  8,
+                  8,
+                  16,
+                  16
+                ]
+              }
+            }
+          },
+          {
+            "name": "Recorder cover",
+            "from": [
+              0,
+              11,
+              16
+            ],
+            "to": [
+              8,
+              12,
+              24
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "south": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "up": {
+                "texture": "#plate_17",
+                "uv": [
+                  0,
+                  8,
+                  8,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  0,
+                  8,
+                  8
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "analyzer_2",
+      "when": {
+        "analyzer": "2|3"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+          "plate_22": "ores_and_drills:block/exploration_v2_plate_22",
+          "plate_18": "ores_and_drills:block/exploration_v2_plate_18",
+          "plate_17": "ores_and_drills:block/exploration_v2_plate_17"
+        },
+        "elements": [
+          {
+            "name": "Sample rack",
+            "from": [
+              1,
+              3,
+              9
+            ],
+            "to": [
+              7,
+              5,
+              15
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "south": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "east": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              },
+              "west": {
+                "texture": "#plate_25",
+                "uv": [
+                  8,
+                  0,
+                  14,
+                  2
+                ]
+              }
+            }
+          },
+          {
+            "name": "Reference cells",
+            "from": [
+              1,
+              5,
+              9
+            ],
+            "to": [
+              7,
+              12,
+              15
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  7
+                ]
+              },
+              "south": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  7
+                ]
+              },
+              "east": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  7
+                ]
+              },
+              "west": {
+                "texture": "#plate_22",
+                "uv": [
+                  0,
+                  0,
+                  6,
+                  7
+                ]
+              }
+            }
+          },
+          {
+            "name": "Cell seal",
+            "from": [
+              0,
+              12,
+              8
+            ],
+            "to": [
+              8,
+              13,
+              16
+            ],
+            "faces": {
+              "south": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  15,
+                  8,
+                  16
+                ]
+              },
+              "up": {
+                "texture": "#plate_17",
+                "uv": [
+                  0,
+                  8,
+                  8,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_18",
+                "uv": [
+                  0,
+                  0,
+                  8,
+                  8
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "analyzer_3",
+      "when": {
+        "analyzer": "3"
+      },
+      "model": {
+        "textures": {
+          "particle": "ores_and_drills:block/exploration_v2_plate_00",
+          "plate_25": "ores_and_drills:block/exploration_v2_plate_25",
+          "plate_07": "ores_and_drills:block/exploration_v2_plate_07",
+          "plate_20": "ores_and_drills:block/exploration_v2_plate_20",
+          "plate_23": "ores_and_drills:block/exploration_v2_plate_23",
+          "plate_22": "ores_and_drills:block/exploration_v2_plate_22"
+        },
+        "elements": [
+          {
+            "name": "Spectrometer plinth",
+            "from": [
+              2,
+              24,
+              7
+            ],
+            "to": [
+              7,
+              25,
+              20
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_25",
+                "uv": [
+                  11,
+                  5,
+                  16,
+                  6
+                ]
+              },
+              "south": {
+                "texture": "#plate_25",
+                "uv": [
+                  11,
+                  5,
+                  16,
+                  6
+                ]
+              },
+              "east": {
+                "texture": "#plate_07",
+                "uv": [
+                  0,
+                  15,
+                  13,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_07",
+                "uv": [
+                  0,
+                  15,
+                  13,
+                  16
+                ]
+              }
+            }
+          },
+          {
+            "name": "Optical cell",
+            "from": [
+              1,
+              25,
+              7
+            ],
+            "to": [
+              8,
+              32,
+              14
+            ],
+            "faces": {
+              "north": {
+                "texture": "#plate_20",
+                "uv": [
+                  7,
+                  0,
+                  14,
+                  7
+                ]
+              },
+              "south": {
+                "texture": "#plate_20",
+                "uv": [
+                  0,
+                  7,
+                  7,
+                  14
+                ]
+              },
+              "east": {
+                "texture": "#plate_20",
+                "uv": [
+                  0,
+                  7,
+                  7,
+                  14
+                ]
+              },
+              "west": {
+                "texture": "#plate_20",
+                "uv": [
+                  7,
+                  0,
+                  14,
+                  7
+                ]
+              },
+              "up": {
+                "texture": "#plate_20",
+                "uv": [
+                  0,
+                  0,
+                  7,
+                  7
+                ]
+              },
+              "down": {
+                "texture": "#plate_20",
+                "uv": [
+                  7,
+                  7,
+                  14,
+                  14
+                ]
+              }
+            }
+          },
+          {
+            "name": "Reference coil",
+            "from": [
+              1,
+              25,
+              14
+            ],
+            "to": [
+              7,
+              30,
+              20
+            ],
+            "faces": {
+              "south": {
+                "texture": "#plate_23",
+                "uv": [
+                  0,
+                  11,
+                  6,
+                  16
+                ]
+              },
+              "east": {
+                "texture": "#plate_23",
+                "uv": [
+                  0,
+                  11,
+                  6,
+                  16
+                ]
+              },
+              "west": {
+                "texture": "#plate_23",
+                "uv": [
+                  0,
+                  11,
+                  6,
+                  16
+                ]
+              },
+              "down": {
+                "texture": "#plate_22",
+                "uv": [
+                  6,
+                  10,
+                  12,
+                  16
+                ]
+              }
+            }
+          },
+          {
+            "name": "Coil cover",
+            "from": [
+              1,
+              30,
+              14
+            ],
+            "to": [
+              7,
+              31,
+              20
+            ],
+            "faces": {
+              "south": {
+                "texture": "#plate_25",
+                "uv": [
+                  5,
+                  4,
+                  11,
+                  5
+                ]
+              },
+              "east": {
+                "texture": "#plate_25",
+                "uv": [
+                  5,
+                  4,
+                  11,
+                  5
+                ]
+              },
+              "west": {
+                "texture": "#plate_25",
+                "uv": [
+                  5,
+                  4,
+                  11,
+                  5
+                ]
+              },
+              "up": {
+                "texture": "#plate_22",
+                "uv": [
+                  6,
+                  0,
+                  12,
+                  6
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

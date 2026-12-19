@@ -1,6 +1,7 @@
 package dev.client.worldcreation;
 
 import dev.OresAndDrillsMod;
+import dev.client.config.ConfigDiagnostics;
 import dev.config.OreGenerationMode;
 import dev.config.OreOverrides;
 import dev.config.OreWorldDisabledOres;
@@ -9,12 +10,13 @@ import dev.world.level.levelgen.OreSpawnDimensions;
 import dev.world.level.levelgen.OreTags;
 import dev.world.level.levelgen.OreUnifier;
 import dev.world.level.levelgen.ReplaceOreFeaturesBiomeModifier;
-import java.util.ArrayList;
+import dev.world.level.storage.WorldPriorityDraft;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -34,16 +36,19 @@ import net.minecraft.world.level.block.Block;
  */
 public final class OreDepositSettingsScreen extends Screen {
     private static final int MARGIN = 20;
-    private static final int BUTTON_WIDTH = 100;
-    private static final int BUTTON_GAP = 5;
     private static final int CORNER_MARGIN = 8;
+    private static final String KEY = "gui.ores_and_drills.ore_settings.";
 
     private final Screen parent;
 
     private OreOverrideList oreOverrideList;
+    private int canonicalOresCount;
+    private boolean worldgenAvailable;
+    private boolean worldgenScanReady;
 
     /** Unsaved edits kept while the mod priorities screen is open; returning rebuilds every row. */
     private PendingEdits pending;
+    private Optional<List<String>> localPriorities;
 
     private record PendingEdits(
             Set<ResourceLocation> disabled,
@@ -56,14 +61,45 @@ public final class OreDepositSettingsScreen extends Screen {
     public OreDepositSettingsScreen(Screen parent) {
         super(Component.translatable("gui.ores_and_drills.ore_settings.title"));
         this.parent = parent;
+        localPriorities = parent instanceof WorldPriorityDraft draft
+                ? draft.oresAndDrills$localPriorities() : Optional.empty();
     }
 
     @Override
     protected void init() {
         int listY = MARGIN + 32;
-        int listHeight = Math.max(60, this.height - listY - 36);
-        scanOreSpawnDimensions();
-        List<Block> canonicalOres = canonicalOreBlocks();
+        int buttonY = this.height - 28;
+        Component mode = Component.translatable(KEY + "vanilla_like");
+        int checkboxWidth = Math.max(24, this.width - 2 * CORNER_MARGIN);
+        Checkbox vanillaLikeCheckbox = Checkbox.builder(
+                        Component.literal(ConfigDiagnostics.clip(this.font, mode, checkboxWidth - 24)),
+                        this.font)
+                .selected(vanillaLikeGeneration)
+                .onValueChange((checkbox, value) -> vanillaLikeGeneration = value)
+                .tooltip(Tooltip.create(mode.copy().append("\n").append(Component.translatable(KEY + "vanilla_like.tooltip"))))
+                .build();
+        int fitButtons = 3 * ConfigDiagnostics.footerWidth(width, 3) + 10;
+        boolean wrapControls = fitButtons + 8 + vanillaLikeCheckbox.getWidth() > width - 16;
+        int checkY = wrapControls ? buttonY - vanillaLikeCheckbox.getHeight() - 6
+                : buttonY + (20 - vanillaLikeCheckbox.getHeight()) / 2;
+        int buttonWidth = ConfigDiagnostics.footerWidth(width, 3);
+        int rowX = wrapControls ? ConfigDiagnostics.footerX(width, 3, 0)
+                : Math.max(CORNER_MARGIN, Math.min(ConfigDiagnostics.footerX(width, 3, 0),
+                        width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth() - 8 - fitButtons));
+        vanillaLikeCheckbox.setPosition(
+                wrapControls ? CORNER_MARGIN : width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth(),
+                checkY);
+        int footerTop = wrapControls ? checkY : buttonY;
+        int listHeight = Math.max(1, footerTop - listY - 8);
+
+        worldgenAvailable = parent instanceof CreateWorldScreen;
+        worldgenScanReady = scanOreSpawnDimensions();
+        List<String> previewOrder = localPriorities.orElseGet(OreUnifier::templatePriorities);
+        List<Block> canonicalOres = canonicalOreBlocks(previewOrder);
+        PendingEdits visibleDraft = pending == null ? null : rebindDraft(pending, canonicalOres);
+
+        canonicalOresCount = canonicalOres.size();
+        double scroll = oreOverrideList == null ? 0.0D : oreOverrideList.getScrollAmount();
         // Edits are stored per ore member, so they still apply when a priority change picks another
         // member of the same material as its canonical row.
         oreOverrideList =
@@ -74,64 +110,42 @@ public final class OreDepositSettingsScreen extends Screen {
                                 listHeight,
                                 listY,
                                 canonicalOres,
-                                pending != null
-                                        ? pending.overrides()
+                                visibleDraft != null
+                                        ? visibleDraft.overrides()
                                         : configuredOverrides(canonicalOres),
-                                pending != null
-                                        ? pending.disabled()
+                                visibleDraft != null
+                                        ? visibleDraft.disabled()
                                         : configuredDisabled(canonicalOres),
-                                pending != null ? pending.dimensionDisabled() : null));
+                                visibleDraft != null ? visibleDraft.dimensionDisabled() : null,
+                                previewOrder));
 
-        int rowY = this.height - 28;
-        Checkbox vanillaLikeCheckbox =
-                Checkbox.builder(
-                                Component.translatable(
-                                        "gui.ores_and_drills.ore_settings.vanilla_like"),
-                                this.font)
-                        .selected(vanillaLikeGeneration)
-                        .onValueChange((checkbox, value) -> vanillaLikeGeneration = value)
-                        .tooltip(
-                                Tooltip.create(
-                                        Component.translatable(
-                                                "gui.ores_and_drills.ore_settings.vanilla_like.tooltip")))
-                        .build();
-        // Bottom-right corner, vertically centred on the button row.
-        int checkboxX = this.width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth();
-        vanillaLikeCheckbox.setPosition(
-                checkboxX, rowY + (20 - vanillaLikeCheckbox.getHeight()) / 2);
-
-        // On a narrow window the centred row would run under the checkbox; shift it left just
-        // enough.
-        int rowX =
-                Math.max(
-                        CORNER_MARGIN,
-                        Math.min(
-                                this.width / 2 - 155,
-                                checkboxX - BUTTON_GAP - (BUTTON_WIDTH * 3 + BUTTON_GAP * 2)));
+        oreOverrideList.setScrollAmount(scroll);
         addRenderableWidget(
                 Button.builder(
-                                Component.translatable("gui.ores_and_drills.mod_priorities.title"),
+                                Component.translatable("gui.ores_and_drills.mod_priorities.world_button"),
                                 button -> openModPriorities())
-                        .bounds(rowX, rowY, BUTTON_WIDTH, 20)
+                        .bounds(rowX, buttonY, buttonWidth, 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.done"),
                                 button -> onDone())
-                        .bounds(rowX + BUTTON_WIDTH + BUTTON_GAP, rowY, BUTTON_WIDTH, 20)
+                        .bounds(rowX + buttonWidth + 5, buttonY, buttonWidth, 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(rowX + (BUTTON_WIDTH + BUTTON_GAP) * 2, rowY, BUTTON_WIDTH, 20)
+                        .bounds(rowX + (buttonWidth + 5) * 2, buttonY, buttonWidth, 20)
                         .build());
         addRenderableWidget(vanillaLikeCheckbox);
     }
 
     private void openModPriorities() {
         capturePending();
-        this.minecraft.setScreen(new ModPrioritiesScreen(this));
+        this.minecraft.setScreen(ModPrioritiesScreen.forWorld(this,
+                localPriorities.orElseGet(OreUnifier::templatePriorities),
+                order -> localPriorities = Optional.of(List.copyOf(order))));
     }
 
     @Override
@@ -176,9 +190,9 @@ public final class OreDepositSettingsScreen extends Screen {
      * worldgen data can ever crash the game just from opening this screen — worst case, the per-ore
      * dimension/rarity hints are simply unavailable for this session.
      */
-    private void scanOreSpawnDimensions() {
+    private boolean scanOreSpawnDimensions() {
         if (!(parent instanceof CreateWorldScreen createWorldScreen)) {
-            return;
+            return false;
         }
 
         try {
@@ -186,24 +200,59 @@ public final class OreDepositSettingsScreen extends Screen {
             OreSpawnDimensions.scanOriginalPlacedFeatures(
                     settings.worldgenLoadContext(),
                     settings.selectedDimensions().bake(settings.datapackDimensions()).dimensions());
+            return true;
         } catch (RuntimeException exception) {
             OresAndDrillsMod.LOGGER.debug(
                     "Ore deposits: failed to scan ore worldgen data for the settings screen",
                     exception);
+            return false;
         }
     }
 
-    private static List<Block> canonicalOreBlocks() {
-        List<Block> blocks = new ArrayList<>();
-        for (Block block : OreTags.oreBlocks()) {
-            // Ignored ores are left to their own worldgen, so the mod has no settings for them.
-            if (OreUnifier.isCanonicalSource(block)
-                    && !ReplaceOreFeaturesBiomeModifier.isOreIgnored(block)) {
-                blocks.add(block);
+    private static List<Block> canonicalOreBlocks(List<String> previewOrder) {
+        return OreUnifier.previewCanonicalSources(List.copyOf(OreTags.oreBlocks()), previewOrder)
+                .stream()
+                .filter(block -> !ReplaceOreFeaturesBiomeModifier.isOreIgnored(block))
+                .sorted(Comparator.comparing(OreUnifier::materialKeyFor))
+                .toList();
+    }
+
+    /** A priority change can replace the displayed block ID without changing its material. */
+    private static PendingEdits rebindDraft(PendingEdits draft, List<Block> canonicalOres) {
+        Map<String, OreOverrides.OreOverride> overridesByMaterial = new LinkedHashMap<>();
+        draft.overrides().forEach((id, edit) ->
+                overridesByMaterial.putIfAbsent(oreMaterial(id), edit));
+        Set<String> disabledMaterials = new LinkedHashSet<>();
+        draft.disabled().forEach(id -> disabledMaterials.add(oreMaterial(id)));
+        Map<String, Set<String>> dimensionsByMaterial = new LinkedHashMap<>();
+        for (String entry : draft.dimensionDisabled()) {
+            int split = entry.indexOf('|');
+            ResourceLocation id = split < 0 ? null : ResourceLocation.tryParse(entry.substring(0, split));
+            if (id != null) {
+                dimensionsByMaterial.computeIfAbsent(oreMaterial(id), key -> new LinkedHashSet<>())
+                        .add(entry.substring(split + 1));
             }
         }
-        blocks.sort(Comparator.comparing(OreUnifier::materialKeyFor));
-        return blocks;
+        Map<ResourceLocation, OreOverrides.OreOverride> overrides = new LinkedHashMap<>();
+        Set<ResourceLocation> disabled = new LinkedHashSet<>();
+        Set<String> dimensions = new LinkedHashSet<>();
+        for (Block block : canonicalOres) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+            if (id == null) continue;
+            String material = oreMaterial(id);
+            var edit = draft.overrides().getOrDefault(id, overridesByMaterial.get(material));
+            if (edit != null) overrides.put(id, edit);
+            if (disabledMaterials.contains(material)) disabled.add(id);
+            for (String dimension : dimensionsByMaterial.getOrDefault(material, Set.of())) {
+                dimensions.add(id + "|" + dimension);
+            }
+        }
+        return new PendingEdits(disabled, overrides, dimensions);
+    }
+
+    private static String oreMaterial(ResourceLocation id) {
+        String material = OreUnifier.materialKeyFor(id);
+        return material.isEmpty() ? id.toString() : material;
     }
 
     private static Map<ResourceLocation, OreOverrides.OreOverride> configuredOverrides(
@@ -238,6 +287,9 @@ public final class OreDepositSettingsScreen extends Screen {
         List<String> dimensionOverrides = oreOverrideList.collectDimensionOverrides();
         OreWorldSettingsApplier.applyOreWorldSettings(
                 disabled, overrides, dimensionOverrides, vanillaLikeGeneration);
+        if (parent instanceof WorldPriorityDraft draft) {
+            localPriorities.ifPresent(draft::oresAndDrills$setLocalPriorities);
+        }
         this.minecraft.setScreen(parent);
     }
 
@@ -248,7 +300,6 @@ public final class OreDepositSettingsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         // The world-creation blur and widget backgrounds render below this final foreground pass.
@@ -256,7 +307,7 @@ public final class OreDepositSettingsScreen extends Screen {
         guiGraphics.pose().translate(0.0F, 0.0F, 300.0F);
         int headerHeight = MARGIN + 32;
         int titleY = (headerHeight - this.font.lineHeight) / 2;
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, titleY, 0xFFFFFF);
+        ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, titleY);
         guiGraphics.pose().popPose();
     }
 }

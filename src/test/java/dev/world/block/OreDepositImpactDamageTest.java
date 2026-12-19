@@ -21,17 +21,22 @@ class OreDepositImpactDamageTest {
     @Test
     void slowContactCostsNothing() {
         assertFalse(OreDepositImpactMath.isDamaging(0.0D));
-        assertFalse(OreDepositImpactMath.isDamaging(2.9D));
-        assertEquals(0.0D, OreDepositImpactMath.lossShare(2.9D));
+        assertFalse(OreDepositImpactMath.isDamaging(2.99D));
+        assertEquals(0.0D, OreDepositImpactMath.lossShare(2.99D));
         assertEquals(0, OreDepositImpactMath.roundUnits(0.0D, 0.0D));
     }
 
     @Test
     void harderHitsCostMoreOfABlocksOre() {
         assertEquals(0.01D, OreDepositImpactMath.lossShare(3.0D));
-        assertEquals(0.03D, OreDepositImpactMath.lossShare(6.0D));
-        assertEquals(0.08D, OreDepositImpactMath.lossShare(10.0D));
-        assertEquals(0.08D, OreDepositImpactMath.lossShare(40.0D));
+        assertEquals(0.025D, OreDepositImpactMath.lossShare(4.5D), 1.0E-9);
+        assertEquals(0.04D, OreDepositImpactMath.lossShare(6.0D));
+        assertEquals(0.07D, OreDepositImpactMath.lossShare(8.0D), 1.0E-9);
+        assertEquals(0.10D, OreDepositImpactMath.lossShare(10.0D));
+        assertEquals(0.125D, OreDepositImpactMath.lossShare(14.0D), 1.0E-9);
+        assertEquals(0.15D, OreDepositImpactMath.lossShare(18.0D));
+        assertEquals(0.15D, OreDepositImpactMath.lossShare(40.0D));
+        assertEquals(0.0D, OreDepositImpactMath.lossShare(Double.POSITIVE_INFINITY));
     }
 
     @Test
@@ -41,12 +46,23 @@ class OreDepositImpactDamageTest {
     }
 
     @Test
+    void alongWallMotionDoesNotMagnifyTheHit() {
+        assertEquals(8.0D, OreDepositImpactMath.brakingSpeed(8, 0, 20, 0, 0, 20));
+        assertEquals(8.0D, OreDepositImpactMath.brakingSpeed(8, 0, 0, -4, 0, 0));
+        assertEquals(0.0D, OreDepositImpactMath.brakingSpeed(18, 0, 0, 0, 0, 18));
+        assertEquals(0.0D, OreDepositImpactMath.brakingSpeed(0, -8, 0, 0, -13, 0));
+        assertEquals(0.0D, OreDepositImpactMath.brakingSpeed(0, 0, 18, 0, 0, 16));
+        assertEquals(0.0D, OreDepositImpactMath.brakingSpeed(500, 0, 0, 0, 0, 0));
+        assertEquals(0.0D, OreDepositImpactMath.brakingSpeed(Double.NaN, 0, 0, 0, 0, 0));
+    }
+
+    @Test
     void noBlockLosesMoreThanItsShareHoweverBigTheVein() {
-        // A 150-unit block next to a 5000-unit one still loses only 8% of its own ore.
+        // A 150-unit block next to a 5000-unit one still loses only 15% of its own ore.
         assertArrayEquals(
-                new int[] {400, 12, 12},
+                new int[] {750, 22, 22},
                 OreDepositImpactMath.erodeOutline(
-                        0.08D,
+                        0.15D,
                         new int[] {5_000, 150, 150},
                         new int[] {5_000, 150, 150},
                         new int[] {0, 0, 0},
@@ -55,13 +71,13 @@ class OreDepositImpactDamageTest {
     }
 
     @Test
-    void aBlockAtTheEpicentreLastsThirteenHeavyHits() {
+    void aBlockAtTheEpicentreSurvivesAtLeastSevenFullCrashesHeavyHits() {
         int left = 150;
         int hits = 0;
         while (left > 0) {
             left -=
                     OreDepositImpactMath.erodeOutline(
-                            0.08D,
+                            0.15D,
                             new int[] {left},
                             new int[] {150},
                             new int[] {0},
@@ -69,7 +85,7 @@ class OreDepositImpactDamageTest {
                             new double[] {0.99})[0];
             hits++;
         }
-        assertEquals(13, hits);
+        assertTrue(hits >= 7);
     }
 
     @Test
@@ -122,26 +138,12 @@ class OreDepositImpactDamageTest {
     }
 
     @Test
-    void impactLandsOnTheSideTheBodyWasHeading() {
-        double[][] line = {{0.5, 0.5, 0.5}, {1.5, 0.5, 0.5}, {2.5, 0.5, 0.5}};
-        assertArrayEquals(
-                new double[] {2.5, 0.5, 0.5},
-                OreDepositImpactMath.epicentre(line, new double[] {4, 0, 0}),
-                1.0E-9);
-        // Falling flat, the whole underside hits: its middle is the epicentre.
-        assertArrayEquals(
-                new double[] {1.5, 0.5, 0.5},
-                OreDepositImpactMath.epicentre(line, new double[] {0, -9, 0}),
-                1.0E-9);
-    }
-
-    @Test
-    void blocksNearTheImpactTakeMoreButAllShare() {
-        double[][] points = {{0, 0, 0}, {3, 0, 0}, {12, 0, 0}};
-        double[] weights = OreDepositImpactMath.impactWeights(points, new double[] {0, 0, 0});
-        assertEquals(1.0D, weights[0], 1.0E-9);
-        assertEquals(0.5D, weights[1], 1.0E-9);
-        assertTrue(weights[2] > 0.0D && weights[2] < weights[1]);
+    void localImpactFallsToZeroOutsideThreeBlocks() {
+        assertEquals(1.0D, OreDepositImpactMath.localImpactWeight(0), 1.0E-9);
+        assertEquals(8.0D / 9.0D, OreDepositImpactMath.localImpactWeight(1), 1.0E-9);
+        assertEquals(5.0D / 9.0D, OreDepositImpactMath.localImpactWeight(4), 1.0E-9);
+        assertEquals(0.0D, OreDepositImpactMath.localImpactWeight(9));
+        assertEquals(0.0D, OreDepositImpactMath.localImpactWeight(100));
     }
 
     @Test

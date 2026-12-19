@@ -128,12 +128,46 @@ public final class LidarView implements AutoCloseable {
             List<Mark> marks,
             int selected,
             @Nullable Set<Integer> visibleOres) {
+        render(graphics, font, rect, map, mode, fronts, marks, selected, visibleOres, -1);
+    }
+
+    private Fronts drawnFronts = Fronts.NONE;
+    private final LidarFrontMotion pulseMotion = new LidarFrontMotion();
+    private final LidarFrontMotion caveMotion = new LidarFrontMotion();
+    private long drawnEpoch;
+    private boolean pointsReady;
+
+    public boolean pointsReady() {
+        return pointsReady;
+    }
+
+    public void render(
+            GuiGraphics graphics, Font font, Rect rect, ClientLidarMap map,
+            LidarRenderer.Mode mode, Fronts fronts, List<Mark> marks, int selected,
+            @Nullable Set<Integer> visibleOres, int requiredRevision) {
         lastRect = rect;
         LidarQuality quality = LidarQuality.current();
         float top = (float) topY;
         float bottom = (float) bottomY;
         renderer.update(map, quality, id -> colorOf(map, id), visibleOres, top, bottom);
         renderer.highlight(map, selected, top, bottom);
+        pointsReady = map.revision() >= requiredRevision && renderer.pointsReady(map);
+        float now = LidarClientCache.now();
+        if (fronts == Fronts.NONE || drawnEpoch != map.epoch()
+                || fronts.pulseRadius() != drawnFronts.pulseRadius()
+                || fronts.caveRadius() != drawnFronts.caveRadius()
+                || fronts.pulse() < drawnFronts.pulse() || fronts.cave() < drawnFronts.cave()) {
+            pulseMotion.reset(now);
+            caveMotion.reset(now);
+            drawnFronts = new Fronts(0.0D, 0.0D, fronts.pulseRadius(), fronts.caveRadius());
+            drawnEpoch = map.epoch();
+        }
+        if (pointsReady) {
+            drawnFronts = fronts;
+        }
+        fronts = new Fronts(pulseMotion.advance(drawnFronts.pulse(), now),
+                caveMotion.advance(drawnFronts.cave(), now),
+                drawnFronts.pulseRadius(), drawnFronts.caveRadius());
 
         lastView = camera.view();
         lastProjection = camera.projection(rect.width(), rect.height(), sceneRadius * 2.0D);

@@ -1,0 +1,28 @@
+{
+  "duration": 150,
+  "parts": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ores_and_drills:efficiency_module_1"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "ores_and_drills:precision_control"
+      }
+    },
+    {
+      "count": 8,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ores_and_drills:efficiency_module_2"
+  },
+  "type": "ores_and_drills:drill_assembly"
+}

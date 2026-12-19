@@ -51,10 +51,10 @@ import software.bernie.geckolib.renderer.GeoItemRenderer;
 public final class AdvancedMiningDrill {
     /** 0.75 ore/s: three cycles every 80 ticks (one cycle would need 26.67 ticks). */
     public static final MiningDrillTier TIER =
-            new MiningDrillTier(5, 80, 1, new ItemStack(Items.DIAMOND_PICKAXE), 4)
+            new MiningDrillTier(5, 84, 1, new ItemStack(Items.DIAMOND_PICKAXE), 4)
                     .withProgressPerTick(3);
 
-    public static final EnergyProfile ENERGY = new EnergyProfile(64_000, 320);
+    public static final EnergyProfile ENERGY = new EnergyProfile(96_000, 360);
     public static final int PRODUCTIVITY_PERCENT = 20;
 
     /**
@@ -177,19 +177,7 @@ public final class AdvancedMiningDrill {
                     containerId,
                     playerInventory,
                     TIER.size(),
-                    2,
-                    4,
-                    134,
-                    92,
-                    134,
-                    18,
-                    18,
-                    18,
-                    false,
-                    8,
-                    92,
-                    124,
-                    182);
+                    ELECTRIC_II_SLOTS);
         }
 
         public Menu(
@@ -207,19 +195,7 @@ public final class AdvancedMiningDrill {
                     outputContainer,
                     previewContainer,
                     blockEntity,
-                    2,
-                    4,
-                    134,
-                    92,
-                    134,
-                    18,
-                    18,
-                    18,
-                    false,
-                    8,
-                    92,
-                    124,
-                    182);
+                    ELECTRIC_II_SLOTS);
         }
 
         @Override

@@ -141,6 +141,12 @@ dependencies {
     testImplementation 'org.joml:joml:1.10.5'
 }
 
+// Layout/geometry tests use Minecraft value types, not a running client or server.
+sourceSets.test {
+    compileClasspath += sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.compileClasspath
+}
+
 tasks.named('test', Test) {
     useJUnitPlatform()
 }

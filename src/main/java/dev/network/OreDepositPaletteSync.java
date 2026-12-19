@@ -46,9 +46,15 @@ public final class OreDepositPaletteSync {
         OreDepositSourceHostsPayload sourceHosts =
                 new OreDepositSourceHostsPayload(
                         ReplaceOreFeaturesBiomeModifier.sourceHosts(level.registryAccess(), ores));
+        CustomDrillViewerPayload drillViewer = CustomDrillViewerPayload.fromProfiles(
+                dev.drill.custom.CustomDrillProfiles.all());
         event.getRelevantPlayers()
                 .forEach(
                         player -> {
+                            if (NetworkRegistry.hasChannel(player.connection,
+                                    CustomDrillViewerPayload.TYPE.id())) {
+                                PacketDistributor.sendToPlayer(player, drillViewer);
+                            }
                             PacketDistributor.sendToPlayer(player, worldId);
                             if (NetworkRegistry.hasChannel(
                                     player.connection, OreDepositSourceHostsPayload.TYPE.id())) {

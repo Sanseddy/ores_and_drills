@@ -71,6 +71,17 @@ public final class OreSpeckAnalysis {
         return new OreSpeckAnalysis(List.of(), Source.NONE, resolution, null);
     }
 
+    /** Datapack opt-in for minerals whose colors happen to match a candidate host. */
+    public static OreSpeckAnalysis solidSurface(ArgbImage image, int resolution) {
+        ArgbImage normalized = image.normalized(resolution);
+        for (int pixel : normalized.pixels()) {
+            if (ArgbImage.alpha(pixel) >= OPAQUE_ALPHA) {
+                return new OreSpeckAnalysis(List.of(), Source.PROCEDURAL, resolution, normalized);
+            }
+        }
+        return empty(resolution);
+    }
+
     /** Analysis on the 16x16 grid. */
     public static OreSpeckAnalysis analyze(ArgbImage ore, @Nullable ArgbImage host) {
         return analyze(ore, host, GRID);
@@ -83,6 +94,12 @@ public final class OreSpeckAnalysis {
      */
     public static OreSpeckAnalysis analyze(
             ArgbImage ore, @Nullable ArgbImage host, int resolution) {
+        return analyze(ore, host, resolution, false);
+    }
+
+    /** Empty space outside an opaque model silhouette is not transparent paint or a speck layer. */
+    public static OreSpeckAnalysis analyze(ArgbImage ore, @Nullable ArgbImage host, int resolution,
+            boolean opaqueModelGeometry) {
         ArgbImage normalizedOre = ore.normalized(resolution);
         int[] pixels = normalizedOre.pixels();
         Set<Integer> hostColors = host == null ? Set.of() : opaqueColors(host);
@@ -110,7 +127,8 @@ public final class OreSpeckAnalysis {
         if (opaque == 0) {
             return empty(resolution);
         }
-        boolean transparentOverlay = transparent >= pixels.length * OVERLAY_TRANSPARENT_SHARE;
+        boolean transparentOverlay = !opaqueModelGeometry
+                && transparent >= pixels.length * OVERLAY_TRANSPARENT_SHARE;
         if (rockMatches < opaque * MINIMUM_POSITION_MATCH_SHARE) {
             if (!transparentOverlay) {
                 return new OreSpeckAnalysis(

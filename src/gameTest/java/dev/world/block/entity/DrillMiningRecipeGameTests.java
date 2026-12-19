@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.OresAndDrillsMod;
 import dev.drill.AdvancedMiningDrill;
+import dev.drill.BurnerMiningDrill;
 import dev.drill.ElectricMiningDrill;
 import dev.drill.UltimateMiningDrill;
 import dev.recipe.DrillMiningInput;
@@ -770,6 +771,130 @@ public final class DrillMiningRecipeGameTests {
             ModBlocks.ADVANCED_STRUCTURE.removeParts(level, origin, facing);
             level.removeBlock(origin, false);
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void burnerUsesVanillaFuelDurationAndIdleBurn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 4, 2));
+        var state = ModBlocks.BURNER_MINING_DRILL.get().defaultBlockState()
+                .setValue(AbstractDrillBlock.FACING, Direction.NORTH);
+        level.setBlock(origin, state, Block.UPDATE_ALL);
+        ModBlocks.BURNER_STRUCTURE.placeParts(level, origin, Direction.NORTH);
+        BlockPos port = origin.south();
+        level.setBlock(port, Blocks.BARREL.defaultBlockState(), Block.UPDATE_ALL);
+        var barrel = (net.minecraft.world.Container) level.getBlockEntity(port);
+        deposit(level, origin.below(2), Blocks.IRON_ORE, 20);
+        var drill = (BurnerMiningDrill.BlockEntity) level.getBlockEntity(origin);
+        drill.getInventory().setItem(0, new ItemStack(Items.COAL));
+        for (int tick = 0; tick < 1600; tick++)
+            BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
+        helper.assertTrue(drill.getFuelTime() == 0
+                        && drill.getInventory().getItem(1).getCount() + barrel.getItem(0).getCount() == 8
+                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 12,
+                "1600 ticks of coal did not complete eight 200-tick cycles: fuel="
+                        + drill.getFuelTime() + ", output=" + drill.getInventory().getItem(1)
+                        + ", progress=" + drill.getMiningProgress() + ", reserve="
+                        + OreDepositData.remainingOreAt(level, origin.below(2)));
+
+        drill.getInventory().setItem(0, new ItemStack(Items.CHARCOAL, 2));
+        BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
+        helper.assertTrue(drill.getFuelTime() == 1599, "Charcoal did not use 1600 furnace ticks");
+        for (int slot = 0; slot < barrel.getContainerSize(); slot++)
+            barrel.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+        drill.getInventory().setItem(1, new ItemStack(Items.RAW_COPPER, 64));
+        for (int tick = 0; tick < 30; tick++)
+            BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
+        var saved = drill.saveWithoutMetadata(level.registryAccess());
+        helper.assertTrue(drill.getFuelTime() == 1569 && saved.getInt("FuelTime") == 1569
+                        && OreDepositData.remainingOreAt(level, origin.below(2)) == 12,
+                "Lit fuel did not burn and persist while the output was blocked");
+        for (int tick = 0; tick < 1570; tick++)
+            BurnerMiningDrill.BlockEntity.tick(level, origin, state, drill);
+        helper.assertTrue(drill.getFuelTime() == 0 && drill.getInventory().getItem(0).getCount() == 1,
+                "A blocked drill ignited the next item");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void burnerFuelUsesVanillaValuesAndReturnsBucket(GameTestHelper helper) {
+        var items = new net.minecraft.world.SimpleContainer(1);
+        var burner = new dev.world.block.entity.drill.FuelBurner();
+        items.setItem(0, new ItemStack(Items.LAVA_BUCKET));
+        helper.assertTrue(burner.consume(items, 0) && burner.fuelTime() == 20_000
+                        && items.getItem(0).is(Items.BUCKET),
+                "Lava did not use vanilla burn time or return the bucket");
+        items.setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+        helper.assertTrue(burner.consume(items, 0) && burner.fuelTime() == 300
+                        && items.getItem(0).getCount() == 1,
+                "A plank did not use the furnace duration or consumed the whole stack");
+        items.setItem(0, new ItemStack(Items.STICK));
+        helper.assertTrue(burner.consume(items, 0) && burner.fuelTime() == 100
+                        && items.getItem(0).isEmpty(),
+                "A stick did not use the furnace duration");
+        helper.assertTrue(!burner.consume(items, 0), "An empty slot ignited");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void balancedElectricEnergyChargesOnlyWorkingTicks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 4, 2));
+        var blocks = List.of(ModBlocks.ELECTRIC_MINING_DRILL.get(),
+                ModBlocks.ADVANCED_MINING_DRILL.get(), ModBlocks.ULTIMATE_MINING_DRILL.get());
+        var structures = List.of(ModBlocks.ELECTRIC_STRUCTURE,
+                ModBlocks.ADVANCED_STRUCTURE, ModBlocks.ULTIMATE_STRUCTURE);
+        int[] ticks = {50, 28, 14};
+        int[] paid = {5000, 10080, 13440};
+        for (int i = 0; i < blocks.size(); i++) {
+            var state = blocks.get(i).defaultBlockState()
+                    .setValue(AbstractDrillBlock.FACING, Direction.NORTH);
+            level.setBlock(origin, state, Block.UPDATE_ALL);
+            structures.get(i).placeParts(level, origin, Direction.NORTH);
+            BlockPos ore = origin.below(2);
+            if (i == 0) deposit(level, ore, Blocks.IRON_ORE, 20);
+            var drill = (AbstractEnergyDrillBlockEntity) level.getBlockEntity(origin);
+            drill.getEnergyStorage().receiveEnergy(20000, false);
+            drill.getInventory().setItem(1, new ItemStack(Items.RAW_COPPER, 64));
+            AbstractEnergyDrillBlockEntity.tickEnergy(level, origin, state, drill, blocks.get(i));
+            helper.assertTrue(drill.getEnergyStored() == 20000 && drill.getMiningProgress() == 0,
+                    "Tier " + i + " charges while blocked");
+            drill.getInventory().setItem(1, ItemStack.EMPTY);
+            for (int tick = 0; tick < ticks[i]; tick++)
+                AbstractEnergyDrillBlockEntity.tickEnergy(level, origin, state, drill, blocks.get(i));
+            helper.assertTrue(drill.getEnergyStored() == 20000 - paid[i]
+                            && OreDepositData.remainingOreAt(level, ore) == 19 - i
+                            && drill.getInventory().getItem(1).getCount() == 1,
+                    "Tier " + i + " failed FE or reserve accounting");
+            structures.get(i).removeParts(level, origin, Direction.NORTH);
+            level.removeBlock(origin, false);
+        }
+        helper.assertTrue(AbstractDrillBlockEntity.restoreMiningProgress(400, 800, 650) == 325
+                        && AbstractDrillBlockEntity.restoreMiningProgress(799, 800, 650) == 649
+                        && AbstractDrillBlockEntity.restoreMiningProgress(325, 650, 650) == 325,
+                "Saved stock progress was not scaled or was scaled again");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void stockSurveyCostsMatchTheNewEconomy(GameTestHelper helper) {
+        var regional = dev.world.geology.SurveyMode.REGIONAL;
+        var detailed = dev.world.geology.SurveyMode.DETAILED;
+        int startup = dev.world.geology.station.SeismicStationBlockEntity.START_TICKS;
+        int regionalCost = (dev.config.SeismicSurveyConfig.durationTicks(regional) + startup)
+                * dev.config.SeismicSurveyConfig.energyPerTick(regional);
+        int detailedCost = (dev.config.SeismicSurveyConfig.durationTicks(detailed) + startup)
+                * dev.config.SeismicSurveyConfig.energyPerTick(detailed);
+        int layerCost = dev.config.SeismicSurveyConfig.DRILL_TICKS_PER_BLOCK.get()
+                * dev.config.SeismicSurveyConfig.DRILL_ENERGY_PER_TICK.get();
+        helper.assertTrue(regionalCost == 114_000 && detailedCost == 42_480 && layerCost == 224,
+                "Unexpected default Seismic Station power costs");
+        helper.assertTrue(
+                regionalCost <= dev.config.SeismicSurveyConfig.STATION_ENERGY_CAPACITY.get()
+                        && layerCost * dev.config.SeismicSurveyConfig.DRILL_MAX_DEPTH.get()
+                                <= dev.config.SeismicSurveyConfig.DRILL_ENERGY_CAPACITY.get(),
+                "A full default survey cannot finish on a full buffer");
         helper.succeed();
     }
 

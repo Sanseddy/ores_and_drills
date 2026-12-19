@@ -55,13 +55,12 @@ public final class FuelBurner {
 
         fuelTime = burnTime;
         fuelDuration = burnTime;
-        if (fuelStack.hasCraftingRemainingItem()) {
-            container.setItem(slot, fuelStack.getCraftingRemainingItem());
+        ItemStack remainder = fuelStack.getCraftingRemainingItem();
+        fuelStack.shrink(1);
+        if (fuelStack.isEmpty()) {
+            container.setItem(slot, remainder);
         } else {
-            fuelStack.shrink(1);
-            if (fuelStack.isEmpty()) {
-                container.setItem(slot, fuelStack.getCraftingRemainingItem());
-            }
+            container.setChanged();
         }
         return true;
     }

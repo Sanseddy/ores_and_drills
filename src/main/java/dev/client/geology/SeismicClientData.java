@@ -22,12 +22,12 @@ public final class SeismicClientData {
     private static final int MAX_STATION_FILTERS = 128;
     private static final Map<ClientLevel, Map<BlockPos, Set<String>>> filters = new WeakHashMap<>();
 
-    static Set<String> oreFilter(@Nullable ClientLevel level, BlockPos station) {
+    static Set<String> oreFocus(@Nullable ClientLevel level, BlockPos station) {
         Map<BlockPos, Set<String>> world = filters.get(level);
         return world == null ? Set.of() : world.getOrDefault(station, Set.of());
     }
 
-    static void setOreFilter(@Nullable ClientLevel level, BlockPos station, Set<String> ores) {
+    static void setOreFocus(@Nullable ClientLevel level, BlockPos station, Set<String> ores) {
         if (level == null) return;
         Map<BlockPos, Set<String>> world = filters.get(level);
         if (ores.isEmpty()) {

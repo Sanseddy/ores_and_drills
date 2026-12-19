@@ -75,12 +75,27 @@ public final class SeismicStationBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected void onPlace(
+            BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
+        super.onPlace(state, level, pos, oldState, moved);
+        if (!level.isClientSide
+                && (!oldState.is(this) || oldState.getValue(FACING) != state.getValue(FACING))) {
+            level.invalidateCapabilities(pos.relative(state.getValue(FACING).getOpposite()));
+        }
+    }
+
+    @Override
     public void onRemove(
             BlockState state,
             Level level,
             BlockPos pos,
             BlockState newState,
             boolean movedByPiston) {
+        if (!level.isClientSide
+                && (!newState.is(this) || newState.getValue(FACING) != state.getValue(FACING))) {
+            // The capability is cached on the part, not on this block.
+            level.invalidateCapabilities(pos.relative(state.getValue(FACING).getOpposite()));
+        }
         if (!state.is(newState.getBlock())
                 && !level.isClientSide
                 && !SableAssemblyTransfer.isMoving(level, pos)) {

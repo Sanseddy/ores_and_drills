@@ -32,11 +32,14 @@ public final class LidarViewerScreen extends Screen {
 
     private final Screen parent;
     private final BlockPos owner;
-    private final LidarView view;
+    private LidarView view;
+    private final Supplier<BlockPos> borehole;
+    private BlockPos viewOrigin;
     private final Supplier<Scene> scene;
     private final Supplier<List<LidarView.Mark>> marks;
     private LidarRenderer.Mode mode = LidarRenderer.Mode.BOTH;
     private int selected = -1;
+    private long selectionEpoch = Long.MIN_VALUE;
     private int detailsScroll;
     private int detailsMaxScroll;
     private boolean openingChild;
@@ -50,17 +53,27 @@ public final class LidarViewerScreen extends Screen {
             Screen parent,
             Component title,
             BlockPos owner,
-            double originX,
-            double originY,
-            double originZ,
+            Supplier<BlockPos> borehole,
             Supplier<Scene> scene,
             Supplier<List<LidarView.Mark>> marks) {
         super(title);
         this.parent = parent;
         this.owner = owner.immutable();
-        this.view = new LidarView(originX, originY, originZ);
+        this.borehole = borehole;
+        alignView();
         this.scene = scene;
         this.marks = marks;
+    }
+
+    /** Opening or rotating a drill on a movable body can change the world-space borehole. */
+    private void alignView() {
+        BlockPos next = borehole.get();
+        if (next.equals(viewOrigin)) return;
+        if (view != null) view.close();
+        viewOrigin = next.immutable();
+        view = new LidarView(next.getX() + 0.5D, next.getY(), next.getZ() + 0.5D);
+        selected = -1;
+        detailsScroll = 0;
     }
 
     private Rect panel() {
@@ -87,12 +100,16 @@ public final class LidarViewerScreen extends Screen {
     @Override
     protected void init() {
         openingChild = false;
+        alignView();
         measure = new FontMeasure(font);
         Rect side = side();
         int y = side.y();
         modeButton =
                 addRenderableWidget(
-                        Button.builder(Component.empty(), b -> mode = mode.next())
+                        Button.builder(modeText(), b -> {
+                                    mode = mode.next();
+                                    refreshActions();
+                                })
                                 .bounds(side.x(), y, side.width(), 20)
                                 .tooltip(Tooltip.create(SurveyText.text("display.hint")))
                                 .build());
@@ -137,6 +154,8 @@ public final class LidarViewerScreen extends Screen {
                                 .bounds(side.x(), bottom - 42, side.width(), 20)
                                 .tooltip(Tooltip.create(SurveyText.text("object.waypoint.hint")))
                                 .build());
+        Rect panel = panel();
+        refreshActions();
         LidarClientCache.requestSync(owner);
     }
 
@@ -145,13 +164,19 @@ public final class LidarViewerScreen extends Screen {
     }
 
     private LidarObject object() {
-        return map().object(selected);
+        ClientLidarMap current = map();
+        LidarObject object = current.epoch() == selectionEpoch ? current.object(selected) : null;
+        return shows(object) ? object : null;
+    }
+
+    private boolean shows(LidarObject object) {
+        return object != null && (object.kind().cave() ? mode.caves() : mode.ores());
     }
 
     private List<LidarObject> browsable() {
         List<LidarObject> objects = new ArrayList<>();
         for (LidarObject object : map().objects()) {
-            if (object.kind().cave() ? mode.caves() : mode.ores()) {
+            if (shows(object)) {
                 objects.add(object);
             }
         }
@@ -170,10 +195,13 @@ public final class LidarViewerScreen extends Screen {
                 index = i;
             }
         }
-        index = index < 0 ? 0 : Math.floorMod(index + direction, objects.size());
+        index = index < 0 ? (direction < 0 ? objects.size() - 1 : 0)
+                : Math.floorMod(index + direction, objects.size());
         selected = objects.get(index).id();
+        selectionEpoch = map().epoch();
         detailsScroll = 0;
         view.focus(objects.get(index));
+        refreshActions();
     }
 
     private void center() {
@@ -208,23 +236,25 @@ public final class LidarViewerScreen extends Screen {
 
     @Override
     public void tick() {
-        if (map().object(selected) == null) {
+        alignView();
+        refreshActions();
+    }
+
+    private Component modeText() {
+        return SurveyText.text("display",
+                SurveyText.text("display." + mode.name().toLowerCase(Locale.ROOT)));
+    }
+
+    private void refreshActions() {
+        boolean hasSelection = object() != null;
+        if (!hasSelection) {
             selected = -1;
             detailsScroll = 0;
         }
-        boolean has = selected >= 0;
-        copyButton.active = has;
-        waypointButton.active = has;
-        centerButton.active = has;
-        modeButton.setMessage(
-                SurveyText.text(
-                        "display",
-                        SurveyText.text("display." + mode.name().toLowerCase(Locale.ROOT))));
-    }
-
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+        copyButton.active = hasSelection;
+        waypointButton.active = hasSelection;
+        centerButton.active = hasSelection;
+        modeButton.setMessage(modeText());
     }
 
     @Override
@@ -232,13 +262,16 @@ public final class LidarViewerScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         Rect panel = panel();
         VanillaUi.panel(graphics, panel);
-        graphics.drawString(font, title, panel.x() + 7, panel.y() + 6, VanillaUi.TEXT, false);
+        graphics.drawString(
+                font, TextFit.ellipsize(title.getString(), Math.max(0, panel.width() - 32), measure),
+                panel.x() + 7, panel.y() + 6, VanillaUi.TEXT, false);
         Rect rect = viewRect();
         VanillaUi.inset(graphics, rect, 0xFF06090E);
         Scene current = scene.get();
         view.scene(current.radius(), current.top(), current.bottom());
         view.render(
-                graphics, font, rect, map(), mode, LidarView.Fronts.NONE, marks.get(), selected);
+                graphics, font, rect, map(), mode, LidarView.Fronts.NONE, marks.get(),
+                object() == null ? -1 : selected);
         renderDetails(graphics, current);
         Component status =
                 rect.contains(mouseX, mouseY)
@@ -257,6 +290,11 @@ public final class LidarViewerScreen extends Screen {
         Rect side = side();
         int top = side.y() + 70;
         int bottom = side.bottom() - 68;
+        if (side.width() <= 7 || bottom <= top) {
+            detailsScroll = 0;
+            detailsMaxScroll = 0;
+            return;
+        }
         graphics.enableScissor(side.x(), top, side.right(), bottom);
         LidarObject object = object();
         List<LidarObjectActions.Line> lines = new ArrayList<>();
@@ -321,8 +359,11 @@ public final class LidarViewerScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         int picked = view.mouseReleased(mouseX, mouseY, button);
         if (picked != Integer.MIN_VALUE) {
-            selected = picked;
+            var current = map();
+            selected = shows(current.object(picked)) ? picked : -1;
+            selectionEpoch = current.epoch();
             detailsScroll = 0;
+            refreshActions();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);

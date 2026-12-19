@@ -26,9 +26,11 @@ import org.jetbrains.annotations.Nullable;
 final class OreBakedFaces {
     private final Map<Block, Map<Direction, List<Layer>>> blocks = new HashMap<>();
     private final Map<TextureAtlasSprite, ArgbImage> textures = new HashMap<>();
-    private final Map<List<Layer>, ArgbImage> surfaces = new HashMap<>();
+    private static final int GRID = OreSpeckLibrary.MAXIMUM_RESOLUTION;
+    private final Map<Layer, OreFaceProjection.Raster> projected = new HashMap<>();
+    private final Map<List<Layer>, OreFaceProjection.Surface> surfaces = new HashMap<>();
 
-    record Layer(TextureAtlasSprite sprite, int tint, OreFaceOrientation orientation) {
+    record Layer(TextureAtlasSprite sprite, int tint, OreFaceProjection projection) {
         ResourceLocation texture() {
             return sprite.contents().name();
         }
@@ -39,21 +41,18 @@ final class OreBakedFaces {
     }
 
     ArgbImage surface(List<Layer> layers) {
-        return surfaces.computeIfAbsent(layers, this::compose);
+        return projectedSurface(layers).image();
     }
 
-    private ArgbImage compose(List<Layer> layers) {
-        Layer first = layers.getFirst();
-        ArgbImage surface = image(first);
-        for (int index = 1; index < layers.size(); index++) {
-            surface = surface.over(image(layers.get(index)));
-        }
-        return surface;
+    OreFaceProjection.Surface projectedSurface(List<Layer> layers) {
+        return surfaces.computeIfAbsent(layers, list ->
+                OreFaceProjection.layered(list.stream().map(layer ->
+                        projected.computeIfAbsent(layer, this::raster)).toList(), GRID));
     }
 
-    private ArgbImage image(Layer layer) {
+    private OreFaceProjection.Raster raster(Layer layer) {
         ArgbImage sprite = textures.computeIfAbsent(layer.sprite(), OreBakedFaces::readSprite);
-        return layer.orientation().apply(sprite).tinted(layer.tint());
+        return layer.projection().sample(sprite.tinted(layer.tint()), GRID);
     }
 
     private static Map<Direction, List<Layer>> readModel(Block block) {
@@ -100,7 +99,7 @@ final class OreBakedFaces {
                     tints.computeIfAbsent(
                             quad.getTintIndex(), index -> OreModelLayers.blockTint(block, index));
             faces.computeIfAbsent(quad.getDirection(), ignored -> new LinkedHashSet<>())
-                    .add(new Layer(sprite, tint, OreQuadUv.orientation(quad)));
+                    .add(new Layer(sprite, tint, OreQuadUv.projection(quad)));
         }
     }
 

@@ -12,7 +12,8 @@
               "function": "minecraft:copy_components",
               "source": "block_entity",
               "include": [
-                "ores_and_drills:scanner_level"
+                "ores_and_drills:scanner_level",
+                "ores_and_drills:analyzer_level"
               ]
             }
           ]

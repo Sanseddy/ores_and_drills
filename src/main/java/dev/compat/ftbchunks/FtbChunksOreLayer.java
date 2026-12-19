@@ -5,6 +5,7 @@ import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
 import dev.client.map.OreMapTooltip;
 import dev.client.map.OreMapTransform;
+import dev.client.map.SeismicMapPoint;
 import dev.ftb.mods.ftbchunks.api.client.event.MapIconEvent;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapIcon;
 import dev.ftb.mods.ftbchunks.api.client.icon.MapType;
@@ -60,6 +61,9 @@ public final class FtbChunksOreLayer {
         // Icons are only collected when the map refreshes, so they are always added and hide
         // themselves when the overlay is toggled off; that way the toggle applies instantly without
         // a map refresh.
+        for (SeismicMapPoint point : OreMapMarkers.machines(event.getDimension().location())) {
+            event.add(new MachineIcon(point));
+        }
         for (OreMapPatch patch : OreMapMarkers.all()) {
             if (patch.dimension().equals(event.getDimension().location()) && !patch.isEmpty()) {
                 event.add(new PatchIcon(patch));
@@ -73,6 +77,39 @@ public final class FtbChunksOreLayer {
      */
     private static double minimapZoom() {
         return FTBChunksClient.INSTANCE.getZoom() / 3.5D;
+    }
+
+    private record MachineIcon(SeismicMapPoint point) implements MapIcon {
+        @Override public Vec3 getPos(float tick) {
+            return Vec3.atCenterOf(point.center());
+        }
+        @Override public boolean isVisible(MapType map, double distance, boolean outside) {
+            return !map.isWorldIcon() && (!map.isMinimap() || !outside && OreMapMarkers.visible(point));
+        }
+        @Override public boolean isZoomDependant(MapType map) { return false; }
+        @Override public double getIconScale(MapType map) { return 0.6D; }
+        @Override public int getPriority() { return PRIORITY + 1; }
+        @Override public void addTooltip(TooltipList list) {
+            if (OreMapMarkers.visible(point)) list.add(point.label());
+        }
+        @Override public boolean onMousePressed(BaseScreen screen, MouseButton button) { return false; }
+        @Override public boolean onKeyPressed(BaseScreen screen, Key key) { return false; }
+
+        @Override public void draw(MapType map, GuiGraphics graphics, int x, int y, int w, int h,
+                boolean outside, int alpha) {
+            if (!outside && OreMapMarkers.visible(point)) {
+                if (map.isMinimap()) {
+                    // FTB scales the pose to its chosen icon size in the minimap pass.
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(0.5F, 0.5F, 0);
+                    graphics.pose().scale(1.0F / 7, 1.0F / 7, 1);
+                    point.draw(graphics, 0, 0, alpha);
+                    graphics.pose().popPose();
+                } else {
+                    point.draw(graphics, x + w / 2, y + h / 2, alpha);
+                }
+            }
+        }
     }
 
     private static final class PatchIcon implements MapIcon {

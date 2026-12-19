@@ -2,7 +2,7 @@
   "parent": "builtin/entity",
   "gui_light": "front",
   "textures": {
-    "particle": "ores_and_drills:block/seismic_survey_station"
+    "particle": "ores_and_drills:block/seismic_survey_station_particle"
   },
   "display": {
     "gui": {
@@ -13,13 +13,13 @@
       ],
       "translation": [
         0,
-        -4,
+        0,
         0
       ],
       "scale": [
-        0.3,
-        0.3,
-        0.3
+        1,
+        1,
+        1
       ]
     },
     "ground": {

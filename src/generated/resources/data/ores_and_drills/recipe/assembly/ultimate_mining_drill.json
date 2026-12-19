@@ -1,9 +1,8 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 480,
+  "duration": 640,
   "parts": [
     {
-      "count": 8,
+      "count": 10,
       "ingredient": {
         "item": "ores_and_drills:drill_frame"
       }
@@ -27,13 +26,13 @@
       }
     },
     {
-      "count": 2,
+      "count": 3,
       "ingredient": {
         "item": "ores_and_drills:precision_control"
       }
     },
     {
-      "count": 2,
+      "count": 3,
       "ingredient": {
         "tag": "c:ingots/netherite"
       }
@@ -42,5 +41,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:ultimate_mining_drill"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

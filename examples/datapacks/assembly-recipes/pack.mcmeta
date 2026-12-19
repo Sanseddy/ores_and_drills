@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "Ores & Drills: Assembly Table add/remove example (NeoForge 1.21.1)"
+  },
+  "filter": {
+    "block": [
+      {
+        "namespace": "ores_and_drills",
+        "path": "^recipe/speed_module_1\\.json$"
+      }
+    ]
+  }
+}

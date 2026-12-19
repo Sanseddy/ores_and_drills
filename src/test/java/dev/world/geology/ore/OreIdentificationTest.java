@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.world.geology.DepositBodies;
 import dev.world.geology.NaturalGeology;
+import dev.world.geology.SeismicMath;
 import dev.world.geology.RockProperties;
 import dev.world.geology.ScannerUpgrade;
 import java.util.ArrayList;
@@ -16,6 +18,44 @@ import org.junit.jupiter.api.Test;
 class OreIdentificationTest {
     private static final NaturalGeology.Setting SETTING = NaturalGeology.Setting.OVERWORLD;
     private static final DoubleFunction<RockProperties> HOST = y -> NaturalGeology.host(SETTING, y);
+
+    @Test
+    void fieldCandidatesFollowMeasuredHaloRatherThanFixedPrevalence() {
+        OreSignature iron = VanillaOres.signature("iron");
+        OreSignature coal = VanillaOres.signature("coal");
+        List<OreSignature> table = List.of(
+                new OreSignature(iron.traits(), iron.mineral(), 0.5D),
+                new OreSignature(coal.traits(), coal.mineral(), 0.5D));
+        double y = 8.0D;
+        RockProperties host = HOST.apply(y);
+        for (OreSignature material : table) {
+            RockProperties halo = DepositBodies.alteredRock(host, material.mineral(), 0.20D);
+            var observation = new OreIdentification.Observation(
+                    SeismicMath.reflectionCoefficient(host, halo), Math.log(host.quality() / halo.quality()), y, true);
+            var result = OreIdentification.identifyField(observation, table, HOST, SETTING,
+                    OreIdentification.Precision.field(4, 20.0D, 4.0D), 3.0D);
+            OreSignature other = material == table.getFirst() ? table.getLast() : table.getFirst();
+            assertTrue(result.probabilityOf(material.oreId()) > result.probabilityOf(other.oreId()),
+                    () -> "Different echoes should favour different minerals: " + result.candidates());
+        }
+    }
+
+    @Test
+    void fieldResolutionAndDepthErrorChangeTheEvidenceInsteadOfChangingTheOre() {
+        var narrow = OreIdentification.Precision.field(4, 9.0D, 4.0D);
+        var wide = OreIdentification.Precision.field(4, 9.0D, 100.0D);
+        var weak = OreIdentification.Precision.field(4, 3.0D, 4.0D);
+        assertTrue(wide.contrast() > narrow.contrast());
+        assertTrue(wide.attenuation() > narrow.attenuation());
+        assertTrue(weak.attenuation() > narrow.attenuation());
+        var ore = VanillaOres.signature("diamond");
+        double y = ore.traits().maxY() + 40.0D;
+        double[] echo = OreIdentification.expectedOre(HOST.apply(y), ore.mineral());
+        var measured = new OreIdentification.Observation(echo[0], echo[1], y, true);
+        var exact = OreIdentification.identifyField(measured, List.of(ore), HOST, SETTING, narrow, 2.0D);
+        var uncertain = OreIdentification.identifyField(measured, List.of(ore), HOST, SETTING, narrow, 32.0D);
+        assertTrue(uncertain.probabilityOf(ore.oreId()) > exact.probabilityOf(ore.oreId()));
+    }
 
     private static double mean(double[] values) {
         double sum = 0.0D;

@@ -1,11 +1,10 @@
 {
-  "type": "ores_and_drills:drill_assembly",
   "duration": 180,
   "parts": [
     {
-      "count": 1,
+      "count": 4,
       "ingredient": {
-        "item": "ores_and_drills:mechanical_drive"
+        "tag": "c:ingots/copper"
       }
     },
     {
@@ -15,13 +14,13 @@
       }
     },
     {
-      "count": 8,
+      "count": 6,
       "ingredient": {
         "tag": "c:dusts/redstone"
       }
     },
     {
-      "count": 4,
+      "count": 2,
       "ingredient": {
         "tag": "c:gems/quartz"
       }
@@ -36,5 +35,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:precision_control"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

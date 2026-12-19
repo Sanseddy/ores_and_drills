@@ -15,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 public final class CoreSampleItem extends Item {
     private static final String TOOLTIP = "tooltip.ores_and_drills.core_sample.";
     private static final int LISTED_INTERVALS = 8;
+    private static final int LEGACY_ESTIMATE_RADIUS = 4;
 
     public CoreSampleItem(Properties properties) {
         super(properties);
@@ -55,7 +56,7 @@ public final class CoreSampleItem extends Item {
                     Component.translatable(
                                     TOOLTIP + "estimate",
                                     log.localUnits(),
-                                    ExplorationDrillBlockEntity.ESTIMATE_RADIUS)
+                                    LEGACY_ESTIMATE_RADIUS)
                             .withStyle(ChatFormatting.YELLOW));
             tooltip.add(
                     Component.translatable(TOOLTIP + (log.industrial() ? "industrial" : "minor"))

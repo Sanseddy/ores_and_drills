@@ -1,7 +1,7 @@
 package dev.client.worldcreation;
 
 import dev.OresAndDrillsMod;
-import dev.config.ConfigReloader;
+import dev.client.config.ConfigDiagnostics;
 import dev.config.OreDepositConfig;
 import dev.world.level.levelgen.OreTags;
 import dev.world.level.levelgen.OreUnifier;
@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -37,33 +38,32 @@ public final class ModPrioritiesScreen extends Screen {
 
     private final Screen parent;
     private final Consumer<List<String>> onSave;
+    private final Supplier<List<? extends String>> resetOrder;
+    private final boolean local;
     private final List<String> order = new ArrayList<>();
     private PriorityList list;
     private int pendingRemoval = -1;
 
-    /** Saves straight to the config on "Done". */
-    public ModPrioritiesScreen(Screen parent) {
-        this(parent, configured(), ModPrioritiesScreen::saveToConfig);
-    }
-
-    /**
-     * Hands the edited order to {@code onSave} instead, for screens that save several settings at
-     * once.
-     */
+    /** Edits the common template; the parent config screen confirms the disk write. */
     public ModPrioritiesScreen(
             Screen parent, List<? extends String> priorities, Consumer<List<String>> onSave) {
-        super(Component.translatable(KEY + "title"));
-        this.parent = parent;
-        this.onSave = onSave;
-        load(priorities);
+        this(parent, priorities, onSave, OreDepositConfig.MOD_PRIORITIES::getDefault, false);
     }
 
-    public static List<? extends String> configured() {
-        try {
-            return OreDepositConfig.MOD_PRIORITIES.get();
-        } catch (IllegalStateException exception) {
-            return OreDepositConfig.MOD_PRIORITIES.getDefault();
-        }
+    /** Edits only the world being created; Reset copies the current common template. */
+    public static ModPrioritiesScreen forWorld(
+            Screen parent, List<String> priorities, Consumer<List<String>> onSave) {
+        return new ModPrioritiesScreen(parent, priorities, onSave, OreUnifier::templatePriorities, true);
+    }
+
+    private ModPrioritiesScreen(Screen parent, List<? extends String> priorities,
+            Consumer<List<String>> onSave, Supplier<List<? extends String>> resetOrder, boolean local) {
+        super(Component.translatable(KEY + (local ? "world_title" : "template_title")));
+        this.parent = parent;
+        this.onSave = onSave;
+        this.resetOrder = resetOrder;
+        this.local = local;
+        load(priorities);
     }
 
     private void load(List<? extends String> priorities) {
@@ -86,7 +86,7 @@ public final class ModPrioritiesScreen extends Screen {
     @Override
     protected void init() {
         int listY = MARGIN + 32;
-        int footer = OreUnifier.hasAlmostUnifiedPriorities() ? 48 : 36;
+        int footer = 48;
         double scroll = list == null ? 0.0D : list.getScrollAmount();
         list =
                 addRenderableWidget(
@@ -98,33 +98,33 @@ public final class ModPrioritiesScreen extends Screen {
         list.setScrollAmount(scroll);
 
         int buttonY = this.height - 28;
-        int left = this.width / 2 - 158;
+        int footerWidth = ConfigDiagnostics.footerWidth(width, 4);
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.settings.list.add"),
                                 button -> openEditor(-1))
-                        .bounds(left, buttonY, 76, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 4, 0), buttonY, footerWidth, 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
-                                Component.translatable(KEY + "reset"),
+                                Component.translatable(KEY + (local ? "copy_template" : "reset")),
                                 button -> {
-                                    load(OreDepositConfig.MOD_PRIORITIES.getDefault());
+                                    load(resetOrder.get());
                                     list.refresh();
                                 })
-                        .bounds(left + 80, buttonY, 76, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 4, 1), buttonY, footerWidth, 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.done"),
                                 button -> onDone())
-                        .bounds(left + 160, buttonY, 76, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 4, 2), buttonY, footerWidth, 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(left + 240, buttonY, 76, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 4, 3), buttonY, footerWidth, 20)
                         .build());
     }
 
@@ -164,15 +164,6 @@ public final class ModPrioritiesScreen extends Screen {
         this.minecraft.setScreen(parent);
     }
 
-    public static void saveToConfig(List<String> priorities) {
-        OreDepositConfig.MOD_PRIORITIES.set(priorities);
-        OreDepositConfig.SPEC.save();
-        // Canonical ores are picked from these priorities; the settings screen rebuilds its rows
-        // from them.
-        ConfigReloader.reload();
-        OresAndDrillsMod.LOGGER.debug("Ore deposits: mod priorities set to {}", priorities);
-    }
-
     @Override
     public void onClose() {
         this.minecraft.setScreen(parent);
@@ -180,19 +171,14 @@ public final class ModPrioritiesScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         // The world-creation blur and widget backgrounds render below this final foreground pass.
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0.0F, 0.0F, 300.0F);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, MARGIN - 6, 0xFFFFFF);
-        guiGraphics.drawCenteredString(
-                this.font,
-                Component.translatable(KEY + "hint"),
-                this.width / 2,
-                MARGIN + 10,
-                0xA0A0A0);
+        ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, MARGIN - 6);
+        ConfigDiagnostics.centered(guiGraphics, this.font, Component.translatable(KEY + (local ? "world_scope" : "template_scope")),
+                this.width, 8, MARGIN + 10, 0xA0A0A0);
         if (order.isEmpty()) {
             guiGraphics.drawCenteredString(
                     this.font,
@@ -201,13 +187,9 @@ public final class ModPrioritiesScreen extends Screen {
                     list.getY() + 12,
                     0x808080);
         }
-        if (OreUnifier.hasAlmostUnifiedPriorities()) {
-            guiGraphics.drawCenteredString(
-                    this.font,
-                    Component.translatable(KEY + "almost_unified"),
-                    this.width / 2,
-                    this.height - 42,
-                    0xFFD080);
+        if (!local && OreUnifier.hasAlmostUnifiedPriorities()) {
+            ConfigDiagnostics.centered(guiGraphics, this.font, Component.translatable(KEY + "almost_unified"),
+                    this.width, 8, this.height - 42, 0xFFD080);
         }
         guiGraphics.pose().popPose();
     }

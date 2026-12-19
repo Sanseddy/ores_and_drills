@@ -60,13 +60,27 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
     public static final int DATA_DETAILED_TICKS = 17;
     public static final int DATA_ANALYZER = 18;
 
-    /** Distance the seismic pulse has travelled, in blocks. */
+    private static final int FRONT_SCALE = Short.MAX_VALUE;
+
+    /** Committed pulse distance, encoded as a fraction of the configured radius. */
     public static final int DATA_FRONT = 19;
 
-    /** Distance the cave analyser has travelled, in blocks. */
+    /** Committed cave distance, encoded as a fraction of the analyser radius. */
     public static final int DATA_CAVE_FRONT = 20;
 
     public static final int DATA_CAVE_RADIUS = 21;
+
+    static int encodeFront(double distance, int radius) {
+        if (radius <= 0) {
+            return 0;
+        }
+        // Floor, so a client never reveals further than the server's committed distance.
+        return (int) (Math.clamp(distance / radius, 0.0D, 1.0D) * FRONT_SCALE);
+    }
+
+    public static double decodeFront(int encoded, int radius) {
+        return encoded * (double) radius / FRONT_SCALE;
+    }
 
     /** Overall survey progress, 0–1000. */
     public static final int DATA_PROGRESS = 22;
@@ -74,7 +88,10 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
     /** Age in days after which a map measurement counts as outdated. */
     public static final int DATA_STALE_DAYS = 23;
 
-    public static final int DATA_COUNT = 24;
+    // Menu data slots are signed shorts on the wire; the map revision uses both halves.
+    public static final int DATA_POINT_REVISION_LOW = 24;
+    public static final int DATA_POINT_REVISION_HIGH = 25;
+    public static final int DATA_COUNT = 26;
 
     private static final Component TITLE =
             Component.translatable("block.ores_and_drills.seismic_survey_station");
@@ -271,8 +288,10 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
                 case DATA_REGIONAL_TICKS -> SeismicSurveyConfig.durationTicks(SurveyMode.REGIONAL);
                 case DATA_DETAILED_TICKS -> SeismicSurveyConfig.durationTicks(SurveyMode.DETAILED);
                 case DATA_ANALYZER -> station.analyzerLevel();
-                case DATA_FRONT -> (int) Math.round(station.pulseFront());
-                case DATA_CAVE_FRONT -> (int) Math.round(station.caveFront());
+                case DATA_FRONT -> encodeFront(station.displayedOreFront(), station.radius());
+                case DATA_CAVE_FRONT -> encodeFront(station.displayedCaveFront(), station.caveRadius());
+                case DATA_POINT_REVISION_LOW -> (short) station.pointRevision();
+                case DATA_POINT_REVISION_HIGH -> (short) (station.pointRevision() >>> 16);
                 case DATA_CAVE_RADIUS -> station.caveRadius();
                 case DATA_PROGRESS -> station.surveyProgress();
                 case DATA_STALE_DAYS -> SeismicSurveyConfig.LIDAR_STALE_DAYS.get();

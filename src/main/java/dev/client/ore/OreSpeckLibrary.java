@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.OresAndDrillsMod;
+import dev.registry.ModBlockTags;
 import dev.client.ore.speck.ArgbImage;
 import dev.client.ore.speck.OreSpeckAnalysis;
 import dev.client.ore.speck.OreSpeckLayout;
@@ -111,15 +112,19 @@ final class OreSpeckLibrary {
     }
 
     static FaceLayouts bakedLayoutsFor(
-            ResourceManager resources, @Nullable Block ore, int resolution, OreBakedFaces models) {
+            ResourceManager resources, @Nullable Block ore, int resolution, OreBakedFaces models,
+            int spillStart, int spillAvailable) {
         ResourceLocation oreId = ore == null ? null : BuiltInRegistries.BLOCK.getKey(ore);
         int variants = OreFaceSlots.variantCount(resolution);
         Map<Direction, List<OreBakedFaces.Layer>> oreFaces =
                 ore == null ? Map.of() : models.layers(ore);
         if (oreFaces.isEmpty()) {
             List<OreSpeckLayout> layouts = layoutsFor(resources, oreId, variants, resolution);
-            return new FaceLayouts(
-                    layouts, OreFaceSlots.uniform(layouts.getFirst().hasProceduralOpening()));
+            OreFaceSlots slots = OreFaceSlots.uniform(layouts.getFirst().hasProceduralOpening())
+                    .withSpill(variants, spillStart, spillAvailable);
+            int count = slots.layoutCount(variants);
+            return new FaceLayouts(count == variants ? layouts
+                    : layoutsFor(resources, oreId, count, resolution), slots);
         }
 
         List<ResourceLocation> hostIds = OreDepositOrePalette.sourceHostIds(oreId);
@@ -140,6 +145,7 @@ final class OreSpeckLibrary {
         Map<FaceTextures, Integer> groups = new LinkedHashMap<>();
         List<OreSpeckAnalysis> analyses = new ArrayList<>();
         List<Integer> faceGroups = new ArrayList<>();
+        boolean forcedSolid = ore != null && ore.defaultBlockState().is(ModBlockTags.SOLID_ORES);
         for (Direction face : Direction.values()) {
             FaceTextures textures =
                     new FaceTextures(
@@ -153,23 +159,37 @@ final class OreSpeckLibrary {
             if (group == null) {
                 group = analyses.size();
                 groups.put(textures, group);
-                analyses.add(analyzeFace(textures, legacyHosts, models, resolution));
+                analyses.add(analyzeFace(textures, legacyHosts, models, resolution, forcedSolid));
             }
             faceGroups.add(group);
         }
 
         OreFaceSlots.FaceAnalyses selected = OreFaceSlots.resolve(faceGroups, analyses);
         List<OreSpeckAnalysis> selectedGroups = selected.groups();
-        List<OreSpeckLayout> layouts = new ArrayList<>(variants);
-        for (int variant = 0; variant < variants; variant++) {
-            layouts.add(
-                    OreSpeckLayout.planVariant(
-                            selectedGroups.get(variant % selectedGroups.size()),
-                            seedFor(oreId, variant),
-                            OreVisualStages.maximumFillFactor(),
-                            variant / selectedGroups.size()));
+        OreFaceSlots slots = selected.slots().withSpill(variants, spillStart, spillAvailable);
+        int count = slots.layoutCount(variants);
+        List<List<OreSpeckLayout>> connected = new ArrayList<>(selectedGroups.size());
+        int connectedMask = 0;
+        for (int group = 0; group < selectedGroups.size(); group++) {
+            // A partial bank must not wrap into an incompatible tile at an atlas limit.
+            int available = 1 + (count - 1 - group) / selectedGroups.size();
+            List<OreSpeckLayout> tiles = available == OreFaceSlots.SOLID_VARIANTS
+                    ? OreSpeckLayout.connectedVariants(selectedGroups.get(group), seedFor(oreId, group))
+                    : List.of();
+            if (!tiles.isEmpty()) connectedMask |= 1 << group;
+            connected.add(tiles);
         }
-        OreFaceSlots slots = selected.slots();
+        slots = slots.withConnectedGroups(connectedMask);
+        List<OreSpeckLayout> layouts = new ArrayList<>(count);
+        for (int variant = 0; variant < count; variant++) {
+            int group = variant % selectedGroups.size();
+            int pattern = variant / selectedGroups.size();
+            List<OreSpeckLayout> tiles = connected.get(group);
+            layouts.add(tiles.isEmpty()
+                    ? OreSpeckLayout.planVariant(selectedGroups.get(group), seedFor(oreId, variant),
+                            OreVisualStages.maximumFillFactor(), pattern)
+                    : tiles.get(pattern));
+        }
         OresAndDrillsMod.LOGGER.debug(
                 "Ore deposit: {} uses {} model face groups ({} procedural)",
                 oreId,
@@ -182,8 +202,9 @@ final class OreSpeckLibrary {
             FaceTextures textures,
             Map<ResourceLocation, ArgbImage> legacyHosts,
             OreBakedFaces models,
-            int resolution) {
-        List<OreBakedFaces.Layer> oreLayers =
+            int resolution,
+            boolean forcedSolid) {
+        List<OreBakedFaces.Layer> oreLayers = forcedSolid ? textures.ore() :
                 textures.ore().stream()
                         .filter(
                                 layer ->
@@ -195,12 +216,15 @@ final class OreSpeckLibrary {
             return OreSpeckAnalysis.empty(resolution);
         }
 
-        ArgbImage ore = models.surface(oreLayers);
+        OreFaceProjection.Surface ore = models.projectedSurface(oreLayers);
+        if (forcedSolid) return OreSpeckAnalysis.solidSurface(ore.image(), resolution);
         List<ArgbImage> hosts = textures.host().stream().map(models::surface).toList();
         if (hosts.isEmpty()) {
             hosts = List.copyOf(legacyHosts.values());
         }
-        return analyze(ore, hosts.size() == 1 ? hosts.getFirst() : null, hosts, resolution);
+        ArgbImage host = OreSpeckAnalysis.pickHost(ore.image(), hosts, resolution);
+        if (host == null && hosts.size() == 1) host = hosts.getFirst();
+        return OreSpeckAnalysis.analyze(ore.image(), host, resolution, ore.opaqueOnGeometry());
     }
 
     record FaceLayouts(List<OreSpeckLayout> layouts, OreFaceSlots slots) {}

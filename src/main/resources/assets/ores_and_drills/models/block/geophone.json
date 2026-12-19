@@ -2,83 +2,254 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "ores_and_drills:block/geophone_body",
-    "body": "ores_and_drills:block/geophone_body",
-    "metal": "ores_and_drills:block/geophone_metal",
-    "cable": "ores_and_drills:block/geophone_cable"
+    "atlas": "ores_and_drills:block/geophone_atlas"
   },
   "elements": [
     {
+      "name": "isolation pad",
       "from": [
-        5,
+        5.5,
         0,
-        5
+        5.5
       ],
       "to": [
-        11,
-        1,
-        11
+        10.5,
+        0.5,
+        10.5
       ],
       "faces": {
         "north": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            5,
-            15,
-            11,
-            16
+            6.0,
+            4.0,
+            6.625,
+            4.5
           ]
         },
         "south": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            5,
-            15,
-            11,
-            16
+            7.25,
+            4.0,
+            7.875,
+            4.5
           ]
         },
         "east": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            5,
-            15,
-            11,
-            16
+            5.375,
+            4.0,
+            6.0,
+            4.5
           ]
         },
         "west": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            5,
-            15,
-            11,
-            16
-          ]
-        },
-        "up": {
-          "texture": "#metal",
-          "uv": [
-            5,
-            5,
-            11,
-            11
+            6.625,
+            4.0,
+            7.25,
+            4.5
           ]
         },
         "down": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            5,
-            5,
-            11,
-            11
+            6.625,
+            1.5,
+            7.25,
+            4.0
           ]
         }
       }
     },
     {
+      "name": "cast shoe",
+      "from": [
+        5,
+        0.5,
+        5
+      ],
+      "to": [
+        11,
+        1.5,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            2.375,
+            4.5,
+            3.125,
+            5.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            3.875,
+            4.5,
+            4.625,
+            5.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.625,
+            4.5,
+            2.375,
+            5.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            3.125,
+            4.5,
+            3.875,
+            5.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            3.125,
+            4.5,
+            2.375,
+            1.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            3.875,
+            1.5,
+            3.125,
+            4.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "seating ring",
+      "from": [
+        5.5,
+        1.5,
+        5.5
+      ],
+      "to": [
+        10.5,
+        2,
+        10.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            9.25,
+            4.0,
+            9.875,
+            4.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            10.5,
+            4.0,
+            11.125,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            8.625,
+            4.0,
+            9.25,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            9.875,
+            4.0,
+            10.5,
+            4.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            9.25,
+            1.5,
+            9.875,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "rubber boot",
       "from": [
         6,
-        1,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        2.5,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            2.0,
+            12.5,
+            2.5,
+            13.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            3.0,
+            12.5,
+            3.5,
+            13.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.5,
+            12.5,
+            2.0,
+            13.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            2.5,
+            12.5,
+            3.0,
+            13.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "pickup housing",
+      "from": [
+        6,
+        2.5,
         6
       ],
       "to": [
@@ -88,284 +259,1071 @@
       ],
       "faces": {
         "north": {
-          "texture": "#body",
+          "texture": "#atlas",
           "uv": [
-            6,
-            10,
-            10,
-            15
+            8.625,
+            7.5,
+            9.125,
+            9.5
           ]
         },
         "south": {
-          "texture": "#body",
+          "texture": "#atlas",
           "uv": [
-            6,
-            10,
-            10,
-            15
+            9.625,
+            7.5,
+            10.125,
+            9.5
           ]
         },
         "east": {
-          "texture": "#body",
+          "texture": "#atlas",
           "uv": [
-            6,
-            10,
-            10,
-            15
+            8.125,
+            7.5,
+            8.625,
+            9.5
           ]
         },
         "west": {
-          "texture": "#body",
+          "texture": "#atlas",
           "uv": [
-            6,
-            10,
-            10,
-            15
-          ]
-        },
-        "up": {
-          "texture": "#body",
-          "uv": [
-            6,
-            6,
-            10,
-            10
-          ]
-        }
-      }
-    },
-    {
-      "from": [
-        6.5,
-        6,
-        6.5
-      ],
-      "to": [
-        9.5,
-        7,
-        9.5
-      ],
-      "faces": {
-        "north": {
-          "texture": "#metal",
-          "uv": [
-            6.5,
-            9,
-            9.5,
-            10
-          ]
-        },
-        "south": {
-          "texture": "#metal",
-          "uv": [
-            6.5,
-            9,
-            9.5,
-            10
-          ]
-        },
-        "east": {
-          "texture": "#metal",
-          "uv": [
-            6.5,
-            9,
-            9.5,
-            10
-          ]
-        },
-        "west": {
-          "texture": "#metal",
-          "uv": [
-            6.5,
-            9,
-            9.5,
-            10
-          ]
-        },
-        "up": {
-          "texture": "#metal",
-          "uv": [
-            6.5,
-            6.5,
-            9.5,
+            9.125,
+            7.5,
+            9.625,
             9.5
           ]
         }
       }
     },
     {
+      "name": "protector rib",
+      "from": [
+        5.75,
+        2.5,
+        6.5
+      ],
+      "to": [
+        6.25,
+        6,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            2.0,
+            15.375,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            15.5,
+            2.0,
+            15.625,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
+            2.0,
+            15.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            2.0,
+            15.5,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            1.5,
+            15.375,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            1.5,
+            15.5,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "back rib",
+      "from": [
+        5.75,
+        2.5,
+        9
+      ],
+      "to": [
+        6.25,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            2.0,
+            15.375,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            15.5,
+            2.0,
+            15.625,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
+            2.0,
+            15.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            2.0,
+            15.5,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            1.5,
+            15.375,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            1.5,
+            15.5,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "protector rib",
+      "from": [
+        9.75,
+        2.5,
+        6.5
+      ],
+      "to": [
+        10.25,
+        6,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            2.0,
+            15.375,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            15.5,
+            2.0,
+            15.625,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
+            2.0,
+            15.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            2.0,
+            15.5,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            1.5,
+            15.375,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            1.5,
+            15.5,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "back rib",
+      "from": [
+        9.75,
+        2.5,
+        9
+      ],
+      "to": [
+        10.25,
+        6,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            2.0,
+            15.375,
+            4.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            15.5,
+            2.0,
+            15.625,
+            4.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
+            2.0,
+            15.25,
+            4.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            2.0,
+            15.5,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            1.5,
+            15.375,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            15.375,
+            1.5,
+            15.5,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "clamp band",
+      "from": [
+        5.75,
+        6,
+        5.75
+      ],
+      "to": [
+        10.25,
+        6.5,
+        10.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            12.5,
+            4.0,
+            13.125,
+            4.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            13.75,
+            4.0,
+            14.375,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            11.875,
+            4.0,
+            12.5,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            13.125,
+            4.0,
+            13.75,
+            4.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            12.5,
+            1.5,
+            13.125,
+            4.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            13.125,
+            1.5,
+            13.75,
+            4.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "wound pickup",
+      "from": [
+        6.5,
+        6.5,
+        6.5
+      ],
+      "to": [
+        9.5,
+        7.5,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            11.25,
+            9.0,
+            11.625,
+            9.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            12.0,
+            9.0,
+            12.375,
+            9.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            10.875,
+            9.0,
+            11.25,
+            9.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            11.625,
+            9.0,
+            12.0,
+            9.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "terminal lid",
+      "from": [
+        6,
+        7.5,
+        6
+      ],
+      "to": [
+        10,
+        8,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            5.875,
+            9.5,
+            6.375,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            6.875,
+            9.5,
+            7.375,
+            10.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            5.375,
+            9.5,
+            5.875,
+            10.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            6.375,
+            9.5,
+            6.875,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            5.875,
+            7.5,
+            6.375,
+            9.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            6.375,
+            7.5,
+            6.875,
+            9.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "signal tab",
       "from": [
         7.5,
-        7,
-        7.5
+        6,
+        5.5
       ],
       "to": [
         8.5,
+        6.5,
+        5.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            13.0,
+            0.625,
+            13.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            0.375,
+            13.0,
+            0.5,
+            13.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            0.625,
+            13.0,
+            0.75,
+            13.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            12.5,
+            0.625,
+            13.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            0.625,
+            12.5,
+            0.75,
+            13.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "strain relief",
+      "from": [
+        7,
+        8,
+        7
+      ],
+      "to": [
+        9,
+        8.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            13.375,
+            8.5,
+            13.625,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            13.875,
+            8.5,
+            14.125,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            13.125,
+            8.5,
+            13.375,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            13.625,
+            8.5,
+            13.875,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            13.375,
+            7.5,
+            13.625,
+            8.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "right angle boot",
+      "from": [
+        7.5,
+        8.5,
+        7.5
+      ],
+      "to": [
+        9,
         9,
         8.5
       ],
       "faces": {
         "north": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            7,
-            8.5,
-            9
+            13.25,
+            12.5,
+            13.5,
+            13.0
           ]
         },
         "south": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            7,
-            8.5,
-            9
+            13.625,
+            12.5,
+            13.875,
+            13.0
           ]
         },
         "east": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            7,
-            8.5,
-            9
+            13.125,
+            12.5,
+            13.25,
+            13.0
           ]
         },
         "west": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            7,
-            8.5,
-            9
+            13.5,
+            12.5,
+            13.625,
+            13.0
           ]
         },
         "up": {
-          "texture": "#metal",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            7.5,
-            8.5,
-            8.5
+            13.25,
+            12.0,
+            13.5,
+            12.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            13.5,
+            12.0,
+            13.75,
+            12.5
           ]
         }
       }
     },
     {
+      "name": "braided lead",
       "from": [
+        9,
         8.5,
-        7.5,
         7.5
       ],
       "to": [
-        12,
-        8.5,
+        11.5,
+        9,
         8.5
       ],
       "faces": {
         "north": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            8.5,
-            7.5,
-            12,
-            8.5
+            14.625,
+            12.5,
+            15.0,
+            13.0
           ]
         },
         "south": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            8.5,
-            7.5,
-            12,
-            8.5
-          ]
-        },
-        "east": {
-          "texture": "#cable",
-          "uv": [
-            7.5,
-            7.5,
-            8.5,
-            8.5
+            15.0,
+            12.5,
+            15.375,
+            13.0
           ]
         },
         "up": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
+            14.625,
+            12.0,
+            15.0,
+            12.5
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            15.0,
+            12.0,
+            15.375,
+            12.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "gland",
+      "from": [
+        9.25,
+        8.25,
+        7.25
+      ],
+      "to": [
+        10,
+        9.25,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
             8.5,
+            15.25,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            15.5,
+            8.5,
+            15.625,
+            9.0
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            14.875,
+            8.5,
+            15.125,
+            9.0
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            15.25,
+            8.5,
+            15.5,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            15.125,
             7.5,
-            12,
+            15.25,
             8.5
           ]
         },
         "down": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            8.5,
+            15.25,
             7.5,
-            12,
+            15.375,
             8.5
           ]
         }
       }
     },
     {
+      "name": "elbow",
+      "from": [
+        11.5,
+        8,
+        7.5
+      ],
+      "to": [
+        12,
+        9,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            9.0,
+            0.625,
+            9.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            0.75,
+            9.0,
+            0.875,
+            9.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            0.375,
+            9.0,
+            0.5,
+            9.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            0.625,
+            9.0,
+            0.75,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            8.5,
+            0.625,
+            9.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "return lead",
+      "from": [
+        11.25,
+        1.5,
+        7.5
+      ],
+      "to": [
+        12,
+        8,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            2.0,
+            0.625,
+            5.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            0.75,
+            2.0,
+            0.875,
+            5.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            0.375,
+            2.0,
+            0.5,
+            5.5
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            0.625,
+            2.0,
+            0.75,
+            5.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            0.5,
+            1.5,
+            0.625,
+            2.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            0.625,
+            1.5,
+            0.75,
+            2.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "plug",
       "from": [
         11,
         1,
-        7.5
+        7.25
       ],
       "to": [
-        12,
-        7.5,
-        8.5
+        12.25,
+        2.25,
+        8.75
       ],
       "faces": {
         "north": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            11,
-            8.5,
-            12,
-            15
+            3.625,
+            9.0,
+            3.75,
+            9.5
           ]
         },
         "south": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            11,
-            8.5,
-            12,
-            15
+            4.0,
+            9.0,
+            4.125,
+            9.5
           ]
         },
         "east": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            8.5,
-            8.5,
-            15
+            3.375,
+            9.0,
+            3.625,
+            9.5
           ]
         },
         "west": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            7.5,
-            8.5,
-            8.5,
-            15
+            3.75,
+            9.0,
+            4.0,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            3.625,
+            8.0,
+            3.75,
+            9.0
           ]
         },
         "down": {
-          "texture": "#cable",
+          "texture": "#atlas",
           "uv": [
-            11,
-            7.5,
-            12,
-            8.5
+            3.75,
+            8.0,
+            3.875,
+            9.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "socket",
+      "from": [
+        11,
+        0.5,
+        7
+      ],
+      "to": [
+        12.5,
+        1.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            1.875,
+            9.0,
+            2.125,
+            9.5
+          ]
+        },
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            2.375,
+            9.0,
+            2.625,
+            9.5
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.625,
+            9.0,
+            1.875,
+            9.5
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            1.875,
+            8.0,
+            2.125,
+            9.0
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            2.125,
+            8.0,
+            2.375,
+            9.0
           ]
         }
       }

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "ores_and_drills:block/custom_drill_casing_top",
+    "side": "ores_and_drills:block/custom_drill_casing_side",
+    "bottom": "ores_and_drills:block/custom_drill_casing_bottom"
+  }
+}

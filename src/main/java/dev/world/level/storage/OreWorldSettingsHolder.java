@@ -4,6 +4,10 @@ import java.util.List;
 
 /** Internal mixin interface for Ores & Drills' level.dat settings. */
 public interface OreWorldSettingsHolder {
+    List<String> oresAndDrills$modPriorities();
+
+    void oresAndDrills$setModPriorities(List<String> order);
+
     List<String> oresAndDrills$oreOverrides();
 
     void oresAndDrills$setOreOverrides(List<String> entries);

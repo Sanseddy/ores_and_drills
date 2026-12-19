@@ -1,6 +1,5 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 160,
+  "duration": 180,
   "parts": [
     {
       "count": 1,
@@ -15,7 +14,7 @@
       }
     },
     {
-      "count": 4,
+      "count": 6,
       "ingredient": {
         "tag": "c:ingots/iron"
       }
@@ -24,5 +23,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:reinforced_drill_head"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

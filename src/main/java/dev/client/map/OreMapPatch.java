@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * Render-ready geometry for one discovered deposit: a dense lookup grid of its block columns for
  * hovering, plus lazily built zoom levels for drawing (see {@link OreMapTiling}).
  */
-public final class OreMapPatch {
+public final class OreMapPatch implements MapFeature {
     private final DiscoveredOreDeposit deposit;
     private final int minX;
     private final int minZ;

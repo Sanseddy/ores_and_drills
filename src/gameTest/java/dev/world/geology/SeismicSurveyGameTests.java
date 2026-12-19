@@ -7,6 +7,7 @@ import dev.world.geology.exploration.BoreholeLog;
 import dev.world.geology.exploration.ExplorationDrillBlock;
 import dev.world.geology.exploration.ExplorationDrillBlockEntity;
 import dev.world.geology.ore.OreSignatureTable;
+import dev.world.geology.station.SeismicStationBlock;
 import dev.world.geology.station.SeismicStationBlockEntity;
 import dev.world.geology.station.StationState;
 import dev.world.geology.survey.SeismicSurveyService;
@@ -143,6 +144,47 @@ public final class SeismicSurveyGameTests {
     // ------------------------------------------------------------------------------------------
     // 9. Multiblock placement and removal
 
+    @GameTest(template = "empty", timeoutTicks = 80)
+    public static void stationUsesTheFrontCellForPlacementInAllFourDirections(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(new BlockPos(2, 8, 2));
+        var structure = ModBlocks.SEISMIC_STATION_STRUCTURE;
+        for (BlockPos cell : structure.positions(origin)) {
+            level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (cell.getY() == origin.getY())
+                level.setBlock(cell.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        var player = helper.makeMockPlayer(GameType.SURVIVAL);
+        for (Direction front : Direction.Plane.HORIZONTAL) {
+            Direction intoBody = front.getOpposite();
+            BlockPos frontCell = origin.relative(front);
+            BlockPos floor = frontCell.below();
+            BlockPos outside = frontCell.relative(front, 2);
+            player.moveTo(outside.getX() + .5, outside.getY(), outside.getZ() + .5, intoBody.toYRot(), 0);
+            ItemStack item = new ItemStack(ModBlocks.SEISMIC_STATION_ITEM.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, item);
+            var use = new UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(floor).add(0, .5, 0), Direction.UP, floor, false));
+
+            level.setBlock(origin, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            helper.assertTrue(!item.useOn(use).consumesAction() && item.getCount() == 1,
+                    "Blocked controller must not relocate again or consume the item: " + front);
+            helper.assertTrue(level.getBlockState(frontCell).isAir(), "Rejected placement changed the front row");
+            level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+            helper.assertTrue(item.useOn(use).consumesAction(), "Front placement refused: " + front);
+            helper.assertTrue(structure.isComplete(level, origin), "Wrong controller offset: " + front);
+            helper.assertTrue(level.getBlockState(origin).getValue(SeismicStationBlock.FACING) == front,
+                    "Station front must look back at the player");
+            helper.assertTrue(level.getBlockState(frontCell).is(ModBlocks.SEISMIC_STATION_PART.get()),
+                    "Selected cell must be a front part, not the controller");
+            helper.assertTrue(level.getBlockState(frontCell.relative(front)).isAir(),
+                    "Station extended toward the player instead of away");
+            level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void stationPlacesAsOneMultiblockAndBreaksIntoOneItem(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -167,7 +209,8 @@ public final class SeismicSurveyGameTests {
         var player = helper.makeMockPlayer(GameType.SURVIVAL);
         ItemStack stack = new ItemStack(ModBlocks.SEISMIC_STATION_ITEM.get());
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-        BlockPos floor = origin.below();
+        Direction front = player.getDirection().getOpposite();
+        BlockPos floor = origin.relative(front).below();
         stack.useOn(
                 new UseOnContext(
                         player,
@@ -181,11 +224,15 @@ public final class SeismicSurveyGameTests {
         var station = (SeismicStationBlockEntity) level.getBlockEntity(origin);
         UUID archive = station.stationId();
         BlockPos corner = origin.offset(1, 2, -1);
+        Direction rear = front.getOpposite();
         IEnergyStorage energy =
-                level.getCapability(Capabilities.EnergyStorage.BLOCK, corner, Direction.UP);
+                level.getCapability(Capabilities.EnergyStorage.BLOCK, origin.relative(rear), rear);
         helper.assertTrue(
                 energy != null && energy.receiveEnergy(1000, false) == 1000,
-                "A part block does not accept energy for the station");
+                "The rear input does not accept energy for the station");
+        helper.assertTrue(
+                level.getCapability(Capabilities.EnergyStorage.BLOCK, corner, Direction.UP) == null,
+                "An unrelated corner exposes an energy port");
         helper.assertTrue(station.energyStored() == 1000, "Energy did not reach the main block");
 
         int baseRadius = station.regionalRadius();
@@ -741,9 +788,7 @@ public final class SeismicSurveyGameTests {
                 SurveyInterpretation.interpret(
                         input,
                         output,
-                        java.util.Map.of(
-                                9L,
-                                new SurveyInterpretation.DepositOre(gold.toString(), goldMineral)),
+                        java.util.Set.of(9L),
                         OreSignatureTable.forAnalysis(Level.OVERWORLD.location()));
         helper.assertTrue(!targets.isEmpty(), "The survey found no target to save");
         SurveyRecord record =
@@ -946,133 +991,43 @@ public final class SeismicSurveyGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 20 * 30)
-    public static void explorationDrillLogsTheCoreAndEstimatesOnlyNearby(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void focusedStationMeasuresMultipleIntervalsWithoutMining(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        // High above the test grid: the fixture is wider than the test's own columns.
-        BlockPos drillPos = helper.absolutePos(new BlockPos(2, 100, 2));
-        int oreY = drillPos.getY() - 5;
-        List<BlockPos> ore = new ArrayList<>();
-        for (int y = drillPos.getY() - 1; y > drillPos.getY() - 12; y--) {
-            for (int dx = -6; dx <= 6; dx++) {
-                for (int dz = -6; dz <= 6; dz++) {
-                    BlockPos pos = new BlockPos(drillPos.getX() + dx, y, drillPos.getZ() + dz);
-                    boolean body = (y == oreY || y == oreY - 1) && dx * dx + dz * dz <= 36;
-                    level.setBlock(
-                            pos,
-                            body
-                                    ? ModBlocks.ORE_DEPOSIT.get().defaultBlockState()
-                                    : Blocks.STONE.defaultBlockState(),
-                            Block.UPDATE_CLIENTS);
-                    if (body) {
-                        OreDepositData.set(
-                                level,
-                                pos,
-                                OreDepositStonePalette.indexOf(level, Blocks.STONE),
-                                OreDepositOrePalette.indexOf(level, Blocks.GOLD_ORE),
-                                10,
-                                0,
-                                0,
-                                OreDepositTier.LARGE.index());
-                        ore.add(pos);
-                    }
-                }
-            }
+        BlockPos station = helper.absolutePos(new BlockPos(2, 100, 2));
+        level.setBlock(station, ModBlocks.EXPLORATION_DRILL.get().defaultBlockState(), 3);
+        // North-facing legacy anchor: local rear goes north, positive X goes east.
+        BlockPos includedGold = station.offset(-2, -3, -2);
+        BlockPos includedIron = station.offset(1, -6, 1);
+        BlockPos excludedDiamond = station.offset(2, -4, 0);
+        BlockPos bedrock = station.below();
+        level.setBlock(includedGold, Blocks.GOLD_ORE.defaultBlockState(), 3);
+        level.setBlock(includedIron, Blocks.IRON_ORE.defaultBlockState(), 3);
+        level.setBlock(excludedDiamond, Blocks.DIAMOND_ORE.defaultBlockState(), 3);
+        level.setBlock(bedrock, Blocks.BEDROCK.defaultBlockState(), 3);
+        var probe = (ExplorationDrillBlockEntity) level.getBlockEntity(station);
+        probe.energyStorage().receiveEnergy(probe.energyCapacity(), false);
+        helper.assertTrue(probe.start(), "Precision station refused to start");
+        for (int i = 0; i < probe.ticksPerBlock() * 8; i++) {
+            ExplorationDrillBlockEntity.serverTick(level, station, probe.getBlockState(), probe);
         }
-        BlockPos basicPos = drillPos.offset(2, 0, 0);
-        level.setBlock(drillPos.below(12), Blocks.BEDROCK.defaultBlockState(), 3);
-        level.setBlock(basicPos.below(12), Blocks.BEDROCK.defaultBlockState(), 3);
-        level.setBlock(
-                drillPos,
-                ModBlocks.EXPLORATION_DRILL
-                        .get()
-                        .defaultBlockState()
-                        .setValue(ExplorationDrillBlock.LEVEL, ScannerUpgrade.MAX_LEVEL),
-                3);
-        level.setBlock(basicPos, ModBlocks.EXPLORATION_DRILL.get().defaultBlockState(), 3);
-        var drill = (ExplorationDrillBlockEntity) level.getBlockEntity(drillPos);
-        var basic = (ExplorationDrillBlockEntity) level.getBlockEntity(basicPos);
-        drill.energyStorage().receiveEnergy(drill.energyCapacity(), false);
-        basic.energyStorage().receiveEnergy(basic.energyCapacity(), false);
-        helper.assertTrue(drill.start() && basic.start(), "A drill refused to start");
-        helper.succeedWhen(
-                () -> {
-                    helper.assertTrue(
-                            drill.state() == ExplorationDrillBlockEntity.STATE_DONE
-                                    && basic.state() == ExplorationDrillBlockEntity.STATE_DONE,
-                            "Drilling");
-                    BoreholeLog basicLog =
-                            basic.output().getItem(0).get(ModDataComponents.BOREHOLE_LOG.get());
-                    helper.assertTrue(
-                            basicLog != null
-                                    && !basicLog.analysis().isEmpty()
-                                    && basicLog.analysis().stream()
-                                            .allMatch(candidate -> candidate.oreId().isEmpty()),
-                            "A level 0 analyser named the ore");
-                    ItemStack sample = drill.output().getItem(0);
-                    BoreholeLog log = sample.get(ModDataComponents.BOREHOLE_LOG.get());
-                    helper.assertTrue(log != null, "No core sample");
-                    helper.assertTrue(
-                            log.ore().isPresent()
-                                    && log.ore()
-                                            .get()
-                                            .equals(
-                                                    Blocks.GOLD_ORE
-                                                            .builtInRegistryHolder()
-                                                            .key()
-                                                            .location())
-                                    && log.oreTopY() == oreY
-                                    && log.oreBottomY() == oreY - 1
-                                    && log.industrial(),
-                            "The core did not confirm the ore and its depth");
-                    System.out.println("Level 4 core analysis: " + log.analysis());
-                    helper.assertTrue(
-                            log.level() == ScannerUpgrade.MAX_LEVEL
-                                    && !log.analysis().isEmpty()
-                                    && log.analysis()
-                                            .getFirst()
-                                            .oreId()
-                                            .equals(
-                                                    Blocks.GOLD_ORE
-                                                            .builtInRegistryHolder()
-                                                            .key()
-                                                            .location()
-                                                            .toString()),
-                            "A fully upgraded analyser did not name the ore first");
-                    int total = ore.size() * 10;
-                    int nearby = 0;
-                    for (BlockPos pos : ore) {
-                        int dx = pos.getX() - drillPos.getX();
-                        int dz = pos.getZ() - drillPos.getZ();
-                        if (dx * dx + dz * dz
-                                <= ExplorationDrillBlockEntity.ESTIMATE_RADIUS
-                                        * ExplorationDrillBlockEntity.ESTIMATE_RADIUS) {
-                            nearby += 10;
-                        }
-                    }
-                    helper.assertTrue(
-                            log.localUnits() == nearby && log.localUnits() < total,
-                            "The core estimate was not limited to the probed volume: "
-                                    + log.localUnits()
-                                    + " of "
-                                    + total);
-                    helper.assertTrue(
-                            GeologySavedData.get(level).boreholesWithin(drillPos, 1).stream()
-                                    .anyMatch(Borehole::found),
-                            "The borehole was not recorded for the stations");
-                    for (BlockPos pos : ore) {
-                        OreDepositData.remove(level, pos);
-                    }
-                    for (int y = drillPos.getY(); y >= drillPos.getY() - 12; y--) {
-                        for (int dx = -6; dx <= 6; dx++) {
-                            for (int dz = -6; dz <= 6; dz++) {
-                                level.setBlock(
-                                        new BlockPos(drillPos.getX() + dx, y, drillPos.getZ() + dz),
-                                        Blocks.AIR.defaultBlockState(),
-                                        Block.UPDATE_CLIENTS);
-                            }
-                        }
-                    }
-                });
+        probe.stop();
+        var report = probe.lastReport();
+        helper.assertTrue(report != null && !report.legacy() && report.layers() == 8,
+                "The focused survey did not reach below the bedrock");
+        helper.assertTrue(report.echoes().size() == 2
+                        && report.echoes().get(0).top() == includedGold.getY()
+                        && report.echoes().get(1).top() == includedIron.getY()
+                        && report.echoes().stream().allMatch(e -> e.contacts() == 1),
+                "Reflections are missing, merged or outside the 4x4 aperture");
+        helper.assertTrue(report.echoes().stream().flatMap(e -> e.candidates().stream())
+                        .allMatch(c -> c.oreId().isEmpty()),
+                "A level zero scanner exposed an exact ore name");
+        helper.assertTrue(level.getBlockState(includedGold).is(Blocks.GOLD_ORE)
+                        && level.getBlockState(includedIron).is(Blocks.IRON_ORE)
+                        && level.getBlockState(excludedDiamond).is(Blocks.DIAMOND_ORE)
+                        && level.getBlockState(bedrock).is(Blocks.BEDROCK),
+                "A scan changed the terrain");
+        helper.succeed();
     }
 }

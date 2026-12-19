@@ -3,7 +3,10 @@ package dev.registry;
 import dev.world.assembly.AssemblyBlock;
 import dev.world.assembly.AssemblyBlockEntity;
 import dev.world.assembly.AssemblyMenu;
+import dev.world.item.DrillModuleItem;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
@@ -60,7 +63,15 @@ public final class ModAssembly {
     public static final DeferredItem<Item> MANIFOLD = component("fluid_manifold");
     public static final DeferredItem<Item> CONTROL = component("precision_control");
     public static final List<DeferredItem<Item>> COMPONENTS =
-            List.of(IRON_ROD, FRAME, DRIVE, HEAD, MOTOR, REINFORCED_HEAD, MANIFOLD, CONTROL);
+            Stream.concat(
+                            Stream.of(IRON_ROD, FRAME, DRIVE, HEAD, MOTOR, REINFORCED_HEAD, MANIFOLD, CONTROL),
+                            Arrays.stream(DrillModuleItem.Grade.values()).map(ModAssembly::module))
+                    .toList();
+
+    private static DeferredItem<Item> module(DrillModuleItem.Grade grade) {
+        return ModBlocks.ITEMS.register(
+                grade.id, () -> new DrillModuleItem(grade, new Item.Properties().stacksTo(50)));
+    }
 
     private static DeferredItem<Item> component(String name) {
         return ModBlocks.ITEMS.registerSimpleItem(name);

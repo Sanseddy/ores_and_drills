@@ -1,0 +1,12 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "ores_and_drills:block/custom_drill_part"
+      },
+      "when": {
+        "modeled": "false"
+      }
+    }
+  ]
+}

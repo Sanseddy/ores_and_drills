@@ -11,24 +11,22 @@ import java.util.function.LongUnaryOperator;
  * physical vein lose it. Positions are packed longs; the caller supplies how to reach neighbours.
  */
 public final class OreDepositImpactMath {
-    /** Impact speeds in blocks per second; Sable breaks fragile blocks from 4. */
+    /** Effective braking speed, in blocks per second. */
     public static final double LIGHT_IMPACT_SPEED = 3.0D;
-
     public static final double MEDIUM_IMPACT_SPEED = 6.0D;
     public static final double HEAVY_IMPACT_SPEED = 10.0D;
+    public static final double MAX_DAMAGE_SPEED = 18.0D;
 
-    /**
-     * Share of a block's original ore lost per light, medium and heavy hit right at the point of
-     * impact; farther blocks lose less. Measured per block, so no block loses more than this in one
-     * hit however big its vein is: a block at the epicentre lasts at least 13 heavy crashes.
-     */
     static final double LIGHT_IMPACT_LOSS = 0.01D;
+    static final double MEDIUM_IMPACT_LOSS = 0.04D;
+    static final double HEAVY_IMPACT_LOSS = 0.10D;
+    static final double MAX_IMPACT_LOSS = 0.15D;
 
-    static final double MEDIUM_IMPACT_LOSS = 0.03D;
-    static final double HEAVY_IMPACT_LOSS = 0.08D;
+    /** A local hit cannot damage ore three or more blocks from its contact area. */
+    static final int IMPACT_RADIUS = 3;
 
-    /** Distance in blocks from the point of impact at which a block takes half as much. */
-    static final double IMPACT_FALLOFF = 3.0D;
+    /** Large jumps are pose corrections, not reliable physics samples. */
+    private static final double MAX_VELOCITY_CHANGE = 150.0D;
 
     /** Products like 0.07 * 10000 land a hair below a whole number in floating point. */
     private static final double WHOLE_UNIT_TOLERANCE = 1.0E-9D;
@@ -36,22 +34,47 @@ public final class OreDepositImpactMath {
     private OreDepositImpactMath() {}
 
     /**
-     * Whether losing this much speed costs any ore; cheap enough to reject slow changes before any
-     * lookup. Gaining speed (a negative loss) never does.
+     * Estimate the speed stopped along the braking axis, rather than counting all tangential
+     * motion as a hit. Unchanged kinetic speed (turning) and acceleration are not crashes.
+     * A rebound may stop an incoming component, but cannot spend more than that component.
      */
-    public static boolean isDamaging(double speedLost) {
-        return speedLost >= LIGHT_IMPACT_SPEED;
+    public static double brakingSpeed(
+            double x, double y, double z, double nextX, double nextY, double nextZ) {
+        double dx = x - nextX, dy = y - nextY, dz = z - nextZ;
+        double changeSquared = dx * dx + dy * dy + dz * dz;
+        if (!(changeSquared >= LIGHT_IMPACT_SPEED * LIGHT_IMPACT_SPEED
+                && changeSquared <= MAX_VELOCITY_CHANGE * MAX_VELOCITY_CHANGE)) {
+            return 0.0D;
+        }
+        double change = Math.sqrt(changeSquared);
+        double incoming = (x * dx + y * dy + z * dz) / change;
+        // |before|^2 - |after|^2 = change * (2 * incoming - change).
+        // Require a genuine loss of kinetic speed, rather than numerical drift in a turn.
+        if (!(change * (2.0D * incoming - change) >= 1.0D)) {
+            return 0.0D;
+        }
+        return Math.min(change, incoming);
     }
 
-    /** Share of its original ore a block at the epicentre loses to a hit losing this much speed. */
+    /** Whether the braking sample merits scanning the body for ore. */
+    public static boolean isDamaging(double speedLost) {
+        return Double.isFinite(speedLost) && speedLost >= LIGHT_IMPACT_SPEED;
+    }
+
+    /** Bounded severity curve: light contacts have a cost, harder hits ramp up smoothly. */
     static double lossShare(double speedLost) {
+        if (!isDamaging(speedLost)) return 0.0D;
+        if (speedLost >= MAX_DAMAGE_SPEED) return MAX_IMPACT_LOSS;
         if (speedLost >= HEAVY_IMPACT_SPEED) {
-            return HEAVY_IMPACT_LOSS;
+            double t = (speedLost - HEAVY_IMPACT_SPEED) / (MAX_DAMAGE_SPEED - HEAVY_IMPACT_SPEED);
+            return HEAVY_IMPACT_LOSS + t * (MAX_IMPACT_LOSS - HEAVY_IMPACT_LOSS);
         }
         if (speedLost >= MEDIUM_IMPACT_SPEED) {
-            return MEDIUM_IMPACT_LOSS;
+            double t = (speedLost - MEDIUM_IMPACT_SPEED) / (HEAVY_IMPACT_SPEED - MEDIUM_IMPACT_SPEED);
+            return MEDIUM_IMPACT_LOSS + t * (HEAVY_IMPACT_LOSS - MEDIUM_IMPACT_LOSS);
         }
-        return speedLost >= LIGHT_IMPACT_SPEED ? LIGHT_IMPACT_LOSS : 0.0D;
+        double t = (speedLost - LIGHT_IMPACT_SPEED) / (MEDIUM_IMPACT_SPEED - LIGHT_IMPACT_SPEED);
+        return LIGHT_IMPACT_LOSS + t * (MEDIUM_IMPACT_LOSS - LIGHT_IMPACT_LOSS);
     }
 
     /**
@@ -101,54 +124,8 @@ public final class OreDepositImpactMath {
         return losses;
     }
 
-    /**
-     * Where an impact landed on a vein: the middle of its blocks lying furthest along the direction
-     * the body was moving, within half a block of the foremost one.
-     *
-     * @param points centres of every block of the vein
-     */
-    static double[] epicentre(double[][] points, double[] direction) {
-        double furthest = Double.NEGATIVE_INFINITY;
-        for (double[] point : points) {
-            furthest = Math.max(furthest, dot(point, direction));
-        }
-        double[] sum = new double[3];
-        int count = 0;
-        double length = Math.sqrt(dot(direction, direction));
-        double tolerance = 0.5D * (length > 0.0D ? length : 1.0D);
-        for (double[] point : points) {
-            if (dot(point, direction) >= furthest - tolerance) {
-                for (int axis = 0; axis < 3; axis++) {
-                    sum[axis] += point[axis];
-                }
-                count++;
-            }
-        }
-        for (int axis = 0; axis < 3; axis++) {
-            sum[axis] /= Math.max(1, count);
-        }
-        return sum;
-    }
-
-    /**
-     * How strongly each block feels an impact centred on {@code epicentre}: fully at the point,
-     * half as much {@value #IMPACT_FALLOFF} blocks away, a little even across a large vein.
-     */
-    static double[] impactWeights(double[][] points, double[] epicentre) {
-        double[] weights = new double[points.length];
-        for (int index = 0; index < points.length; index++) {
-            double squared = 0.0D;
-            for (int axis = 0; axis < 3; axis++) {
-                double offset = points[index][axis] - epicentre[axis];
-                squared += offset * offset;
-            }
-            weights[index] = 1.0D / (1.0D + squared / (IMPACT_FALLOFF * IMPACT_FALLOFF));
-        }
-        return weights;
-    }
-
-    private static double dot(double[] a, double[] b) {
-        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    static double localImpactWeight(int squaredDistance) {
+        return Math.max(0.0D, 1.0D - squaredDistance / (double) (IMPACT_RADIUS * IMPACT_RADIUS));
     }
 
     /**

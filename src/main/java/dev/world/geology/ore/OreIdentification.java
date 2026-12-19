@@ -37,6 +37,11 @@ public final class OreIdentification {
     static final double CAVITY_SPREAD = 0.15D;
     static final double CAVITY_ATTENUATION = 1.8D;
 
+    private static final double[] CORE_GRADES = {0.09D, 0.18D, 0.27D, DepositBodies.CORE_GRADE};
+    private static final double[] HALO_GRADES = {
+        DepositBodies.haloGrade(1), DepositBodies.haloGrade(2), DepositBodies.haloGrade(3)
+    };
+
     private static final double[] VARIATIONS = {
         0.05D, 0.15D, 0.25D, 0.35D, 0.45D, 0.55D, 0.65D, 0.75D, 0.85D, 0.95D
     };
@@ -118,6 +123,17 @@ public final class OreIdentification {
                     (0.010D + 0.05D / Math.sqrt(Math.max(1.0D, snr))) * scale,
                     0.35D * scale,
                     Math.max(0.0D, falseAlarm));
+        }
+
+        /** Field measurements also carry the spatial averaging of the migration grid. */
+        public static Precision field(int level, double snr, double pixelSize) {
+            Precision base = survey(level, snr);
+            double blur = Math.min(1.0D, Math.max(0.0D, Math.log1p(pixelSize / 16.0D) / Math.log(9.0D)));
+            double attenuationNoise = Math.sqrt(8.0D / Math.max(2.0D, snr));
+            return new Precision(
+                    base.contrast() * (1.0D + 0.5D * blur),
+                    base.attenuation() * (0.65D + 0.35D * attenuationNoise + 0.35D * blur),
+                    base.falseAlarm());
         }
 
         /** A drilled core: the material is in hand, the errors are a laboratory's. */
@@ -224,20 +240,41 @@ public final class OreIdentification {
             NaturalGeology.Setting setting,
             Precision precision,
             boolean naturalAllowed) {
+        return identify(observation, table, hostAt, setting, precision, naturalAllowed, false, 0.0D);
+    }
+
+    /** Infer the mineral from a field echo, without knowing whether it came from a core or a halo. */
+    public static Result identifyField(
+            Observation observation,
+            List<OreSignature> table,
+            DoubleFunction<RockProperties> hostAt,
+            NaturalGeology.Setting setting,
+            Precision precision,
+            double depthSigma) {
+        return identify(observation, table, hostAt, setting, precision, true, true, depthSigma);
+    }
+
+    private static Result identify(
+            Observation observation,
+            List<OreSignature> table,
+            DoubleFunction<RockProperties> hostAt,
+            NaturalGeology.Setting setting,
+            Precision precision,
+            boolean naturalAllowed,
+            boolean field,
+            double depthSigma) {
         RockProperties host = hostAt.apply(observation.y());
         List<Candidate> weighted = new ArrayList<>();
         double total = 0.0D;
         double ore = 0.0D;
         double contrastSigma = Math.hypot(precision.contrast(), ORE_SPREAD);
         for (OreSignature signature : table) {
-            double[] expected = expectedOre(host, signature.mineral());
-            double weight =
-                    Source.ORE.prior()
-                            * signature.prevalence()
-                            * gaussian(observation.contrast(), expected[0], contrastSigma)
-                            * gaussian(
-                                    observation.attenuation(), expected[1], precision.attenuation())
-                            * depthLikelihood(signature, observation);
+            double fit = field
+                    ? fieldOreLikelihood(observation, host, signature.mineral(), contrastSigma, precision.attenuation())
+                    : fit(observation, host, host.mixedWith(signature.mineral(), DepositBodies.CORE_GRADE),
+                            contrastSigma, precision.attenuation());
+            double weight = Source.ORE.prior() * signature.prevalence()
+                    * fit * depthLikelihood(signature, observation, depthSigma);
             weighted.add(
                     new Candidate(Source.ORE, signature, signature.traits().category(), weight));
             total += weight;
@@ -303,7 +340,30 @@ public final class OreIdentification {
         return result;
     }
 
-    private static double depthLikelihood(OreSignature signature, Observation observation) {
+    private static double fieldOreLikelihood(
+            Observation observation, RockProperties host, RockProperties mineral,
+            double contrastSigma, double attenuationSigma) {
+        double core = 0.0D;
+        for (double grade : CORE_GRADES) {
+            core += fit(observation, host, host.mixedWith(mineral, grade), contrastSigma, attenuationSigma);
+        }
+        double halo = 0.0D;
+        for (double grade : HALO_GRADES) {
+            RockProperties rock = DepositBodies.alteredRock(host, mineral, grade);
+            halo += fit(observation, host, rock, contrastSigma, attenuationSigma);
+        }
+        return 0.5D * (core / CORE_GRADES.length + halo / HALO_GRADES.length);
+    }
+
+    private static double fit(
+            Observation observation, RockProperties host, RockProperties rock,
+            double contrastSigma, double attenuationSigma) {
+        return gaussian(observation.contrast(), SeismicMath.reflectionCoefficient(host, rock), contrastSigma)
+                * gaussian(observation.attenuation(), Math.log(host.quality() / rock.quality()), attenuationSigma);
+    }
+
+    private static double depthLikelihood(
+            OreSignature signature, Observation observation, double depthSigma) {
         if (!observation.depthKnown() || !signature.generationKnown()) {
             return 1.0D;
         }
@@ -311,7 +371,8 @@ public final class OreIdentification {
         double below = signature.traits().minY() - 8.0D - y;
         double above = y - signature.traits().maxY() - 8.0D;
         double outside = Math.max(0.0D, Math.max(below, above));
-        return Math.exp(-0.5D * outside * outside / (16.0D * 16.0D));
+        double scale = Math.hypot(16.0D, depthSigma);
+        return Math.exp(-0.5D * outside * outside / (scale * scale));
     }
 
     private static double naturalLikelihood(

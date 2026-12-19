@@ -5,6 +5,7 @@ import dev.client.map.OreMapMarkers;
 import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
 import dev.client.map.OreMapTooltip;
+import dev.client.map.SeismicMapPoint;
 import java.awt.geom.Area;
 import java.awt.geom.Path2D;
 import java.awt.geom.Point2D;
@@ -20,6 +21,9 @@ import journeymap.api.v2.client.IClientPlugin;
 import journeymap.api.v2.client.display.DisplayType;
 import journeymap.api.v2.client.display.IOverlayListener;
 import journeymap.api.v2.client.display.PolygonOverlay;
+import journeymap.api.v2.client.display.MarkerOverlay;
+import journeymap.api.v2.client.display.Context;
+import journeymap.api.v2.client.model.MapImage;
 import journeymap.api.v2.client.event.FullscreenRenderEvent;
 import journeymap.api.v2.client.fullscreen.IThemeButton;
 import journeymap.api.v2.client.model.MapPolygonWithHoles;
@@ -48,8 +52,10 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
             ResourceLocation.fromNamespaceAndPath(
                     OresAndDrillsMod.MOD_ID, "textures/gui/ore_map/ore_map_toggle_journeymap.png");
     private static final Map<Long, Shown> SHOWN = new HashMap<>();
+    private static final Map<SeismicMapPoint, MarkerOverlay> MACHINES = new HashMap<>();
     private static IClientAPI api;
     private static IThemeButton toggleButton;
+    private static boolean tooltipTelemetrySupported = true;
     private static int syncedRevision;
     private static final int RETRY_TICKS = 100;
 
@@ -114,6 +120,7 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
             SHOWN.clear();
+            MACHINES.clear();
             syncedLevel = null;
             return;
         }
@@ -130,12 +137,25 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
                 // A new world or dimension instance: start from a clean slate rather than trusting
                 // old overlays.
                 api.removeAll(OresAndDrillsMod.MOD_ID, DisplayType.Polygon);
+                api.removeAll(OresAndDrillsMod.MOD_ID, DisplayType.Marker);
+                MACHINES.clear();
                 SHOWN.clear();
             }
             if (toggleButton != null) {
                 toggleButton.setToggled(OreMapMarkers.isEnabled());
             }
             sync();
+            syncMachines(minecraft.level.dimension().location());
+            if (toggleButton != null && tooltipTelemetrySupported) {
+                try {
+                    toggleButton.setTooltip(I18n.get("gui.ores_and_drills.ore_map.toggle"),
+                            I18n.get("gui.ores_and_drills.ore_map.diagnostics",
+                                    OreMapMarkers.trackedCount(), OreMapMarkers.revision()));
+                } catch (LinkageError incompatibleTooltipApi) {
+                    // Older optional API: keep the overlay and toggle working.
+                    tooltipTelemetrySupported = false;
+                }
+            }
             syncedLevel = minecraft.level;
             syncedRevision = revision;
             syncedEnabled = OreMapMarkers.isEnabled();
@@ -193,6 +213,31 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
                             }
                             return true;
                         });
+    }
+
+    private static void syncMachines(ResourceLocation dimension) throws Exception {
+        Set<SeismicMapPoint> wanted = OreMapMarkers.isEnabled()
+                ? new HashSet<>(OreMapMarkers.machines(dimension)) : Set.of();
+        var iterator = MACHINES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            if (!wanted.contains(entry.getKey())) {
+                api.remove(entry.getValue());
+                iterator.remove();
+            }
+        }
+        for (SeismicMapPoint point : wanted) {
+            if (MACHINES.containsKey(point)) continue;
+            var icon = new MapImage(ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
+                    "textures/gui/ore_map/seismic_" + point.kind().name().toLowerCase(java.util.Locale.ROOT) + ".png"),
+                    7, 7).centerAnchors().setBlur(false);
+            var overlay = new MarkerOverlay(OresAndDrillsMod.MOD_ID, point.center(), icon);
+            overlay.setDimension(ResourceKey.create(Registries.DIMENSION, dimension))
+                    .setOverlayGroupName(point.label().getString())
+                    .setActiveUIs(Context.UI.Fullscreen, Context.UI.Minimap).setMinZoom(0);
+            api.show(overlay);
+            MACHINES.put(point, overlay);
+        }
     }
 
     /**

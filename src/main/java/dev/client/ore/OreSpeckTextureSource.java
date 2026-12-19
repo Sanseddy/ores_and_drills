@@ -61,6 +61,11 @@ public record OreSpeckTextureSource() implements SpriteSource {
                 "block/generated/ore_specks/trace/" + oreIndex + "/" + variant + "/" + stage);
     }
 
+    static ResourceLocation spillLocation(int variant, int stage) {
+        return ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
+                "block/generated/ore_specks/solid_spill/" + variant + "/" + stage);
+    }
+
     static OreFaceSlots slotsFor(int oreIndex) {
         OreFaceSlots[] slots = faceSlots;
         if (oreIndex >= 0 && oreIndex < slots.length && slots[oreIndex] != null) {
@@ -74,6 +79,7 @@ public record OreSpeckTextureSource() implements SpriteSource {
         OreDepositOreColors.clearCache();
         OreMapColors.clearCache();
         OreSpeckLibrary.clearCache();
+        faceSlots = new OreFaceSlots[OreDepositOrePalette.MAX_ORES];
         int resolution = OreSpeckLibrary.resolutionFor(resourceManager);
         int variants = OreFaceSlots.variantCount(resolution);
         int generated = 0;
@@ -94,6 +100,13 @@ public record OreSpeckTextureSource() implements SpriteSource {
                             layout.renderTraceForStage(stage));
                     generated += 2;
                 }
+            }
+        }
+        ArgbImage blank = ArgbImage.blank(resolution, resolution);
+        for (int variant = 0; variant < OreFaceSlots.SPILL_CAPACITY; variant++) {
+            for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
+                addSprite(output, spillLocation(variant, stage), blank);
+                generated++;
             }
         }
         OresAndDrillsMod.LOGGER.debug(
@@ -160,29 +173,34 @@ public record OreSpeckTextureSource() implements SpriteSource {
         OreFaceSlots[] slots = new OreFaceSlots[OreDepositOrePalette.MAX_ORES];
         OreBakedFaces models = new OreBakedFaces();
         int updated = 0;
+        int spillUsed = 0;
         for (int oreIndex = 0; oreIndex < slotCount; oreIndex++) {
             OreSpeckLibrary.FaceLayouts faces =
                     OreSpeckLibrary.bakedLayoutsFor(
                             resourceManager,
                             OreDepositOrePalette.oreAt(oreIndex),
                             resolution,
-                            models);
+                            models,
+                            spillUsed,
+                            OreFaceSlots.SPILL_CAPACITY - spillUsed);
+            spillUsed += faces.slots().spillCount();
             if (!OreFaceSlots.UNIFORM.equals(faces.slots())) {
                 slots[oreIndex] = faces.slots();
             }
-            for (int variant = 0; variant < variants; variant++) {
+            // Pure solid ores never draw a depleted trace. Use that reserved bank for real
+            // mineral layouts instead of mirroring the same few images.
+            boolean solid = faces.slots().usesSolidBank();
+            for (int variant = 0; variant < faces.layouts().size(); variant++) {
                 OreSpeckLayout layout = faces.layouts().get(variant);
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                    updated +=
-                            replaceSpritePixels(
-                                    atlas,
-                                    oreLocation(oreIndex, variant, stage),
-                                    layout.renderOreForStage(stage));
-                    updated +=
-                            replaceSpritePixels(
-                                    atlas,
-                                    traceLocation(oreIndex, variant, stage),
-                                    layout.renderTraceForStage(stage));
+                    ResourceLocation location = variant < variants ? oreLocation(oreIndex, variant, stage)
+                            : variant < variants * 2 ? traceLocation(oreIndex, variant - variants, stage)
+                            : spillLocation(faces.slots().spillStart() + variant - variants * 2, stage);
+                    updated += replaceSpritePixels(atlas, location, layout.renderOreForStage(stage));
+                    if (!solid) {
+                        updated += replaceSpritePixels(atlas, traceLocation(oreIndex, variant, stage),
+                                layout.renderTraceForStage(stage));
+                    }
                 }
             }
         }

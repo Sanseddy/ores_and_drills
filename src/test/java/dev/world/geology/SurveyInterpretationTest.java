@@ -14,7 +14,7 @@ import dev.world.geology.ore.OreSignature;
 import dev.world.geology.ore.VanillaOres;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SurveyInterpretationTest {
@@ -34,7 +34,7 @@ class SurveyInterpretationTest {
         return SurveyInterpretation.interpret(
                 input,
                 output,
-                Map.of(DEPOSIT, new SurveyInterpretation.DepositOre(IRON.oreId(), IRON.mineral())),
+                Set.of(DEPOSIT),
                 VanillaOres.table());
     }
 
@@ -99,7 +99,7 @@ class SurveyInterpretationTest {
         SurveyTarget target = deposit(interpret(ScannerUpgrade.MAX_LEVEL));
         SurveyTarget.Candidate best = target.candidates().getFirst();
         assertEquals(OreIdentification.Source.ORE, best.source());
-        System.out.println("level 4 candidates: " + target.candidates());
+        assertEquals(IRON.oreId(), best.oreId());
         assertTrue(target.oreProbability() > 0.5D);
     }
 
@@ -145,8 +145,7 @@ class SurveyInterpretationTest {
                                                         ore.traits(), ore.mineral(), 0.00005D)
                                                 : ore)
                         .toList();
-        var deposits =
-                Map.of(DEPOSIT, new SurveyInterpretation.DepositOre(IRON.oreId(), IRON.mineral()));
+        var deposits = Set.of(DEPOSIT);
         var focused =
                 SurveyInterpretation.interpret(input, output, deposits, rareTable, IRON.oreId());
         var lead =
@@ -205,9 +204,7 @@ class SurveyInterpretationTest {
                         777L,
                         ScannerUpgrade.MAX_LEVEL);
         var deposits =
-                Map.of(
-                        DEPOSIT,
-                        new SurveyInterpretation.DepositOre(diamond.oreId(), diamond.mineral()));
+                Set.of(DEPOSIT);
         int resolution = input.resolution();
         int pixels = resolution * resolution;
         int bins = input.bins();
@@ -271,6 +268,28 @@ class SurveyInterpretationTest {
         assertTrue(
                 LidarExtraction.anomalies(input, output, List.of(target)).stream()
                         .anyMatch(point -> point.sample().object() == 1));
+
+        // The same slightly weaker echo is admitted only by a matching priority and does not
+        // remove the ordinary, stronger shallow reflection.
+        int[] patch = {cell, cell + bins, cell + resolution * bins, cell + (resolution + 1) * bins};
+        for (int sample : patch) volume[sample] = -2.95F;
+        var normal = SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table());
+        assertTrue(normal.stream().noneMatch(t -> t.key() == DEPOSIT));
+        var targeted = SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table(), diamond.oreId());
+        var weakLead = deposit(targeted);
+        assertEquals(2.95D, weakLead.intensity(), 1e-6);
+        assertTrue(weakLead.candidates().stream().anyMatch(c -> c.oreId().equals(diamond.oreId())));
+        assertTrue(targeted.stream().anyMatch(t -> t.intensity() > 5.0D), "Priority removed ordinary echoes");
+        int leadIndex = targeted.indexOf(weakLead) + 1;
+        assertTrue(LidarExtraction.anomalies(input, output, targeted, true).stream()
+                .anyMatch(point -> point.sample().object() == leadIndex), "Weak lead has no mapped echo");
+        volume[patch[3]] *= -1.0F;
+        assertTrue(SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table(), diamond.oreId())
+                .stream().noneMatch(t -> t.key() == DEPOSIT));
+        volume[cell] = -3.0860F;
+        volume[cell + bins] = -3.0844F;
+        volume[cell + resolution * bins] = -3.0814F;
+        volume[cell + (resolution + 1) * bins] = -3.0804F;
 
         // One isolated cell, or neighbours with inconsistent polarity, are not a reflection.
         volume[cell + (resolution + 1) * bins] *= -1.0F;

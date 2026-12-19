@@ -1,0 +1,111 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ores_and_drills:block/focused_seismic_particle_plate_00",
+    "atlas": "ores_and_drills:block/focused_seismic_station_atlas"
+  },
+  "elements": [
+    {
+      "name": "Array support",
+      "from": [
+        9,
+        8,
+        13
+      ],
+      "to": [
+        13,
+        9,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            1.09375,
+            9.833333333333334,
+            1.21875,
+            9.875
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.0,
+            9.833333333333334,
+            1.09375,
+            9.875
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            1.21875,
+            9.833333333333334,
+            1.3125,
+            9.875
+          ]
+        }
+      }
+    },
+    {
+      "name": "Phased array",
+      "from": [
+        8,
+        9,
+        12
+      ],
+      "to": [
+        14,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#atlas",
+          "uv": [
+            1.5625,
+            9.875,
+            1.75,
+            10.125
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.4375,
+            9.875,
+            1.5625,
+            10.125
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            1.75,
+            9.875,
+            1.875,
+            10.125
+          ]
+        },
+        "up": {
+          "texture": "#atlas",
+          "uv": [
+            1.75,
+            9.875,
+            1.5625,
+            9.708333333333334
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            1.9375,
+            9.708333333333334,
+            1.75,
+            9.875
+          ]
+        }
+      }
+    }
+  ]
+}

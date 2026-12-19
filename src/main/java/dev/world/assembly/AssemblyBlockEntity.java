@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -60,39 +61,57 @@ public final class AssemblyBlockEntity extends BlockEntity implements MenuProvid
         return inventory;
     }
 
+    private record RankedRecipe(RecipeHolder<AssemblyRecipe> holder, AssemblyRecipeOrder.Key key) {
+        private RankedRecipe(RecipeHolder<AssemblyRecipe> holder) {
+            this(holder, AssemblyRecipeOrder.key(
+                    BuiltInRegistries.ITEM.getKey(holder.value().result().getItem()).toString(),
+                    holder.value().result().getItem() instanceof BlockItem,
+                    holder.id().toString()));
+        }
+    }
+
     public static List<RecipeHolder<AssemblyRecipe>> recipes(Level level) {
         return level.getRecipeManager().getAllRecipesFor(ModRecipes.DRILL_ASSEMBLY.get()).stream()
-                .sorted(
-                        Comparator.<RecipeHolder<AssemblyRecipe>, Boolean>comparing(
-                                        recipe ->
-                                                !(recipe.value().result().getItem()
-                                                        instanceof BlockItem))
-                                .thenComparing(recipe -> recipe.id().toString()))
+                .map(RankedRecipe::new)
+                .sorted(Comparator.comparing(RankedRecipe::key, AssemblyRecipeOrder.ORDER))
+                .map(RankedRecipe::holder)
                 .toList();
     }
 
     public RecipeHolder<AssemblyRecipe> selectedRecipe() {
         if (level == null) return null;
-        List<RecipeHolder<AssemblyRecipe>> recipes = recipes(level);
-        return recipes.stream()
-                .filter(recipe -> recipe.id().equals(selected))
-                .findFirst()
-                .orElse(recipes.isEmpty() ? null : recipes.getFirst());
+        // The persisted selection is an ID, not a row number. Most lookups do not need a sort.
+        var current = level.getRecipeManager().byKey(selected).orElse(null);
+        if (current != null && current.value() instanceof AssemblyRecipe recipe) {
+            return new RecipeHolder<>(current.id(), recipe);
+        }
+        var sorted = recipes(level);
+        return sorted.isEmpty() ? null : sorted.getFirst();
+    }
+
+    private int selectedIndex(List<RecipeHolder<AssemblyRecipe>> recipes) {
+        for (int i = 0; i < recipes.size(); i++) {
+            if (recipes.get(i).id().equals(selected)) return i;
+        }
+        return 0;
     }
 
     public int selectedIndex() {
-        RecipeHolder<AssemblyRecipe> recipe = selectedRecipe();
-        return recipe == null ? 0 : recipes(level).indexOf(recipe);
+        return level == null ? 0 : selectedIndex(recipes(level));
     }
 
     public void select(int direction) {
+        if (level == null) return;
         List<RecipeHolder<AssemblyRecipe>> recipes = recipes(level);
         if (recipes.isEmpty()) return;
-        selectRecipe(Math.floorMod(selectedIndex() + direction, recipes.size()));
+        selectRecipe(recipes, Math.floorMod(selectedIndex(recipes) + direction, recipes.size()));
     }
 
     public boolean selectRecipe(int index) {
-        List<RecipeHolder<AssemblyRecipe>> recipes = recipes(level);
+        return level != null && selectRecipe(recipes(level), index);
+    }
+
+    private boolean selectRecipe(List<RecipeHolder<AssemblyRecipe>> recipes, int index) {
         if (index < 0 || index >= recipes.size()) return false;
         if (recipes.get(index).id().equals(selected)) return true;
         selected = recipes.get(index).id();

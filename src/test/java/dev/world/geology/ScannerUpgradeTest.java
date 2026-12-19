@@ -83,4 +83,30 @@ class ScannerUpgradeTest {
             }
         }
     }
+    @Test
+    void rightIsFinerWithoutChangingPresetWireIds() {
+        assertEquals(5, SurveyPreset.fromSlider(0.0D));
+        assertEquals(0, SurveyPreset.fromSlider(1.0D));
+        for (int i = 0; i < SurveyPreset.COUNT; i++) {
+            assertEquals(i, SurveyPreset.fromSlider(SurveyPreset.sliderPosition(i)));
+        }
+    }
+
+    @Test
+    void extremeModpackRadiiStillHaveSixOrderedChoicesInsideTheCap() {
+        var presets = SurveyPreset.of(2048, 256);
+        assertEquals(256, presets.getLast().radius());
+        for (int i = 1; i < presets.size(); i++) {
+            assertTrue(presets.get(i).radius() > presets.get(i - 1).radius());
+            assertTrue(presets.get(i).cellSize(4) > presets.get(i - 1).cellSize(4));
+        }
+    }
+
+    @Test
+    void estimatedEnergyIncludesStartupAndDoesNotOverflow() {
+        assertEquals(114_000L, SurveyPreset.energyCost(40, 1100, 100));
+        assertEquals(72_040_000_000L, SurveyPreset.energyCost(40, 72_000, 1_000_000));
+        assertEquals(0L, SurveyPreset.energyCost(40, 200, 0));
+    }
+
 }

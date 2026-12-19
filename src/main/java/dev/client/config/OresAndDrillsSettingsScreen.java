@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -40,6 +41,10 @@ public final class OresAndDrillsSettingsScreen extends Screen {
     private final Screen parent;
     private final Values values;
     private SettingsList list;
+    private Button done;
+    private int widgetWidth;
+    private String minSpacingText;
+    private String maxSpacingText;
 
     /** Pending edits; survives init() so resizing and sub-screens keep them. */
     private static final class Values {
@@ -92,11 +97,13 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         super(Component.translatable(KEY + "title"));
         this.parent = parent;
         this.values = Values.current();
+        resetSpacingText();
     }
 
     @Override
     protected void init() {
         int listY = MARGIN + 16;
+        widgetWidth = Math.max(60, Math.min(WIDGET_WIDTH, (this.width - 40) / 2));
         double scroll = list == null ? 0.0D : list.getScrollAmount();
         list =
                 addRenderableWidget(
@@ -115,22 +122,40 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                                 button -> {
                                     Values defaults = Values.defaults();
                                     copy(defaults, values);
+                                    resetSpacingText();
                                     rebuildWidgets();
                                 })
-                        .bounds(this.width / 2 - 155, buttonY, 100, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 3, 0), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
-        addRenderableWidget(
+        done = addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.done"),
                                 button -> onDone())
-                        .bounds(this.width / 2 - 50, buttonY, 100, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 3, 1), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(this.width / 2 + 55, buttonY, 100, 20)
+                        .bounds(ConfigDiagnostics.footerX(width, 3, 2), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
                         .build());
+        refreshSaveState();
+    }
+
+    private void resetSpacingText() {
+        minSpacingText = Integer.toString(values.minSpacing);
+        maxSpacingText = Integer.toString(values.maxSpacing);
+    }
+
+    private boolean draftValid() {
+        int min = OreDepositConfig.MIN_LARGE_DEPOSIT_SPACING_LIMIT;
+        int max = OreDepositConfig.MAX_LARGE_DEPOSIT_SPACING_LIMIT;
+        return validInteger(minSpacingText, min, max) && validInteger(maxSpacingText, min, max)
+                && presetId(values.preset) != null;
+    }
+
+    private void refreshSaveState() {
+        if (done != null) done.active = draftValid();
     }
 
     private void populate() {
@@ -140,10 +165,10 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         list.section("deposits");
         list.setting(
                 "min_spacing",
-                integerBox(values.minSpacing, min, max, value -> values.minSpacing = value));
+                integerBox(minSpacingText, min, max, text -> minSpacingText = text, value -> values.minSpacing = value));
         list.setting(
                 "max_spacing",
-                integerBox(values.maxSpacing, min, max, value -> values.maxSpacing = value));
+                integerBox(maxSpacingText, min, max, text -> maxSpacingText = text, value -> values.maxSpacing = value));
         list.setting(
                 "small_placement",
                 CycleButton.<OreDepositConfig.SmallDepositPlacement>builder(
@@ -160,7 +185,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                         .create(
                                 0,
                                 0,
-                                WIDGET_WIDTH,
+                                widgetWidth,
                                 20,
                                 Component.empty(),
                                 (button, value) -> values.smallPlacement = value));
@@ -169,7 +194,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         list.setting(
                 "growth",
                 new RangeSlider(
-                        WIDGET_WIDTH,
+                        widgetWidth,
                         0.0D,
                         1.0D,
                         0.01D,
@@ -179,7 +204,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         list.setting(
                 "max_multiplier",
                 new RangeSlider(
-                        WIDGET_WIDTH,
+                        widgetWidth,
                         1.0D,
                         100.0D,
                         0.5D,
@@ -206,7 +231,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                                                         edited ->
                                                                 values.ignoredOres =
                                                                         List.copyOf(edited))))
-                        .size(WIDGET_WIDTH, 20)
+                        .size(widgetWidth, 20)
                         .build());
         list.setting(
                 "mod_priorities",
@@ -220,7 +245,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                                                         edited ->
                                                                 values.modPriorities =
                                                                         List.copyOf(edited))))
-                        .size(WIDGET_WIDTH, 20)
+                        .size(widgetWidth, 20)
                         .build());
     }
 
@@ -228,25 +253,29 @@ public final class OresAndDrillsSettingsScreen extends Screen {
      * A typed whole number; out-of-range or non-numeric text turns red and keeps the last valid
      * value.
      */
-    private EditBox integerBox(int initial, int min, int max, IntConsumer onValid) {
-        EditBox box = new EditBox(this.font, 0, 0, WIDGET_WIDTH, 20, Component.empty());
+    private static boolean validInteger(String text, int min, int max) {
+        try {
+            int value = Integer.parseInt(text);
+            return value >= min && value <= max;
+        } catch (NumberFormatException exception) {
+            return false;
+        }
+    }
+
+    private EditBox integerBox(
+            String initial, int min, int max, Consumer<String> onDraft, IntConsumer onValid) {
+        EditBox box = new EditBox(this.font, 0, 0, widgetWidth, 20, Component.empty());
         box.setMaxLength(String.valueOf(max).length());
         box.setFilter(text -> text.chars().allMatch(Character::isDigit));
-        box.setValue(String.valueOf(initial));
-        box.setResponder(
-                text -> {
-                    int value;
-                    try {
-                        value = Integer.parseInt(text);
-                    } catch (NumberFormatException exception) {
-                        value = -1;
-                    }
-                    boolean valid = value >= min && value <= max;
-                    box.setTextColor(valid ? 0xE0E0E0 : 0xFF5555);
-                    if (valid) {
-                        onValid.accept(value);
-                    }
-                });
+        box.setValue(initial);
+        box.setTextColor(validInteger(initial, min, max) ? 0xE0E0E0 : 0xFF5555);
+        box.setResponder(text -> {
+            boolean valid = validInteger(text, min, max);
+            box.setTextColor(valid ? 0xE0E0E0 : 0xFF5555);
+            onDraft.accept(text);
+            if (valid) onValid.accept(Integer.parseInt(text));
+            refreshSaveState();
+        });
         return box;
     }
 
@@ -257,7 +286,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
     private AbstractWidget presetWidget() {
         Set<ResourceLocation> known =
                 new LinkedHashSet<>(OreSettingsPresetManager.presets().keySet());
-        ResourceLocation current = ResourceLocation.tryParse(values.preset);
+        ResourceLocation current = presetId(values.preset);
         if (current != null) known.add(current);
         if (known.size() > 1 && current != null) {
             return CycleButton.<ResourceLocation>builder(id -> Component.literal(id.toString()))
@@ -267,26 +296,36 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                     .create(
                             0,
                             0,
-                            WIDGET_WIDTH,
+                            widgetWidth,
                             20,
                             Component.empty(),
-                            (button, value) -> values.preset = value.toString());
+                            (button, value) -> {
+                                values.preset = value.toString();
+                                refreshSaveState();
+                            });
         }
-        EditBox box = new EditBox(this.font, 0, 0, WIDGET_WIDTH, 20, Component.empty());
+        EditBox box = new EditBox(this.font, 0, 0, widgetWidth, 20, Component.empty());
         box.setMaxLength(256);
         box.setValue(values.preset);
+        box.setTextColor(presetId(values.preset) != null ? 0xE0E0E0 : 0xFF5555);
         box.setResponder(
                 text -> {
                     values.preset = text.trim();
                     box.setTextColor(
-                            ResourceLocation.tryParse(values.preset) != null ? 0xE0E0E0 : 0xFF5555);
+                            presetId(values.preset) != null ? 0xE0E0E0 : 0xFF5555);
+                    refreshSaveState();
                 });
         return box;
     }
 
+    private static ResourceLocation presetId(String text) {
+        ResourceLocation id = ResourceLocation.tryParse(text);
+        return id != null && !id.getPath().isEmpty() ? id : null;
+    }
+
     private static boolean isBlockOrTagId(String id) {
         String location = id.startsWith("#") ? id.substring(1) : id;
-        return !location.isEmpty() && ResourceLocation.tryParse(location) != null;
+        return presetId(location) != null;
     }
 
     private static void copy(Values from, Values to) {
@@ -301,6 +340,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
     }
 
     private void onDone() {
+        if (!draftValid()) return;
         OreDepositConfig.MIN_LARGE_DEPOSIT_SPACING.set(
                 Math.min(values.minSpacing, values.maxSpacing));
         OreDepositConfig.MAX_LARGE_DEPOSIT_SPACING.set(
@@ -310,8 +350,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         OreDepositConfig.IGNORED_ORES.set(values.ignoredOres);
         OreDepositConfig.MOD_PRIORITIES.set(values.modPriorities);
         OreDepositConfig.SMALL_DEPOSIT_PLACEMENT.set(values.smallPlacement);
-        if (ResourceLocation.tryParse(values.preset) != null)
-            OreDepositConfig.ACTIVE_PRESET.set(values.preset);
+        OreDepositConfig.ACTIVE_PRESET.set(values.preset);
         OreDepositConfig.SPEC.save();
         ConfigReloader.reload();
         OresAndDrillsMod.LOGGER.debug("Ores & Drills: settings saved from the config screen");
@@ -326,7 +365,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.drawCenteredString(this.font, this.title, this.width / 2, MARGIN - 6, 0xFFFFFF);
+        ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, MARGIN - 6);
     }
 
     private final class SettingsList extends ContainerObjectSelectionList<SettingsList.Row> {
@@ -411,11 +450,8 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                     boolean hovering,
                     float partialTick) {
                 var font = Minecraft.getInstance().font;
-                int labelWidth = width - WIDGET_WIDTH - 8;
-                String text = label.getString();
-                if (font.width(text) > labelWidth) {
-                    text = font.plainSubstrByWidth(text, labelWidth - font.width("…")) + "…";
-                }
+                int labelWidth = width - widgetWidth - 8;
+                String text = ConfigDiagnostics.clip(font, label, labelWidth);
                 int textY = top + (height - font.lineHeight) / 2;
                 guiGraphics.drawString(font, text, left, textY, 0xE0E0E0);
                 if (hovering && mouseX < left + labelWidth) {
@@ -430,7 +466,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                                                             .withStyle(ChatFormatting.GRAY)),
                                     260));
                 }
-                widget.setPosition(left + width - WIDGET_WIDTH, top + (height - 20) / 2);
+                widget.setPosition(left + width - widgetWidth, top + (height - 20) / 2);
                 widget.render(guiGraphics, mouseX, mouseY, partialTick);
             }
 

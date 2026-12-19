@@ -1,0 +1,28 @@
+{
+  "duration": 100,
+  "parts": [
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "c:ingots/gold"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "c:dusts/redstone"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ores_and_drills:productivity_module_1"
+  },
+  "type": "ores_and_drills:drill_assembly"
+}

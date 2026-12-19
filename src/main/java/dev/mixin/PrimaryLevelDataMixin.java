@@ -2,11 +2,13 @@ package dev.mixin;
 
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.Lifecycle;
+import dev.config.ModPriorityOrder;
 import dev.config.OreDimensionOverrides;
 import dev.config.OreGenerationMode;
 import dev.config.OreOverrides;
 import dev.config.OreWorldDisabledOres;
 import dev.world.level.storage.OreWorldSettingsHolder;
+import dev.world.level.levelgen.OreUnifier;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
@@ -33,8 +35,10 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
     private static final String ORE_OVERRIDES = "OreOverrides";
     private static final String ORE_DIMENSION_OVERRIDES = "OreDimensionOverrides";
     private static final String VANILLA_LIKE_GENERATION = "VanillaLikeGeneration";
+    private static final String MOD_PRIORITIES = "ModPriorities";
     private static final String DISABLED_ORES = "DisabledOres";
 
+    @Unique private List<String> oresAndDrills$modPriorities = List.of();
     @Unique private List<String> oresAndDrills$oreOverrides = List.of();
     @Unique private List<String> oresAndDrills$oreDimensionOverrides = List.of();
     @Unique private boolean oresAndDrills$vanillaLikeGeneration;
@@ -50,6 +54,7 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
             PrimaryLevelData.SpecialWorldProperty property,
             Lifecycle lifecycle,
             CallbackInfo callbackInfo) {
+        oresAndDrills$setModPriorities(OreUnifier.templatePriorities());
         oresAndDrills$setOreOverrides(OreOverrides.worldOverrides());
         oresAndDrills$setOreDimensionOverrides(OreDimensionOverrides.encoded());
         oresAndDrills$setVanillaLikeGeneration(OreGenerationMode.vanillaLikeGeneration());
@@ -71,6 +76,11 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
                         .flatMap(value -> value.asString().result().stream())
                         .toList();
         OreWorldSettingsHolder holder = (OreWorldSettingsHolder) callbackInfo.getReturnValue();
+        // A present, empty list is deliberate. Only a missing key uses the legacy order.
+        var priorities = tag.get(ORES_AND_DRILLS_SETTINGS).get(MOD_PRIORITIES).asStreamOpt().result();
+        holder.oresAndDrills$setModPriorities(priorities.isPresent()
+                ? priorities.get().flatMap(value -> value.asString().result().stream()).toList()
+                : OreUnifier.legacyPriorities());
         holder.oresAndDrills$setOreOverrides(entries);
         OreOverrides.setWorldOverrides(entries);
         List<String> dimensionEntries =
@@ -119,7 +129,20 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
             disabledOres.add(StringTag.valueOf(entry));
         }
         settings.put(DISABLED_ORES, disabledOres);
+        ListTag priorities = new ListTag();
+        for (String mod : oresAndDrills$modPriorities) priorities.add(StringTag.valueOf(mod));
+        settings.put(MOD_PRIORITIES, priorities);
         nbt.put(ORES_AND_DRILLS_SETTINGS, settings);
+    }
+
+    @Override
+    public List<String> oresAndDrills$modPriorities() {
+        return oresAndDrills$modPriorities;
+    }
+
+    @Override
+    public void oresAndDrills$setModPriorities(List<String> order) {
+        oresAndDrills$modPriorities = ModPriorityOrder.snapshot(order, List.of());
     }
 
     @Override

@@ -21,12 +21,13 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public abstract class AbstractDrillPartBlock extends Block implements EntityBlock {
+public abstract class AbstractDrillPartBlock extends Block implements EntityBlock, DryMachineHousing {
     protected final DrillStructure structure;
     protected final DrillMenuOpener menuOpener;
 
@@ -115,6 +116,12 @@ public abstract class AbstractDrillPartBlock extends Block implements EntityBloc
     }
 
     @Override
+    protected boolean canBeReplaced(BlockState state, Fluid fluid) {
+        // Bucket placement has a separate replacement path from FlowingFluid.
+        return false;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(
             BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         return menuOpener.open(level, structure.originFromPart(pos, state), player);
@@ -195,7 +202,7 @@ public abstract class AbstractDrillPartBlock extends Block implements EntityBloc
             boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             level.invalidateCapabilities(pos);
-            if (!SableAssemblyTransfer.isMoving(level, pos)) {
+            if (!SableAssemblyTransfer.isMoving(level, pos) && !isPlacingStructure(level)) {
                 BlockPos origin = structure.originFromPart(pos, state);
                 BlockState originState = level.getBlockState(origin);
                 if (structure.isMainBlock(originState)) {
@@ -205,6 +212,8 @@ public abstract class AbstractDrillPartBlock extends Block implements EntityBloc
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+
+    protected boolean isPlacingStructure(Level level) { return false; }
 
     private boolean isFluidPort(BlockState state) {
         int size = structure.size();

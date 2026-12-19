@@ -17,6 +17,7 @@
     "LootTableMixin",
     "MekanismDigitalMinerMixin",
     "PrimaryLevelDataMixin",
+    "ServerBiomePrioritiesMixin",
     "NoiseGeneratorSettingsMixin",
     "NoiseBasedChunkGeneratorAccessor",
     "NoiseRouterDataMixin",

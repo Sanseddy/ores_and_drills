@@ -5,6 +5,7 @@ import dev.compat.ftbchunks.FtbChunksOreLayer;
 import dev.compat.journeymap.OreMapJourneyMapPlugin;
 import dev.compat.xaero.XaeroMinimapOreLayer;
 import dev.compat.xaero.XaeroWorldMapOreLayer;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -92,14 +93,14 @@ public final class OreMapIntegrations {
         }
         button.render(graphics, overButton);
         if (overButton) {
-            graphics.renderTooltip(
+            graphics.renderComponentTooltip(
                     Minecraft.getInstance().font,
-                    Component.translatable(
-                            OreMapMarkers.isEnabled()
+                    List.of(Component.translatable(OreMapMarkers.isEnabled()
                                     ? "gui.ores_and_drills.ore_map.hide"
                                     : "gui.ores_and_drills.ore_map.show"),
-                    mouseX,
-                    mouseY);
+                            Component.translatable("gui.ores_and_drills.ore_map.diagnostics",
+                                    OreMapMarkers.trackedCount(), OreMapMarkers.revision())),
+                    mouseX, mouseY);
         }
     }
 

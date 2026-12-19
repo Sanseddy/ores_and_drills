@@ -25,11 +25,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public abstract class AbstractDrillBlock extends BaseEntityBlock {
+public abstract class AbstractDrillBlock extends BaseEntityBlock implements DryMachineHousing {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     protected final DrillStructure structure;
@@ -89,10 +90,16 @@ public abstract class AbstractDrillBlock extends BaseEntityBlock {
             if (blockEntity instanceof AbstractDrillBlockEntity drillBlockEntity) {
                 Containers.dropContents(level, pos, drillBlockEntity.getInventory());
             }
-            structure.removeParts(level, pos, state.getValue(FACING));
+            if (hasStructure(state) && !isPlacingStructure(level)) {
+                structure.removeParts(level, pos, state.getValue(FACING));
+            }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+
+    public boolean hasStructure(BlockState state) { return true; }
+
+    protected boolean isPlacingStructure(Level level) { return false; }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
@@ -129,6 +136,12 @@ public abstract class AbstractDrillBlock extends BaseEntityBlock {
     @Override
     protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return structure.mainCollisionShape(state.getValue(FACING));
+    }
+
+    @Override
+    protected boolean canBeReplaced(BlockState state, Fluid fluid) {
+        // Bucket placement has a separate replacement path from FlowingFluid.
+        return false;
     }
 
     @Override

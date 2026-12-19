@@ -71,6 +71,7 @@ public final class SeismicForwardModel {
     private static final double ATTRIBUTION_SHARE = 0.5D;
 
     static final float MINIMUM_COHERENT_ECHO = 3.0F;
+    public static final float PRIORITY_COHERENT_ECHO = 2.4F;
 
     private SeismicForwardModel() {}
 
@@ -429,6 +430,8 @@ public final class SeismicForwardModel {
             }
         }
 
+        // Use the same physical ambient noise model for samples and the displayed survey metrics.
+        double areaNoise = SurveyPreset.areaNoiseFactor(input.radius());
         // Record: add each trace's noise. Same configuration, same noise.
         float[] noiseSigma = new float[pixels * bins];
         for (int index = 0; index < pixels; index++) {
@@ -443,7 +446,8 @@ public final class SeismicForwardModel {
                                         binDepth[bin],
                                         input.environment(),
                                         receivers[index])
-                                * ScannerUpgrade.noiseFactor(input.level(), binDepth[bin]);
+                                * ScannerUpgrade.noiseFactor(input.level(), binDepth[bin])
+                                * areaNoise;
                 double scatter = scattering[index * bins + bin];
                 double sigma = Math.sqrt(ambient * ambient + scatter * scatter);
                 noiseSigma[index * bins + bin] = (float) sigma;
@@ -597,7 +601,7 @@ public final class SeismicForwardModel {
         int[] measuredDepthSources(float[] volume, float[] noiseSigma) {
             for (int cell = 0; cell < source.length; cell++) {
                 source[cell] =
-                        source[cell] >= 0 && Math.abs(volume[cell]) >= MINIMUM_COHERENT_ECHO
+                        source[cell] >= 0 && Math.abs(volume[cell]) >= PRIORITY_COHERENT_ECHO
                                 ? source(cell, noiseSigma[cell])
                                 : SOURCE_NONE;
             }
@@ -836,7 +840,8 @@ public final class SeismicForwardModel {
                                 SurveyMetrics.REFERENCE_DEPTH,
                                 input.environment(),
                                 medianReceivers)
-                        * ScannerUpgrade.noiseFactor(input.level(), SurveyMetrics.REFERENCE_DEPTH);
+                        * ScannerUpgrade.noiseFactor(input.level(), SurveyMetrics.REFERENCE_DEPTH)
+                        * SurveyPreset.areaNoiseFactor(input.radius());
         double depthError =
                 ArrayGeometry.depthRelativeError(
                         velocityError, wavelength, SurveyMetrics.REFERENCE_DEPTH);

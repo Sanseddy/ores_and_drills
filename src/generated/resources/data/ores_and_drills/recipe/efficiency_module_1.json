@@ -1,0 +1,28 @@
+{
+  "duration": 100,
+  "parts": [
+    {
+      "count": 4,
+      "ingredient": {
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "c:dusts/redstone"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/iron"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ores_and_drills:efficiency_module_1"
+  },
+  "type": "ores_and_drills:drill_assembly"
+}

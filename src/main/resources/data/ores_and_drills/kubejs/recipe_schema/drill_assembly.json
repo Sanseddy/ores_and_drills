@@ -1,0 +1,25 @@
+{
+  "keys": [
+    {
+      "name": "result",
+      "role": "output",
+      "type": "item_stack"
+    },
+    {
+      "name": "parts",
+      "role": "input",
+      "type": {
+        "type": "list",
+        "component": "sized_ingredient"
+      }
+    },
+    {
+      "name": "duration",
+      "role": "other",
+      "type": "int"
+    }
+  ],
+  "unique": [
+    "result"
+  ]
+}

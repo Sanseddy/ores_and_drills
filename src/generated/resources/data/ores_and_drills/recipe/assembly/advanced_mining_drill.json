@@ -1,9 +1,8 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 360,
+  "duration": 400,
   "parts": [
     {
-      "count": 4,
+      "count": 5,
       "ingredient": {
         "item": "ores_and_drills:drill_frame"
       }
@@ -42,5 +41,6 @@
   "result": {
     "count": 1,
     "id": "ores_and_drills:advanced_mining_drill"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

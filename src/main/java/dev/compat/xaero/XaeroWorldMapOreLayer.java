@@ -3,6 +3,8 @@ package dev.compat.xaero;
 import dev.client.map.OreMapMarkers;
 import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
+import dev.client.map.MapFeature;
+import dev.client.map.SeismicMapPoint;
 import dev.client.map.OreMapTooltip;
 import dev.client.map.OreMapTransform;
 import java.util.List;
@@ -26,11 +28,12 @@ import xaero.map.graphics.renderer.multitexture.MultiTextureRenderTypeRendererPr
  * the map and sit underneath waypoints. Only loaded when Xaero's World Map is installed.
  */
 public final class XaeroWorldMapOreLayer
-        extends ElementRenderer<OreMapPatch, XaeroWorldMapOreLayer.Context, XaeroWorldMapOreLayer> {
+        extends ElementRenderer<MapFeature, XaeroWorldMapOreLayer.Context, XaeroWorldMapOreLayer> {
     private static final XaeroWorldMapOreLayer INSTANCE = new XaeroWorldMapOreLayer();
     private static final long HOVER_TIMEOUT_NANOS = 200_000_000L;
     private static MapElementRenderHandler registeredOn;
     private static OreMapPatch hoveredPatch;
+    private static SeismicMapPoint hoveredPoint;
     private static long hoveredAt;
 
     private XaeroWorldMapOreLayer() {
@@ -60,12 +63,12 @@ public final class XaeroWorldMapOreLayer
 
     /** Factorio-style tooltip for the tile under the cursor, drawn after Xaero's own UI. */
     public static void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (hoveredPatch == null
-                || System.nanoTime() - hoveredAt > HOVER_TIMEOUT_NANOS
-                || !OreMapMarkers.isEnabled()) {
-            return;
+        if (System.nanoTime() - hoveredAt > HOVER_TIMEOUT_NANOS || !OreMapMarkers.isEnabled()) return;
+        if (hoveredPoint != null) {
+            graphics.renderTooltip(Minecraft.getInstance().font, hoveredPoint.label(), mouseX, mouseY);
+        } else if (hoveredPatch != null) {
+            OreMapTooltip.renderMapLabel(graphics, hoveredPatch, mouseX, mouseY);
         }
-        OreMapTooltip.renderMapLabel(graphics, hoveredPatch, mouseX, mouseY);
     }
 
     @Override
@@ -97,7 +100,17 @@ public final class XaeroWorldMapOreLayer
         context.dimension = info.mapDimension;
 
         hoveredPatch = null;
+        hoveredPoint = null;
         if (info.mapDimension != null) {
+            double nearest = 5.0D / Math.max(0.001D, info.scale);
+            for (SeismicMapPoint point : OreMapMarkers.machines(info.mapDimension.location())) {
+                double d = Math.hypot(point.mapX() - info.mouseX, point.mapZ() - info.mouseZ);
+                if (d < nearest) {
+                    hoveredPoint = point;
+                    nearest = d;
+                    hoveredAt = System.nanoTime();
+                }
+            }
             int mouseX = (int) Math.floor(info.mouseX);
             int mouseZ = (int) Math.floor(info.mouseZ);
             OreMapPatch patch = OreMapMarkers.patchAt(info.mapDimension.location(), mouseX, mouseZ);
@@ -117,7 +130,7 @@ public final class XaeroWorldMapOreLayer
 
     @Override
     public void renderElementShadow(
-            OreMapPatch patch,
+            MapFeature patch,
             boolean highlighted,
             float optionalScale,
             double partialX,
@@ -129,7 +142,7 @@ public final class XaeroWorldMapOreLayer
 
     @Override
     public boolean renderElement(
-            OreMapPatch patch,
+            MapFeature patch,
             boolean highlighted,
             double optionalDepth,
             float optionalScale,
@@ -139,11 +152,15 @@ public final class XaeroWorldMapOreLayer
             GuiGraphics graphics,
             MultiBufferSource.BufferSource buffers,
             MultiTextureRenderTypeRendererProvider rendererProvider) {
+        if (patch instanceof SeismicMapPoint point) {
+            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255);
+            return true;
+        }
         // The pose is centred on the deposit centre in real screen pixels; one block is info.scale
         // pixels.
         OreMapPainter.paint(
                 graphics,
-                patch,
+                (OreMapPatch) patch,
                 OreMapTransform.axisAligned(info.scale, partialX, partialY),
                 OreMapPainter.TILE_ALPHA,
                 null,
@@ -153,17 +170,17 @@ public final class XaeroWorldMapOreLayer
 
     static final class Context {
         private ResourceKey<Level> dimension;
-        private List<OreMapPatch> patches = List.of();
+        private List<MapFeature> patches = List.of();
         private int next;
     }
 
-    private static final class Provider extends ElementRenderProvider<OreMapPatch, Context> {
+    private static final class Provider extends ElementRenderProvider<MapFeature, Context> {
         @Override
         public void begin(ElementRenderLocation location, Context context) {
             context.patches =
                     context.dimension == null
                             ? List.of()
-                            : OreMapMarkers.inDimension(context.dimension.location());
+                            : OreMapMarkers.features(context.dimension.location());
             context.next = 0;
         }
 
@@ -173,7 +190,7 @@ public final class XaeroWorldMapOreLayer
         }
 
         @Override
-        public OreMapPatch getNext(ElementRenderLocation location, Context context) {
+        public MapFeature getNext(ElementRenderLocation location, Context context) {
             return context.patches.get(context.next++);
         }
 
@@ -184,26 +201,26 @@ public final class XaeroWorldMapOreLayer
     }
 
     private static final class Reader
-            extends ElementReader<OreMapPatch, Context, XaeroWorldMapOreLayer> {
+            extends ElementReader<MapFeature, Context, XaeroWorldMapOreLayer> {
         @Override
-        public boolean isHidden(OreMapPatch patch, Context context) {
+        public boolean isHidden(MapFeature patch, Context context) {
             return patch.isEmpty();
         }
 
         @Override
-        public double getRenderX(OreMapPatch patch, Context context, float partialTicks) {
-            return patch.center().getX();
+        public double getRenderX(MapFeature patch, Context context, float partialTicks) {
+            return patch.mapX();
         }
 
         @Override
-        public double getRenderZ(OreMapPatch patch, Context context, float partialTicks) {
-            return patch.center().getZ();
+        public double getRenderZ(MapFeature patch, Context context, float partialTicks) {
+            return patch.mapZ();
         }
 
         /** Xaero's default test assumes icon-sized boxes; a patch scales with the zoom instead. */
         @Override
         public boolean isOnScreen(
-                OreMapPatch patch,
+                MapFeature patch,
                 double cameraX,
                 double cameraZ,
                 int width,
@@ -215,7 +232,7 @@ public final class XaeroWorldMapOreLayer
                 float partialTicks) {
             double x = (patch.center().getX() - cameraX) * scale + width / 2.0D;
             double z = (patch.center().getZ() - cameraZ) * scale + height / 2.0D;
-            double extent = patch.extent() * scale + 1.0D;
+            double extent = patch instanceof SeismicMapPoint ? 4.0D : patch.extent() * scale + 1.0D;
             return x + extent >= 0.0D
                     && x - extent <= width
                     && z + extent >= 0.0D
@@ -223,67 +240,67 @@ public final class XaeroWorldMapOreLayer
         }
 
         @Override
-        public int getInteractionBoxLeft(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxLeft(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxRight(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxRight(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxTop(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxTop(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getInteractionBoxBottom(OreMapPatch patch, Context context, float partialTicks) {
+        public int getInteractionBoxBottom(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxLeft(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxLeft(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxRight(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxRight(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxTop(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxTop(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getRenderBoxBottom(OreMapPatch patch, Context context, float partialTicks) {
+        public int getRenderBoxBottom(MapFeature patch, Context context, float partialTicks) {
             return 0;
         }
 
         @Override
-        public int getLeftSideLength(OreMapPatch patch, Minecraft minecraft) {
+        public int getLeftSideLength(MapFeature patch, Minecraft minecraft) {
             return 0;
         }
 
         @Override
-        public String getMenuName(OreMapPatch patch) {
-            return OreMapTooltip.oreName(patch).getString();
+        public String getMenuName(MapFeature patch) {
+            return patch.mapName();
         }
 
         @Override
-        public String getFilterName(OreMapPatch patch) {
+        public String getFilterName(MapFeature patch) {
             return getMenuName(patch);
         }
 
         @Override
-        public int getMenuTextFillLeftPadding(OreMapPatch patch) {
+        public int getMenuTextFillLeftPadding(MapFeature patch) {
             return 0;
         }
 
         @Override
-        public int getRightClickTitleBackgroundColor(OreMapPatch patch) {
+        public int getRightClickTitleBackgroundColor(MapFeature patch) {
             return 0;
         }
 

@@ -1,46 +1,46 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 400,
+  "duration": 240,
   "parts": [
     {
-      "count": 4,
+      "count": 3,
       "ingredient": {
         "item": "ores_and_drills:drill_frame"
       }
     },
     {
-      "count": 2,
+      "count": 1,
       "ingredient": {
         "item": "ores_and_drills:electric_motor"
       }
     },
     {
+      "count": 8,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    },
+    {
+      "count": 6,
+      "ingredient": {
+        "tag": "c:dusts/redstone"
+      }
+    },
+    {
       "count": 2,
       "ingredient": {
-        "item": "ores_and_drills:mechanical_drive"
+        "item": "minecraft:amethyst_shard"
       }
     },
     {
       "count": 1,
       "ingredient": {
-        "item": "ores_and_drills:fluid_manifold"
-      }
-    },
-    {
-      "count": 1,
-      "ingredient": {
-        "item": "ores_and_drills:precision_control"
-      }
-    },
-    {
-      "count": 1,
-      "ingredient": {
-        "item": "minecraft:anvil"
+        "item": "minecraft:comparator"
       }
     }
   ],
   "result": {
     "count": 1,
     "id": "ores_and_drills:seismic_survey_station"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

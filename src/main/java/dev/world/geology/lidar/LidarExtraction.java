@@ -86,8 +86,9 @@ public final class LidarExtraction {
                 float spreadH = (float) Math.max(cell * 0.5D, map.lateralSigma()[index] * 0.5D);
                 if (depth) {
                     for (int bin = 0; bin < bins; bin++) {
+                        int owner = owners[index * bins + bin];
                         float ratio = volume[index * bins + bin];
-                        if (Math.abs(ratio) < THRESHOLD) {
+                        if (Math.abs(ratio) < THRESHOLD && owner <= 0) {
                             continue;
                         }
                         double binY = input.datumY() - (bin + 0.5D) * binHeight;
@@ -111,11 +112,11 @@ public final class LidarExtraction {
                                 spreadH,
                                 (float) (binHeight * 0.5D),
                                 0,
-                                Math.max(0, owners[index * bins + bin]));
+                                Math.max(0, owner));
                     }
                 } else {
                     float strongest = strongest(volume, index, bins);
-                    if (Math.abs(strongest) < THRESHOLD) {
+                    if (Math.abs(strongest) < THRESHOLD && owners[index] <= 0) {
                         continue;
                     }
                     long key =
@@ -183,6 +184,14 @@ public final class LidarExtraction {
         for (SurveyTarget target : targets) {
             zones.add(SurveyInterpretation.responseZone(input, target));
         }
+        List<SurveyTarget> weakZones = new ArrayList<>();
+        List<Integer> weakOwners = new ArrayList<>();
+        for (int i = 0; i < targets.size(); i++) {
+            if (targets.get(i).intensity() < THRESHOLD) {
+                weakZones.add(zones.get(i));
+                weakOwners.add(i + 1);
+            }
+        }
         int[] owner = new int[resolution * resolution * layers];
         Arrays.fill(owner, -1);
         int[] queue = new int[owner.length];
@@ -195,11 +204,17 @@ public final class LidarExtraction {
             float z = snapped(input.pixelZ(index / resolution), cell);
             for (int layer = 0; layer < layers; layer++) {
                 float ratio = depth ? volume[index * bins + layer] : strongest(volume, index, bins);
-                if (Math.abs(ratio) < THRESHOLD) {
-                    continue;
-                }
                 int node = index * layers + layer;
                 float y = depth ? canonicalY(input, layer) : columnY;
+                if (Math.abs(ratio) < THRESHOLD) {
+                    if (!weakZones.isEmpty()
+                            && Math.abs(ratio) >= SeismicForwardModel.PRIORITY_COHERENT_ECHO) {
+                        int weak = targetAt(weakZones, x, y, z, !depth, halfHeight);
+                        if (weak > 0) owner[node] = weakOwners.get(weak - 1);
+                    }
+                    // Low-amplitude points only annotate a verified lead and never expand it.
+                    continue;
+                }
                 owner[node] = targetAt(zones, x, y, z, !depth, halfHeight);
                 if (owner[node] > 0) {
                     queue[tail++] = node;

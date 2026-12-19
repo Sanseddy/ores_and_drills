@@ -75,7 +75,7 @@ public final class DrillExactHitboxes {
     }
 
     private static ResolvedCell resolve(BlockState state) {
-        if (state.getBlock() instanceof AbstractDrillBlock block) {
+        if (state.getBlock() instanceof AbstractDrillBlock block && block.hasStructure(state)) {
             Direction facing = state.getValue(AbstractDrillBlock.FACING);
             return new ResolvedCell(true, block.structure().mainExactCell(facing));
         }

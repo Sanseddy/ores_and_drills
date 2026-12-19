@@ -74,7 +74,7 @@ public record ArgbImage(int width, int height, int[] pixels) {
         return new ArgbImage(size, size, result);
     }
 
-    static int blend(int bottom, int top) {
+    public static int blend(int bottom, int top) {
         int topAlpha = alpha(top);
         if (topAlpha == 0xFF) {
             return top;

@@ -2,6 +2,7 @@ package dev.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.OresAndDrillsMod;
+import dev.client.geology.PrecisionSeismicEmitterRenderer;
 import dev.client.geology.lidar.LidarClientCache;
 import dev.client.geology.lidar.LidarShaders;
 import dev.client.map.OreMapIntegrations;
@@ -51,6 +52,9 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(
+                ModBlockEntities.CUSTOM_DRILL.get(),
+                context -> new dev.client.drill.CustomDrillGeoRenderer());
+        event.registerBlockEntityRenderer(
                 dev.registry.ModAssembly.BLOCK_ENTITY.get(),
                 dev.client.assembly.AssemblyRenderer::new);
         event.registerBlockEntityRenderer(
@@ -68,6 +72,14 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(
                 ModBlockEntities.SEISMIC_STATION.get(),
                 context -> new dev.client.geology.SeismicStationRenderer());
+        event.registerBlockEntityRenderer(
+                ModBlockEntities.EXPLORATION_DRILL.get(), PrecisionSeismicEmitterRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+        event.register(PrecisionSeismicEmitterRenderer.EMITTER_MODEL);
+        event.register(PrecisionSeismicEmitterRenderer.PISTON_MODEL);
     }
 
     @SubscribeEvent
@@ -75,6 +87,11 @@ public final class ClientEvents {
         event.register(
                 dev.registry.ModAssembly.MENU.get(), dev.client.assembly.AssemblyScreen::new);
         event.register(ModMenuTypes.BURNER_MINING_DRILL.get(), BurnerMiningDrill.Screen::new);
+        event.<dev.world.inventory.AbstractEnergyDrillMenu, AbstractEnergyDrillScreen>register(
+                ModMenuTypes.CUSTOM_DRILL_DEBUG.get(), (menu, inventory, title) ->
+                ((dev.drill.custom.CustomDrillDebugMenu) menu).hasTankLayout() ? new AdvancedMiningDrill.Screen(menu, inventory, title)
+                        : new ElectricMiningDrill.Screen(menu, inventory, title));
+        event.register(ModMenuTypes.CUSTOM_DRILL_LAYOUT.get(), dev.client.drill.CustomDrillLayoutScreen::new);
         event.register(ModMenuTypes.ELECTRIC_MINING_DRILL.get(), ElectricMiningDrill.Screen::new);
         event.register(ModMenuTypes.ADVANCED_MINING_DRILL.get(), AdvancedMiningDrill.Screen::new);
         event.register(ModMenuTypes.ULTIMATE_MINING_DRILL.get(), UltimateMiningDrill.Screen::new);
@@ -93,6 +110,8 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void registerSpriteSourceTypes(RegisterSpriteSourceTypesEvent event) {
         event.register(OreSpeckTextureSource.ID, OreSpeckTextureSource.TYPE);
+        event.register(UvPaddedTextureSource.ID, UvPaddedTextureSource.TYPE);
+        event.register(UvParticleTextureSource.ID, UvParticleTextureSource.TYPE);
         OresAndDrillsMod.LOGGER.debug(
                 "Ore deposit: registered sprite source type {}", OreSpeckTextureSource.ID);
     }
@@ -119,7 +138,9 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        OreMapMarkers.flush();
         LidarClientCache.clear();
+        dev.drill.custom.CustomDrillViewerCatalog.clear();
         OreDepositOrePalette.applyClientSourceHosts(Map.of());
     }
 

@@ -41,7 +41,7 @@ public final class AssemblyRecipeProvider implements DataProvider {
         cache = output;
         writes.clear();
         shaped("iron_rod", 2, new String[] {"I", "I"}, "I", tag("c:ingots/iron"));
-        shaped("drill_frame", new String[] {"I I", " I ", "I I"}, "I", tag("c:ingots/iron"));
+        shaped("drill_frame", new String[] {"I I", "III", " I "}, "I", tag("c:ingots/iron"));
         shaped(
                 "mechanical_drive",
                 new String[] {" N ", "IPI", " N "},
@@ -83,53 +83,53 @@ public final class AssemblyRecipeProvider implements DataProvider {
 
         assembly(
                 "electric_motor",
-                120,
+                140,
                 part(item("ores_and_drills:mechanical_drive"), 1),
                 part(tag("c:ingots/copper"), 8),
                 part(tag("c:ingots/iron"), 4),
-                part(tag("c:dusts/redstone"), 2));
+                part(tag("c:dusts/redstone"), 4));
         assembly(
                 "fluid_manifold",
-                100,
-                part(tag("c:ingots/copper"), 6),
-                part(tag("c:ingots/iron"), 2),
+                140,
+                part(tag("c:ingots/copper"), 8),
+                part(tag("c:ingots/iron"), 4),
                 part(item("minecraft:piston"), 1),
-                part(item("minecraft:bucket"), 1));
+                part(item("minecraft:bucket"), 2));
         assembly(
                 "reinforced_drill_head",
-                160,
+                180,
                 part(item("ores_and_drills:drill_head"), 1),
                 part(tag("c:gems/diamond"), 3),
-                part(tag("c:ingots/iron"), 4));
+                part(tag("c:ingots/iron"), 6));
         assembly(
                 "precision_control",
                 180,
-                part(item("ores_and_drills:mechanical_drive"), 1),
+                part(tag("c:ingots/copper"), 4),
                 part(tag("c:ingots/gold"), 4),
-                part(tag("c:dusts/redstone"), 8),
-                part(tag("c:gems/quartz"), 4),
+                part(tag("c:dusts/redstone"), 6),
+                part(tag("c:gems/quartz"), 2),
                 part(item("minecraft:comparator"), 1));
 
         assembly(
                 "exploration_drill",
-                200,
-                part(item("ores_and_drills:drill_frame"), 1),
-                part(item("ores_and_drills:electric_motor"), 1),
-                part(item("ores_and_drills:drill_head"), 1),
-                part(tag("c:dusts/redstone"), 4),
-                part(tag("c:glass_blocks/colorless"), 1));
+                340,
+                part(item("ores_and_drills:drill_frame"), 3),
+                part(item("ores_and_drills:electric_motor"), 2),
+                part(item("ores_and_drills:precision_control"), 1),
+                part(item("minecraft:amethyst_shard"), 4),
+                part(tag("c:glass_blocks/colorless"), 3));
         assembly(
                 "electric_mining_drill",
-                240,
+                200,
                 part(item("ores_and_drills:drill_frame"), 2),
                 part(item("ores_and_drills:electric_motor"), 1),
                 part(item("ores_and_drills:drill_head"), 2),
-                part(item("ores_and_drills:mechanical_drive"), 1),
-                part(tag("c:ingots/copper"), 4));
+                part(tag("c:ingots/copper"), 6),
+                part(tag("c:dusts/redstone"), 2));
         assembly(
                 "advanced_mining_drill",
-                360,
-                part(item("ores_and_drills:drill_frame"), 4),
+                400,
+                part(item("ores_and_drills:drill_frame"), 5),
                 part(item("ores_and_drills:electric_motor"), 2),
                 part(item("ores_and_drills:reinforced_drill_head"), 2),
                 part(item("ores_and_drills:fluid_manifold"), 1),
@@ -137,22 +137,94 @@ public final class AssemblyRecipeProvider implements DataProvider {
                 part(tag("c:ingots/iron"), 8));
         assembly(
                 "ultimate_mining_drill",
-                480,
-                part(item("ores_and_drills:drill_frame"), 8),
+                640,
+                part(item("ores_and_drills:drill_frame"), 10),
                 part(item("ores_and_drills:electric_motor"), 4),
                 part(item("ores_and_drills:reinforced_drill_head"), 4),
                 part(item("ores_and_drills:fluid_manifold"), 2),
-                part(item("ores_and_drills:precision_control"), 2),
-                part(tag("c:ingots/netherite"), 2));
+                part(item("ores_and_drills:precision_control"), 3),
+                part(tag("c:ingots/netherite"), 3));
         assembly(
                 "seismic_survey_station",
-                400,
-                part(item("ores_and_drills:drill_frame"), 4),
-                part(item("ores_and_drills:electric_motor"), 2),
-                part(item("ores_and_drills:mechanical_drive"), 2),
-                part(item("ores_and_drills:fluid_manifold"), 1),
+                240,
+                part(item("ores_and_drills:drill_frame"), 3),
+                part(item("ores_and_drills:electric_motor"), 1),
+                part(tag("c:ingots/copper"), 8),
+                part(tag("c:dusts/redstone"), 6),
+                part(item("minecraft:amethyst_shard"), 2),
+                part(item("minecraft:comparator"), 1));
+
+        assemblyAtExistingId(
+                "speed_module_1",
+                100,
+                part(tag("c:ingots/copper"), 4),
+                part(tag("c:dusts/redstone"), 4),
+                part(tag("c:ingots/iron"), 2));
+        assemblyAtExistingId(
+                "speed_module_2",
+                150,
+                part(item("ores_and_drills:speed_module_1"), 1),
                 part(item("ores_and_drills:precision_control"), 1),
-                part(item("minecraft:anvil"), 1));
+                part(item("minecraft:repeater"), 2));
+        assemblyAtExistingId(
+                "speed_module_3",
+                200,
+                part(item("ores_and_drills:speed_module_2"), 1),
+                part(item("ores_and_drills:electric_motor"), 1),
+                part(tag("c:ingots/gold"), 4),
+                part(tag("c:dusts/redstone"), 4));
+        assemblyAtExistingId(
+                "productivity_module_1",
+                100,
+                part(tag("c:ingots/gold"), 4),
+                part(tag("c:dusts/redstone"), 4),
+                part(tag("c:ingots/iron"), 2));
+        assemblyAtExistingId(
+                "productivity_module_2",
+                150,
+                part(item("ores_and_drills:productivity_module_1"), 1),
+                part(item("ores_and_drills:precision_control"), 1),
+                part(item("minecraft:glowstone_dust"), 4));
+        assemblyAtExistingId(
+                "productivity_module_3",
+                200,
+                part(item("ores_and_drills:productivity_module_2"), 1),
+                part(item("ores_and_drills:reinforced_drill_head"), 1),
+                part(tag("c:ingots/gold"), 4),
+                part(tag("c:dusts/redstone"), 4));
+        assemblyAtExistingId(
+                "efficiency_module_1",
+                100,
+                part(item("minecraft:amethyst_shard"), 4),
+                part(tag("c:dusts/redstone"), 4),
+                part(tag("c:ingots/iron"), 2));
+        assemblyAtExistingId(
+                "efficiency_module_2",
+                150,
+                part(item("ores_and_drills:efficiency_module_1"), 1),
+                part(item("ores_and_drills:precision_control"), 1),
+                part(tag("c:ingots/copper"), 8));
+        assemblyAtExistingId(
+                "efficiency_module_3",
+                200,
+                part(item("ores_and_drills:efficiency_module_2"), 1),
+                part(item("ores_and_drills:fluid_manifold"), 1),
+                part(tag("c:ingots/gold"), 4),
+                part(tag("c:dusts/redstone"), 4));
+        assemblyAtExistingId(
+                "seismic_upgrade_module",
+                140,
+                part(tag("c:ingots/copper"), 4),
+                part(tag("c:ingots/gold"), 2),
+                part(tag("c:dusts/redstone"), 4),
+                part(item("minecraft:amethyst_shard"), 2));
+        assemblyAtExistingId(
+                "cave_analyzer_module",
+                160,
+                part(tag("c:ingots/iron"), 4),
+                part(tag("c:dusts/redstone"), 4),
+                part(item("minecraft:spyglass"), 1),
+                part(tag("c:ingots/copper"), 3));
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
 
@@ -206,6 +278,20 @@ public final class AssemblyRecipeProvider implements DataProvider {
     }
 
     private void assembly(String name, int ticks, JsonObject... parts) {
+        assembly(
+                name.equals("exploration_drill") || name.equals("seismic_survey_station")
+                        ? name
+                        : "assembly/" + name,
+                name,
+                ticks,
+                parts);
+    }
+
+    private void assemblyAtExistingId(String name, int ticks, JsonObject... parts) {
+        assembly(name, name, ticks, parts);
+    }
+
+    private void assembly(String path, String name, int ticks, JsonObject... parts) {
         JsonObject recipe = new JsonObject();
         recipe.addProperty("type", "ores_and_drills:drill_assembly");
         recipe.addProperty("duration", ticks);
@@ -213,12 +299,8 @@ public final class AssemblyRecipeProvider implements DataProvider {
         for (JsonObject part : parts) ingredients.add(part);
         recipe.add("parts", ingredients);
         recipe.add("result", result(name));
-        // Converted vanilla recipes keep their IDs so datapack overrides remain compatible.
-        save(
-                name.equals("exploration_drill") || name.equals("seismic_survey_station")
-                        ? name
-                        : "assembly/" + name,
-                recipe);
+        // Converted crafting recipes keep their IDs for datapack overrides.
+        save(path, recipe);
     }
 
     private static JsonObject part(JsonElement ingredient, int count) {

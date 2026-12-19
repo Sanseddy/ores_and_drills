@@ -1,6 +1,5 @@
 {
-  "type": "ores_and_drills:drill_assembly",
-  "duration": 240,
+  "duration": 200,
   "parts": [
     {
       "count": 2,
@@ -21,20 +20,21 @@
       }
     },
     {
-      "count": 1,
+      "count": 6,
       "ingredient": {
-        "item": "ores_and_drills:mechanical_drive"
+        "tag": "c:ingots/copper"
       }
     },
     {
-      "count": 4,
+      "count": 2,
       "ingredient": {
-        "tag": "c:ingots/copper"
+        "tag": "c:dusts/redstone"
       }
     }
   ],
   "result": {
     "count": 1,
     "id": "ores_and_drills:electric_mining_drill"
-  }
+  },
+  "type": "ores_and_drills:drill_assembly"
 }

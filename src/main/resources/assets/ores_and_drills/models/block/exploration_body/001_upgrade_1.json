@@ -1,0 +1,102 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "ores_and_drills:block/focused_seismic_particle_plate_00",
+    "atlas": "ores_and_drills:block/focused_seismic_station_atlas"
+  },
+  "elements": [
+    {
+      "name": "Geophone receiver",
+      "from": [
+        9,
+        3,
+        0
+      ],
+      "to": [
+        15,
+        13,
+        1
+      ],
+      "faces": {
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            2.0,
+            8.833333333333334,
+            2.1875,
+            9.25
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            1.75,
+            8.833333333333334,
+            1.78125,
+            9.25
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            1.96875,
+            8.833333333333334,
+            2.0,
+            9.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Receiver hood",
+      "from": [
+        8,
+        13,
+        0
+      ],
+      "to": [
+        16,
+        14,
+        1
+      ],
+      "faces": {
+        "south": {
+          "texture": "#atlas",
+          "uv": [
+            2.625,
+            8.833333333333334,
+            2.875,
+            8.875
+          ]
+        },
+        "east": {
+          "texture": "#atlas",
+          "uv": [
+            2.3125,
+            8.833333333333334,
+            2.34375,
+            8.875
+          ]
+        },
+        "west": {
+          "texture": "#atlas",
+          "uv": [
+            2.59375,
+            8.833333333333334,
+            2.625,
+            8.875
+          ]
+        },
+        "down": {
+          "texture": "#atlas",
+          "uv": [
+            2.84375,
+            8.791666666666666,
+            2.59375,
+            8.833333333333334
+          ]
+        }
+      }
+    }
+  ]
+}

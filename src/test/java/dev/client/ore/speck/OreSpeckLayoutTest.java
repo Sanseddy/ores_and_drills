@@ -196,6 +196,29 @@ class OreSpeckLayoutTest {
     }
 
     @Test
+    void solidOreBreaksTheHostBorderEvenAtTheLowestStage() {
+        for (int size : new int[]{16, 32}) {
+            int[] colors = new int[size * size];
+            for (int i = 0; i < colors.length; i++) colors[i] = 0xFF604020 + i % 16;
+            OreSpeckAnalysis analysis = OreSpeckAnalysis.solidSurface(new ArgbImage(size, size, colors), size);
+            for (int variant = 0; variant < 12; variant++) {
+                for (int seed = 0; seed < 8; seed++) {
+                    OreSpeckLayout layout = OreSpeckLayout.planVariant(analysis, SEED + seed, 1.6D, variant);
+                    int[] first = layout.renderOreForStage(0).pixels();
+                    int contacts = 0;
+                    for (int i = 1; i < size - 1; i++) {
+                        if (first[i] != 0) contacts |= 1;
+                        if (first[(size - 1) * size + i] != 0) contacts |= 2;
+                        if (first[i * size] != 0) contacts |= 4;
+                        if (first[i * size + size - 1] != 0) contacts |= 8;
+                    }
+                    assertTrue(contacts != 0, "variant " + variant + ", seed " + seed);
+                }
+            }
+        }
+    }
+
+    @Test
     void overfillAddsMostlySmallExtrasThatMayUseTheWholeTexture() {
         OreSpeckAnalysis analysis = SpeckTestTextures.exampleAnalysis();
         OreSpeckLayout layout = plan(analysis);

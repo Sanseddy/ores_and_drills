@@ -54,16 +54,16 @@ public final class SeismicSurveyConfig {
                         .defineInRange("detailed_radius", 512, 64, 2048);
         REGIONAL_DURATION_TICKS =
                 builder.comment("Length of a regional survey in ticks (20 ticks = 1 second).")
-                        .defineInRange("regional_duration_ticks", 1200, 100, 72000);
+                        .defineInRange("regional_duration_ticks", 1100, 100, 72000);
         DETAILED_DURATION_TICKS =
                 builder.comment("Length of a detailed survey in ticks.")
-                        .defineInRange("detailed_duration_ticks", 600, 100, 72000);
+                        .defineInRange("detailed_duration_ticks", 550, 100, 72000);
         REGIONAL_ENERGY_PER_TICK =
                 builder.comment("FE used per tick while a regional survey is pulsing.")
-                        .defineInRange("regional_energy_per_tick", 80, 0, 1_000_000);
+                        .defineInRange("regional_energy_per_tick", 100, 0, 1_000_000);
         DETAILED_ENERGY_PER_TICK =
                 builder.comment("FE used per tick while a detailed survey is pulsing.")
-                        .defineInRange("detailed_energy_per_tick", 60, 0, 1_000_000);
+                        .defineInRange("detailed_energy_per_tick", 72, 0, 1_000_000);
         STATION_ENERGY_CAPACITY =
                 builder.comment("Energy buffer of the station, in FE.")
                         .defineInRange("station_energy_capacity", 120_000, 1_000, 100_000_000);
@@ -112,16 +112,16 @@ public final class SeismicSurveyConfig {
 
         builder.push("exploration_drill");
         DRILL_ENERGY_PER_TICK =
-                builder.comment("FE used per tick while the exploration drill is drilling.")
-                        .defineInRange("energy_per_tick", 40, 0, 1_000_000);
+                builder.comment("FE used per tick during a focused seismic scan.")
+                        .defineInRange("energy_per_tick", 56, 0, 1_000_000);
         DRILL_ENERGY_CAPACITY =
-                builder.comment("Energy buffer of the exploration drill, in FE.")
-                        .defineInRange("energy_capacity", 40_000, 1_000, 100_000_000);
+                builder.comment("Energy buffer of the precision seismic station, in FE.")
+                        .defineInRange("energy_capacity", 64_000, 1_000, 100_000_000);
         DRILL_TICKS_PER_BLOCK =
-                builder.comment("Ticks the drill needs to core one block of depth.")
+                builder.comment("Ticks needed to measure one 4x4 depth layer.")
                         .defineInRange("ticks_per_block", 4, 1, 200);
         DRILL_MAX_DEPTH =
-                builder.comment("Deepest a borehole goes below the drill, in blocks.")
+                builder.comment("Depth limit of the focused seismic scan, in blocks.")
                         .defineInRange("max_depth", 256, 8, 512);
         builder.pop();
         SPEC = builder.build();
