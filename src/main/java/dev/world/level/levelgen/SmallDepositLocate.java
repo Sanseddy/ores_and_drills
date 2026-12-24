@@ -1,6 +1,7 @@
 package dev.world.level.levelgen;
 
 import dev.config.OreGenerationMode;
+import dev.config.OreVeinSizes;
 import dev.registry.ModAttachments;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -45,6 +46,11 @@ final class SmallDepositLocate {
             ResourceLocation effectiveOre,
             OreDepositTier tier,
             BlockPos origin) {
+        if (effectiveOre == null
+                || tier == null
+                || !OreVeinSizes.allows(effectiveOre, tier.index())) {
+            return null;
+        }
         LevelChunk chunk = level.getChunkSource().getChunkNow(chunkX, chunkZ);
         if (chunk == null) {
             return null;
@@ -63,6 +69,7 @@ final class SmallDepositLocate {
                 (pos, entry) -> {
                     if (entry.tier() != tier.index()
                             || entry.remainingOre() <= 0
+                            || !chunk.getBlockState(pos).is(dev.registry.ModBlocks.ORE_DEPOSIT.get())
                             || entry.oreIndex() < 0
                             || entry.oreIndex() >= ores.size()
                             || !material.equals(materialOf(ores.get(entry.oreIndex())))) {
@@ -80,7 +87,9 @@ final class SmallDepositLocate {
         BlockPos pos = nearest[0];
         Direction exposed = null;
         for (Direction direction : Direction.Plane.HORIZONTAL) {
-            if (CaveWallDetector.isOpenCaveSpace(level.getBlockState(pos.relative(direction)))) {
+            BlockPos adjacent = pos.relative(direction);
+            LevelChunk neighbor = level.getChunkSource().getChunkNow(adjacent.getX() >> 4, adjacent.getZ() >> 4);
+            if (neighbor != null && CaveWallDetector.isOpenCaveSpace(neighbor.getBlockState(adjacent))) {
                 exposed = direction.getOpposite();
                 break;
             }
@@ -112,6 +121,11 @@ final class SmallDepositLocate {
             int chunkZ,
             ResourceLocation effectiveOre,
             OreDepositTier tier) {
+        if (effectiveOre == null
+                || tier == null
+                || !OreVeinSizes.allows(effectiveOre, tier.index())) {
+            return List.of();
+        }
         return SmallDepositAttemptPlanner.predict(
                 level, chunkX, chunkZ, materialOf(effectiveOre), effectiveOre, tier);
     }

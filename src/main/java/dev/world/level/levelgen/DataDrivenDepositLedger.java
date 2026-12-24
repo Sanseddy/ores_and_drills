@@ -74,6 +74,23 @@ public final class DataDrivenDepositLedger extends FastSavedData {
         }
     }
 
+    synchronized void removeUnplaced(String instanceKey, long center) {
+        List<Long> centers = placed.get(instanceKey);
+        if (centers == null || !centers.remove(Long.valueOf(center))) return;
+        if (centers.isEmpty()) placed.remove(instanceKey);
+        setDirty();
+    }
+
+    synchronized void relocatePlaced(String instanceKey, long before, BlockPos after) {
+        List<Long> centers = placed.get(instanceKey);
+        if (centers == null) return;
+        int index = centers.indexOf(before);
+        if (index >= 0 && before != after.asLong()) {
+            centers.set(index, after.asLong());
+            setDirty();
+        }
+    }
+
     private static boolean tooClose(List<Long> centers, BlockPos center, int spacing) {
         long spacingSquared = (long) spacing * spacing;
         for (long packed : centers) {

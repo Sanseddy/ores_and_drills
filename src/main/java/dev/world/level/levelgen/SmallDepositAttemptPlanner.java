@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreDepositConfig;
 import dev.registry.ModBlockTags;
@@ -236,7 +237,7 @@ public final class SmallDepositAttemptPlanner {
             ResourceLocation oreId,
             OreDepositTier tier,
             Map<String, Map<ResourceLocation, OreDepositFeature.Configuration>> bySource) {
-        if (bySource.isEmpty()) {
+        if (bySource.isEmpty() || !OreVeinSizes.allows(oreId, tier.index())) {
             return List.of();
         }
         ChunkGenerator generator = level.getChunkSource().getGenerator();
@@ -269,7 +270,8 @@ public final class SmallDepositAttemptPlanner {
                 BlockPos pos = stream.positions().get(index);
                 OreDepositFeature.Configuration config =
                         source.getValue().get(noiseBiome(level, pos));
-                if (config == null) {
+                if (config == null
+                        || !OreDepositFeature.allowsOreTargets(config.targets(), tier.index())) {
                     continue;
                 }
                 double lambda =

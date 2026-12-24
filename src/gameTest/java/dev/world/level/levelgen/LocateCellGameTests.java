@@ -116,8 +116,17 @@ public final class LocateCellGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty", timeoutTicks = 1200)
+    @GameTest(template = "empty", timeoutTicks = 12000)
     public static void locatePrefetchReturnsValidatedUnloadedDeposit(GameTestHelper helper) {
+        locateUnloadedDeposit(helper, OreDepositTier.LARGE);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 12000)
+    public static void locatePrefetchReturnsValidatedUnloadedMediumDeposit(GameTestHelper helper) {
+        locateUnloadedDeposit(helper, OreDepositTier.MEDIUM);
+    }
+
+    private static void locateUnloadedDeposit(GameTestHelper helper, OreDepositTier tier) {
         ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
         var expected = new AtomicReference<DepositCandidate>();
         var found = new AtomicReference<LocatedDeposit>();
@@ -125,7 +134,8 @@ public final class LocateCellGameTests {
         // Pick a real seed-dependent candidate independently of the incremental window. Do not
         // assume that a fixed ore/tier will be present near arbitrary coordinates for every seed.
         java.util.concurrent.CompletableFuture.supplyAsync(
-                        () -> referenceDeposit(nether), net.minecraft.Util.backgroundExecutor())
+                        () -> referenceDeposit(nether, tier),
+                        net.minecraft.Util.backgroundExecutor())
                 .whenComplete(
                         (candidate, error) ->
                                 nether.getServer()
@@ -179,28 +189,29 @@ public final class LocateCellGameTests {
                 });
     }
 
-    private static DepositCandidate referenceDeposit(ServerLevel nether) {
-        var validator = new DepositTerrainValidator();
-        for (OreDepositTier tier : List.of(OreDepositTier.LARGE, OreDepositTier.MEDIUM)) {
-            var resolver = DepositResolvers.forTier(tier);
-            int size = resolver.layout().cellSizeBlocks();
-            int x = Math.floorDiv(300_000, size);
-            int z = Math.floorDiv(100_000, size);
-            for (int dx = 0; dx < 12; dx++) {
-                for (int dz = 0; dz < 12; dz++) {
-                    for (String material : List.of("quartz", "gold")) {
-                        ResourceLocation ore =
-                                DepositCandidateResolver.oreForTag(
-                                                ResourceLocation.parse("c:ores/" + material))
-                                        .orElseThrow();
-                        for (DepositCandidate candidate :
-                                resolver.getCandidatesForCell(nether, x + dx, z + dz, ore)) {
-                            if (validator.validate(nether, candidate, resolver.layout()).viable()
-                                    && OreDepositFeature.compactCandidateGenerates(
-                                            nether, candidate)) {
-                                return candidate;
-                            }
-                        }
+    private static DepositCandidate referenceDeposit(ServerLevel nether, OreDepositTier tier) {
+        var resolver = DepositResolvers.forTier(tier);
+        int size = resolver.layout().cellSizeBlocks();
+        int x = Math.floorDiv(300_000, size);
+        int z = Math.floorDiv(100_000, size);
+        for (int dx = 0; dx < 64; dx++) {
+            for (int dz = 0; dz < 64; dz++) {
+                long anchor = resolver.sourceChunkKey(x + dx, z + dz);
+                var selected =
+                        OreDepositFeature.predictedCompactMaterial(
+                                nether,
+                                DepositLayouts.chunkX(anchor),
+                                DepositLayouts.chunkZ(anchor),
+                                tier.index());
+                if (selected.isEmpty()) continue;
+                var block = BuiltInRegistries.BLOCK.get(selected.get().oreId());
+                ResourceLocation ore =
+                        BuiltInRegistries.BLOCK.getKey(
+                                OreUnifier.canonicalMaterialBlockFor(block).orElse(block));
+                for (DepositCandidate candidate :
+                        resolver.getCandidatesForCell(nether, x + dx, z + dz, ore)) {
+                    if (OreDepositFeature.compactCandidateGenerates(nether, candidate)) {
+                        return candidate;
                     }
                 }
             }

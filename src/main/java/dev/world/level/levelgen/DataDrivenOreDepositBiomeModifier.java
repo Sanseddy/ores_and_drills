@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.config.OreVeinSizes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -195,7 +196,8 @@ public record DataDrivenOreDepositBiomeModifier(
             }
             for (Map.Entry<String, TierSettings> entry : sizes.entrySet()) {
                 OreDepositTier tier = OreDepositTier.fromName(entry.getKey()).orElseThrow();
-                if (!isWinner(biome, ore, tier)) {
+                if (!OreDepositFeature.allowsOre(ore, tier.index())
+                        || !isWinner(biome, ore, tier)) {
                     continue;
                 }
                 TierSettings tierSettings = entry.getValue();
@@ -366,6 +368,9 @@ public record DataDrivenOreDepositBiomeModifier(
      */
     static BlockPos findClosestAllowedBiome(
             ServerLevel level, BlockPos origin, Block ore, OreDepositTier tier, int radius) {
+        if (ore == null || tier == null || !OreDepositFeature.allowsOre(ore, tier.index())) {
+            return null;
+        }
         List<DataDrivenOreDepositBiomeModifier> rules =
                 loadedRules(level).stream()
                         .filter(
@@ -414,6 +419,9 @@ public record DataDrivenOreDepositBiomeModifier(
     /** Resumable, order-identical counterpart of BiomeSource.findClosestBiome3d for /locate. */
     static AllowedBiomeSearch beginClosestAllowedBiomeSearch(
             ServerLevel level, BlockPos origin, Block ore, OreDepositTier tier, int radius) {
+        if (ore == null || tier == null || !OreDepositFeature.allowsOre(ore, tier.index())) {
+            return AllowedBiomeSearch.completed(null);
+        }
         List<DataDrivenOreDepositBiomeModifier> rules =
                 loadedRules(level).stream()
                         .filter(
@@ -538,13 +546,17 @@ public record DataDrivenOreDepositBiomeModifier(
      */
     static List<PlannedDeposit> plansForCell(
             ServerLevel level, int cellX, int cellZ, ResourceLocation oreId, OreDepositTier tier) {
-        if (!BuiltInRegistries.BLOCK.containsKey(oreId)) {
+        if (oreId == null
+                || !BuiltInRegistries.BLOCK.containsKey(oreId)
+                || !OreVeinSizes.allows(oreId, tier.index())) {
             return List.of();
         }
         Block requestedOre = BuiltInRegistries.BLOCK.get(oreId);
         Block ore = OreUnifier.canonicalMaterialBlockFor(requestedOre).orElse(requestedOre);
         ResourceLocation unifiedOreId = BuiltInRegistries.BLOCK.getKey(ore);
-        if (unifiedOreId == null) {
+        if (unifiedOreId == null
+                || !OreVeinSizes.allows(unifiedOreId, tier.index())
+                || !OreDepositFeature.allowsOre(ore, tier.index())) {
             return List.of();
         }
         List<DataDrivenOreDepositBiomeModifier> rules =

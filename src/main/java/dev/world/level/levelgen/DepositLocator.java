@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreGenerationMode;
 import java.util.HashMap;
@@ -48,12 +49,41 @@ public final class DepositLocator {
                 && DataDrivenOreDepositBiomeModifier.explicitlyConfigured(level, block);
     }
 
+    /**
+     * Whether the requested ore may be located at this tier: both the requested block id and its
+     * unified/canonical material block must allow the size.
+     */
+    public static boolean sizeAllows(ResourceLocation requestedOre, OreDepositTier tier) {
+        if (requestedOre == null || tier == null) {
+            return false;
+        }
+        if (!OreVeinSizes.allows(requestedOre, tier.index())) {
+            return false;
+        }
+        Block requestedBlock = BuiltInRegistries.BLOCK.get(requestedOre);
+        if (requestedBlock == null) {
+            return false;
+        }
+        Block unifiedBlock =
+                OreUnifier.canonicalMaterialBlockFor(requestedBlock).orElse(requestedBlock);
+        if (unifiedBlock == null) {
+            return false;
+        }
+        ResourceLocation effectiveOre = BuiltInRegistries.BLOCK.getKey(unifiedBlock);
+        return effectiveOre != null
+                && OreVeinSizes.allows(effectiveOre, tier.index())
+                && OreDepositFeature.allowsOre(requestedBlock, tier.index());
+    }
+
     public Optional<LocatedDeposit> findNearest(
             ServerLevel level,
             BlockPos origin,
             ResourceLocation requestedOre,
             OreDepositTier requestedTier,
             int searchRadius) {
+        if (!sizeAllows(requestedOre, requestedTier)) {
+            return Optional.empty();
+        }
         long searchRadiusSquared = (long) searchRadius * searchRadius;
         Block requestedBlock = BuiltInRegistries.BLOCK.get(requestedOre);
         Block unifiedBlock =

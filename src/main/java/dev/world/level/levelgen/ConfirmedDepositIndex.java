@@ -84,6 +84,19 @@ public final class ConfirmedDepositIndex extends FastSavedData {
         return slices != null && slices.contains(ChunkPos.asLong(chunkX, chunkZ));
     }
 
+    synchronized boolean hasCompactDeposit(long id) {
+        return compactSlices.containsKey(id) || forcedPlans.containsKey(id);
+    }
+
+    synchronized void confirmWhole(
+            DepositCandidate candidate, BlockPos actualBlock, int blocks,
+            int sections, Set<Long> chunks) {
+        if (hasCompactDeposit(candidate.depositId())) return;
+        compactSlices.put(candidate.depositId(), new HashSet<>(chunks));
+        add(new ConfirmedDeposit(candidate.depositId(), candidate.oreId(), candidate.tier(),
+                actualBlock, blocks, sections, null, false));
+    }
+
     synchronized boolean tryBeginSlice(long depositId, ChunkPos chunk) {
         if (hasSlice(depositId, chunk) || activeCompactChunks.containsKey(chunk.toLong()))
             return false;

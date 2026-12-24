@@ -6,6 +6,7 @@ import dev.config.ModPriorityOrder;
 import dev.config.OreDimensionOverrides;
 import dev.config.OreGenerationMode;
 import dev.config.OreOverrides;
+import dev.config.OreVeinSizes;
 import dev.config.OreWorldDisabledOres;
 import dev.world.level.storage.OreWorldSettingsHolder;
 import dev.world.level.levelgen.OreUnifier;
@@ -37,11 +38,13 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
     private static final String VANILLA_LIKE_GENERATION = "VanillaLikeGeneration";
     private static final String MOD_PRIORITIES = "ModPriorities";
     private static final String DISABLED_ORES = "DisabledOres";
+    @Unique private static final String VEIN_SIZE_OVERRIDES = "VeinSizeOverrides";
 
     @Unique private List<String> oresAndDrills$modPriorities = List.of();
     @Unique private List<String> oresAndDrills$oreOverrides = List.of();
     @Unique private List<String> oresAndDrills$oreDimensionOverrides = List.of();
     @Unique private boolean oresAndDrills$vanillaLikeGeneration;
+    @Unique private List<String> oresAndDrills$veinSizeOverrides = List.of();
     @Unique private List<String> oresAndDrills$disabledOres = List.of();
 
     @Inject(
@@ -59,6 +62,7 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
         oresAndDrills$setOreDimensionOverrides(OreDimensionOverrides.encoded());
         oresAndDrills$setVanillaLikeGeneration(OreGenerationMode.vanillaLikeGeneration());
         oresAndDrills$setDisabledOres(OreWorldDisabledOres.entries());
+        oresAndDrills$setVeinSizeOverrides(OreVeinSizes.encoded());
     }
 
     @Inject(method = "parse", at = @At("RETURN"))
@@ -96,6 +100,15 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
                 tag.get(ORES_AND_DRILLS_SETTINGS).get(VANILLA_LIKE_GENERATION).asBoolean(false);
         holder.oresAndDrills$setVanillaLikeGeneration(vanillaLike);
         OreGenerationMode.setVanillaLikeGeneration(vanillaLike);
+        List<String> sizeOverrides =
+                tag.get(ORES_AND_DRILLS_SETTINGS)
+                        .get(VEIN_SIZE_OVERRIDES)
+                        .asStream()
+                        .flatMap(value -> value.asString().result().stream())
+                        .toList();
+        holder.oresAndDrills$setVeinSizeOverrides(sizeOverrides);
+        OreVeinSizes.setOverrides(holder.oresAndDrills$veinSizeOverrides());
+        dev.world.level.levelgen.OreGenerationWeights.invalidateVeinSizeCache();
         List<String> disabledOres =
                 tag.get(ORES_AND_DRILLS_SETTINGS)
                         .get(DISABLED_ORES)
@@ -132,6 +145,11 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
         ListTag priorities = new ListTag();
         for (String mod : oresAndDrills$modPriorities) priorities.add(StringTag.valueOf(mod));
         settings.put(MOD_PRIORITIES, priorities);
+        ListTag sizeOverrides = new ListTag();
+        for (String entry : oresAndDrills$veinSizeOverrides) {
+            sizeOverrides.add(StringTag.valueOf(entry));
+        }
+        settings.put(VEIN_SIZE_OVERRIDES, sizeOverrides);
         nbt.put(ORES_AND_DRILLS_SETTINGS, settings);
     }
 
@@ -175,6 +193,17 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
     @Override
     public void oresAndDrills$setDisabledOres(List<String> entries) {
         oresAndDrills$disabledOres =
+                List.copyOf(entries == null ? List.of() : new ArrayList<>(entries));
+    }
+
+    @Override
+    public List<String> oresAndDrills$veinSizeOverrides() {
+        return oresAndDrills$veinSizeOverrides;
+    }
+
+    @Override
+    public void oresAndDrills$setVeinSizeOverrides(List<String> entries) {
+        oresAndDrills$veinSizeOverrides =
                 List.copyOf(entries == null ? List.of() : new ArrayList<>(entries));
     }
 

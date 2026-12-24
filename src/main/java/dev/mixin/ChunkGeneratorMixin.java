@@ -18,6 +18,7 @@ public abstract class ChunkGeneratorMixin {
             ChunkAccess chunk,
             StructureManager structureManager,
             CallbackInfo ci) {
+        chunk.setData(dev.registry.ModAttachments.INTACT_ORE_TERRAIN, true);
         DataDrivenOreDepositBiomeModifier.decorate(level, chunk, (ChunkGenerator) (Object) this);
     }
 }

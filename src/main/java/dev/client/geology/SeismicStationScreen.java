@@ -1228,7 +1228,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             double dz = point.mapZ() - site().getZ() - 0.5D;
             if (dx * dx + dz * dz <= radius * radius) {
                 marks.add(new LidarView.Mark(point.mapX(), point.center().getY() + 0.5D,
-                        point.mapZ(), 0xFF000000 | point.kind().rgb(), 6, true));
+                        point.mapZ(), 0xFF000000 | point.kind().rgb(), 4, true));
             }
         }
         SeismicSurveyListPayload list = list();

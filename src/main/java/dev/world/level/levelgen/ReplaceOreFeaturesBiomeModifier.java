@@ -551,7 +551,11 @@ public enum ReplaceOreFeaturesBiomeModifier implements BiomeModifier {
                         ? vanillaPlacementVein(
                                 oreData, placement, sourceSignature, firstCanonicalOre)
                         : null;
-        if (vanillaVein != null) {
+        boolean allowsTinyOrSmall =
+                OreDepositFeature.allowsOreTargets(depositTargets, OreDepositFeature.TIER_TINY)
+                        || OreDepositFeature.allowsOreTargets(
+                                depositTargets, OreDepositFeature.TIER_SMALL);
+        if (vanillaVein != null && allowsTinyOrSmall) {
             // The original placement chain is kept verbatim: Minecraft evaluates its count, rarity,
             // height provider and filters (including datapack and modded modifiers), and each
             // attempt builds a vein of the original shape out of deposit blocks.
@@ -572,7 +576,7 @@ public enum ReplaceOreFeaturesBiomeModifier implements BiomeModifier {
                             placement));
         }
 
-        if (vanillaVein == null) {
+        if (vanillaVein == null && allowsTinyOrSmall) {
             // One TINY/SMALL source per original feature: its stone and deepslate targets stay one
             // source, and different features of one material stay separate sources. The feature
             // runs once per chunk and evaluates the original modifiers itself with a stable seed,
@@ -611,6 +615,9 @@ public enum ReplaceOreFeaturesBiomeModifier implements BiomeModifier {
         for (int tier = OreDepositFeature.TIER_MEDIUM;
                 tier < OreDepositFeature.TIER_COUNT;
                 tier++) {
+            if (!OreDepositFeature.allowsOreTargets(depositTargets, tier)) {
+                continue;
+            }
             // The original chain is scanned for frequency, height and target metadata only.
             // Candidate existence itself is owned by OreDepositFeature's seed planner; keeping a
             // Count/Rarity/Noise modifier here would leave /locate unable to reproduce whether this

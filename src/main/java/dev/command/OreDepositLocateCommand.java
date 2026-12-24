@@ -145,13 +145,15 @@ public final class OreDepositLocateCommand {
         java.util.List<OreDepositTier> tiers =
                 requestedTier
                         .map(java.util.List::of)
-                        .orElse(
-                                java.util.Arrays.stream(OreDepositTier.values())
-                                        .filter(
-                                                tier ->
-                                                        DepositLocator.isLocatable(
-                                                                level, requestedOre, tier))
-                                        .toList());
+                        .orElseGet(
+                                () -> java.util.Arrays.stream(OreDepositTier.values()).toList())
+                        .stream()
+                        .filter(
+                                tier ->
+                                        DepositLocator.isLocatable(
+                                                level, requestedOre, tier))
+                        .filter(tier -> DepositLocator.sizeAllows(requestedOre, tier))
+                        .toList();
         OreDepositLocateService.SubmitResult submitted =
                 OreDepositLocateService.submit(
                         level,
@@ -240,6 +242,8 @@ public final class OreDepositLocateCommand {
                             case CONFIRMED -> "commands.ores_and_drills.locate.status.confirmed";
                             case SEED_PREDICTED ->
                                     "commands.ores_and_drills.locate.status.predicted";
+                            case PENDING_PLACEMENT ->
+                                    "commands.ores_and_drills.locate.status.pending";
                         });
         Component placement =
                 Component.translatable(
@@ -248,7 +252,7 @@ public final class OreDepositLocateCommand {
                                     result.candidate().wallDirection() != null
                                             ? "commands.ores_and_drills.locate.placement.wall"
                                             : "commands.ores_and_drills.locate.placement.underground";
-                            case SEED_PREDICTED ->
+                            case SEED_PREDICTED, PENDING_PLACEMENT ->
                                     "commands.ores_and_drills.locate.placement.underground";
                         });
         source.sendSuccess(

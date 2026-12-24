@@ -2,6 +2,8 @@ package dev.client.worldcreation;
 
 import dev.config.OreDimensionOverrides;
 import dev.config.OreOverrides;
+import dev.config.OreVeinSizes;
+import dev.world.level.levelgen.OreDepositTier;
 import dev.world.level.levelgen.OreSpawnDimensions;
 import dev.world.level.levelgen.OreUnifier;
 import java.util.ArrayList;
@@ -46,14 +48,25 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     private static final int CATEGORY_BACKGROUND = 0x60303030;
     private static final int CATEGORY_BACKGROUND_HOVERED = 0x80505050;
     private static final int CATEGORY_TEXT = 0xFFE0E0E0;
-    private static final int MIN_TABLE_WIDTH = 320;
-    private static final int MAX_TABLE_WIDTH = 600;
-    private static final int HORIZONTAL_MARGIN = 40;
-    private static final int MIN_LABEL_WIDTH = 110;
+    private static final int MAX_TABLE_WIDTH = 720;
+    private static final int ROW_HORIZONTAL_RESERVE = 28;
+    private static final int MIN_LABEL_WIDTH = 72;
     private static final int MAX_LABEL_WIDTH = 190;
-    private static final int MIN_DIMENSION_WIDTH = 70;
+    private static final int MIN_DIMENSION_WIDTH = 40;
     private static final int MAX_DIMENSION_WIDTH = 90;
+    private static final int MIN_VEIN_SIZE_WIDTH = 34;
+    private static final int MAX_VEIN_SIZE_WIDTH = 96;
     private static final int MAX_SLIDER_WIDTH = 110;
+    private static final int MIN_SLIDER_WIDTH = 22;
+    private static final int MIN_FALLBACK_LABEL_WIDTH = 42;
+    private static final int MIN_FALLBACK_COLUMN_WIDTH = 24;
+    private static final int VEIN_CELL_BOX_SIZE = 12;
+    private static final int VEIN_CELL_BOX_GAP = 2;
+    private static final int VEIN_CELL_MIN_WIDTH =
+            4 * VEIN_CELL_BOX_SIZE + 3 * VEIN_CELL_BOX_GAP + 22;
+    private static final int VEIN_MENU_OPTION_HEIGHT = 18;
+    private static final int VEIN_MENU_PADDING = 2;
+    private static final int VEIN_MENU_MIN_WIDTH = 140;
     private static final int SLIDER_GAP = 0;
     private static final double MULTIPLIER_MIN = 0.1D;
     private static final double MULTIPLIER_MAX = 5.0D;
@@ -67,15 +80,23 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     private final int rowWidth;
     private final int labelWidth;
     private final int dimensionWidth;
+    private final int veinSizeWidth;
     private final int sliderWidth;
     private final List<ModGroup> groups = new ArrayList<>();
     private final SquareToggle masterToggle = new SquareToggle(0, 0, true);
     private OreRow openDimensionRow;
+    private OreRow openVeinSizeRow;
 
     /**
      * Unsaved "ore|dimension" pairs carried over a screen rebuild; null reads the stored overrides.
      */
     private final Set<String> pendingDimensionDisabled;
+
+    /**
+     * Unsaved "ore|mask" size overrides carried over a screen rebuild; null reads the stored
+     * overrides.
+     */
+    private final Map<ResourceLocation, Integer> pendingVeinSizes;
 
     public OreOverrideList(
             Minecraft minecraft,
@@ -85,7 +106,17 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             List<Block> canonicalOres,
             Map<ResourceLocation, OreOverrides.OreOverride> initial,
             Set<ResourceLocation> initialDisabled) {
-        this(minecraft, width, height, y, canonicalOres, initial, initialDisabled, null, null);
+        this(
+                minecraft,
+                width,
+                height,
+                y,
+                canonicalOres,
+                initial,
+                initialDisabled,
+                null,
+                null,
+                null);
     }
 
     public OreOverrideList(
@@ -98,30 +129,94 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             Set<ResourceLocation> initialDisabled,
             Set<String> pendingDimensionDisabled,
             List<String> previewOrder) {
+        this(
+                minecraft,
+                width,
+                height,
+                y,
+                canonicalOres,
+                initial,
+                initialDisabled,
+                pendingDimensionDisabled,
+                null,
+                previewOrder);
+    }
+
+    public OreOverrideList(
+            Minecraft minecraft,
+            int width,
+            int height,
+            int y,
+            List<Block> canonicalOres,
+            Map<ResourceLocation, OreOverrides.OreOverride> initial,
+            Set<ResourceLocation> initialDisabled,
+            Set<String> pendingDimensionDisabled,
+            List<String> pendingVeinSizeOverrides,
+            List<String> previewOrder) {
         super(minecraft, width, height, y, rowHeightFor(canonicalOres));
         this.pendingDimensionDisabled = pendingDimensionDisabled;
+        this.pendingVeinSizes = parsePendingVeinSizes(pendingVeinSizeOverrides);
         setRenderHeader(true, HEADER_HEIGHT);
         int targetRowWidth =
-                Math.min(MAX_TABLE_WIDTH, Math.max(MIN_TABLE_WIDTH, width - HORIZONTAL_MARGIN));
-        this.labelWidth =
-                Math.min(MAX_LABEL_WIDTH, Math.max(MIN_LABEL_WIDTH, targetRowWidth * 30 / 100));
-        this.dimensionWidth =
+                Math.min(MAX_TABLE_WIDTH, Math.max(0, width - ROW_HORIZONTAL_RESERVE));
+        int labelWidth =
+                Math.min(
+                        MAX_LABEL_WIDTH,
+                        Math.max(MIN_LABEL_WIDTH, targetRowWidth * 30 / 100));
+        int dimensionWidth =
                 Math.min(
                         MAX_DIMENSION_WIDTH,
                         Math.max(MIN_DIMENSION_WIDTH, targetRowWidth * 16 / 100));
-        this.sliderWidth =
+        int veinSizeWidth =
+                Math.min(
+                        MAX_VEIN_SIZE_WIDTH,
+                        Math.max(MIN_VEIN_SIZE_WIDTH, targetRowWidth * 14 / 100));
+        int sliderWidth =
                 Math.min(
                         MAX_SLIDER_WIDTH,
                         Math.max(
-                                45,
-                                (targetRowWidth - labelWidth - dimensionWidth - 2 * SLIDER_GAP)
+                                0,
+                                (targetRowWidth
+                                                - CHECKBOX_COLUMN_WIDTH
+                                                - labelWidth
+                                                - dimensionWidth
+                                                - veinSizeWidth
+                                                - 2 * SLIDER_GAP)
                                         / 3));
-        this.rowWidth =
+        int rowWidth =
                 CHECKBOX_COLUMN_WIDTH
                         + labelWidth
                         + dimensionWidth
+                        + veinSizeWidth
                         + 3 * sliderWidth
                         + 2 * SLIDER_GAP;
+        // Very narrow screens can still overflow the preferred minimums; shrink the flexible
+        // columns before the row can pass the viewport or its scrollbar.
+        while (rowWidth > targetRowWidth) {
+            if (sliderWidth > MIN_SLIDER_WIDTH) {
+                sliderWidth--;
+                rowWidth -= 3;
+            } else if (labelWidth > MIN_FALLBACK_LABEL_WIDTH) {
+                labelWidth--;
+                rowWidth--;
+            } else if (dimensionWidth > MIN_FALLBACK_COLUMN_WIDTH) {
+                dimensionWidth--;
+                rowWidth--;
+            } else if (veinSizeWidth > MIN_FALLBACK_COLUMN_WIDTH) {
+                veinSizeWidth--;
+                rowWidth--;
+            } else if (sliderWidth > 0) {
+                sliderWidth--;
+                rowWidth -= 3;
+            } else {
+                break;
+            }
+        }
+        this.labelWidth = labelWidth;
+        this.dimensionWidth = dimensionWidth;
+        this.veinSizeWidth = veinSizeWidth;
+        this.sliderWidth = sliderWidth;
+        this.rowWidth = rowWidth;
 
         Map<String, List<ResourceLocation>> byMaterial = new LinkedHashMap<>();
         for (Block block : canonicalOres) {
@@ -298,9 +393,9 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     @Override
     protected int getScrollbarPosition() {
         // Vanilla anchors the scrollbar to the list's un-shifted row bounds, so it doesn't follow
-        // our TABLE_X_OFFSET and can end up past the widget's right edge (invisible) once the table
-        // is forced to MIN_TABLE_WIDTH on a narrow/high-GUI-scale screen. Deriving it from our own
-        // getRowRight() keeps it glued to the table, and clamping keeps it on-screen either way.
+        // our TABLE_X_OFFSET and can end up past the widget's right edge (invisible) on a
+        // narrow/high-GUI-scale screen. Deriving it from our own getRowRight() keeps it glued to
+        // the table, and clamping keeps it on-screen either way.
         return Math.min(getRowRight() + SCROLLBAR_GAP, getX() + getWidth() - SCROLLBAR_WIDTH);
     }
 
@@ -312,6 +407,10 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         return dimensionWidth;
     }
 
+    public int veinSizeWidth() {
+        return veinSizeWidth;
+    }
+
     public int sliderWidth() {
         return sliderWidth;
     }
@@ -321,6 +420,10 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     }
 
     public int frequencyColumnX(int rowLeft) {
+        return veinSizeColumnX(rowLeft) + veinSizeWidth;
+    }
+
+    public int veinSizeColumnX(int rowLeft) {
         return dimensionColumnX(rowLeft) + dimensionWidth;
     }
 
@@ -349,6 +452,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         super.renderWidget(guiGraphics, mouseX, mouseY, partialTick);
         renderStickyHeader(guiGraphics, mouseX, mouseY, partialTick);
         renderDimensionMenu(guiGraphics, mouseX, mouseY);
+        renderVeinSizeMenu(guiGraphics, mouseX, mouseY);
+        renderHeaderTooltip(guiGraphics, mouseX, mouseY);
     }
 
     @Override
@@ -361,6 +466,16 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             }
             if (!openDimensionRow.isDimensionCell(mouseX, mouseY)) {
                 openDimensionRow = null;
+            }
+        }
+        if (button == 0 && openVeinSizeRow != null) {
+            int option = veinSizeMenuOptionAt(openVeinSizeRow, mouseX, mouseY);
+            if (option >= 0) {
+                openVeinSizeRow.toggleVeinSize(OreDepositTier.fromIndex(option).orElseThrow());
+                return true;
+            }
+            if (!openVeinSizeRow.isVeinSizeCell(mouseX, mouseY)) {
+                openVeinSizeRow = null;
             }
         }
         if (button == 0 && isMasterToggleHit(mouseX, mouseY)) {
@@ -404,15 +519,105 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
 
     private static void renderSquareToggle(
             GuiGraphics graphics, int x, int y, boolean selected, boolean hovered) {
+        renderSquareToggle(graphics, x, y, selected, hovered, false);
+    }
+
+    private static void renderSquareToggle(
+            GuiGraphics graphics,
+            int x,
+            int y,
+            boolean selected,
+            boolean hovered,
+            boolean disabled) {
         int size = ENABLED_TOGGLE_SIZE;
         int borderWidth = 2;
-        int border = hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
+        int border = disabled ? 0xFF666666 : hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
         graphics.fill(x, y, x + size, y + borderWidth, border);
         graphics.fill(x, y + size - borderWidth, x + size, y + size, border);
         graphics.fill(x, y + borderWidth, x + borderWidth, y + size - borderWidth, border);
         graphics.fill(
                 x + size - borderWidth, y + borderWidth, x + size, y + size - borderWidth, border);
-        if (selected) graphics.fill(x + 4, y + 4, x + size - 4, y + size - 4, 0x80E0E0E0);
+        if (selected && !disabled) {
+            graphics.fill(x + 4, y + 4, x + size - 4, y + size - 4, 0x80E0E0E0);
+        }
+    }
+
+    private void renderVeinSizeMenu(GuiGraphics graphics, int mouseX, int mouseY) {
+        OreRow row = openVeinSizeRow;
+        if (row == null) return;
+        int x = veinSizeMenuX(row);
+        int y = veinSizeMenuY(row);
+        int width = veinSizeMenuWidth();
+        int height = veinSizeMenuHeight();
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, 400.0F);
+        graphics.fill(x, y, x + width, y + height, 0xF0101010);
+        graphics.renderOutline(x, y, width, height, 0xFFE0E0E0);
+        for (OreDepositTier tier : OreDepositTier.values()) {
+            int optionY = y + VEIN_MENU_PADDING + tier.index() * VEIN_MENU_OPTION_HEIGHT;
+            boolean allowed = row.isVeinSizeAllowed(tier);
+            boolean hovered =
+                    allowed
+                            && mouseX >= x
+                            && mouseX < x + width
+                            && mouseY >= optionY
+                            && mouseY < optionY + VEIN_MENU_OPTION_HEIGHT;
+            if (hovered) {
+                graphics.fill(
+                        x + 1, optionY, x + width - 1, optionY + VEIN_MENU_OPTION_HEIGHT, 0x60404040);
+            }
+            boolean enabled = row.isVeinSizeEnabled(tier);
+            renderSquareToggle(graphics, x + 3, optionY + 2, enabled, hovered, !allowed);
+            Component label =
+                    Component.translatable(
+                            "gui.ores_and_drills.ore_settings.vein_size."
+                                    + tier.serializedName());
+            drawScrollingLabel(
+                    graphics,
+                    label,
+                    x + 21,
+                    optionY + 5,
+                    width - 25,
+                    allowed ? 0xFFFFFFFF : 0xFF777777);
+        }
+        graphics.pose().popPose();
+    }
+
+    private int veinSizeMenuOptionAt(OreRow row, double mouseX, double mouseY) {
+        int x = veinSizeMenuX(row);
+        int y = veinSizeMenuY(row);
+        int width = veinSizeMenuWidth();
+        int height = veinSizeMenuHeight();
+        if (mouseX < x || mouseX >= x + width || mouseY < y || mouseY >= y + height) return -1;
+        if (mouseY < y + VEIN_MENU_PADDING) return -1;
+        int option = ((int) mouseY - y - VEIN_MENU_PADDING) / VEIN_MENU_OPTION_HEIGHT;
+        return option >= 0 && option < OreDepositTier.values().length ? option : -1;
+    }
+
+    private int veinSizeMenuY(OreRow row) {
+        int height = veinSizeMenuHeight();
+        int below = row.lastTop + row.lastHeight;
+        int preferred = below + height <= getY() + this.height ? below : row.lastTop - height;
+        int minY = getY() + HEADER_HEIGHT;
+        int maxY = getY() + this.height - height;
+        if (maxY < minY) return Math.max(getY(), Math.min(preferred, getY()));
+        return Math.max(minY, Math.min(preferred, maxY));
+    }
+
+    private int veinSizeMenuX(OreRow row) {
+        int width = veinSizeMenuWidth();
+        int preferred = veinSizeColumnX(row.lastLeft);
+        int minX = getX() + 2;
+        int maxX = getX() + getWidth() - width - 2;
+        return Math.max(minX, Math.min(preferred, Math.max(minX, maxX)));
+    }
+
+    private int veinSizeMenuWidth() {
+        return Math.max(veinSizeWidth, VEIN_MENU_MIN_WIDTH);
+    }
+
+    private int veinSizeMenuHeight() {
+        return OreDepositTier.values().length * VEIN_MENU_OPTION_HEIGHT + 2 * VEIN_MENU_PADDING;
     }
 
     private int dimensionMenuOptionAt(OreRow row, double mouseX, double mouseY) {
@@ -508,6 +713,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         int rowRight = rowLeft + getRowWidth();
         int labelX = labelColumnX(rowLeft);
         int dimensionX = dimensionColumnX(rowLeft);
+        int veinSizeX = veinSizeColumnX(rowLeft);
         int frequencyX = frequencyColumnX(rowLeft);
         int sizeX = sizeColumnX(rowLeft);
         int richnessX = richnessColumnX(rowLeft);
@@ -518,6 +724,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         guiGraphics.vLine(rowLeft, headerY, headerBottom, HEADER_BORDER);
         guiGraphics.vLine(labelX, headerY, headerBottom, HEADER_BORDER);
         guiGraphics.vLine(dimensionX, headerY, headerBottom, HEADER_BORDER);
+        guiGraphics.vLine(veinSizeX, headerY, headerBottom, HEADER_BORDER);
         guiGraphics.vLine(frequencyX, headerY, headerBottom, HEADER_BORDER);
         guiGraphics.vLine(sizeX - SLIDER_GAP / 2, headerY, headerBottom, HEADER_BORDER);
         guiGraphics.vLine(richnessX - SLIDER_GAP / 2, headerY, headerBottom, HEADER_BORDER);
@@ -529,36 +736,65 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         masterToggle.render(guiGraphics, mouseX, mouseY, partialTick);
 
         int textY = headerY + 9;
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable("gui.ores_and_drills.ore_settings.column_ore"),
-                labelX + 4,
-                textY,
-                HEADER_TEXT);
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable("gui.ores_and_drills.ore_settings.column_dimension"),
-                dimensionX + 4,
-                textY,
-                HEADER_TEXT);
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable("gui.ores_and_drills.ore_settings.column_frequency"),
-                frequencyX + 4,
-                textY,
-                HEADER_TEXT);
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable("gui.ores_and_drills.ore_settings.column_size"),
-                sizeX + 4,
-                textY,
-                HEADER_TEXT);
-        guiGraphics.drawString(
-                Minecraft.getInstance().font,
-                Component.translatable("gui.ores_and_drills.ore_settings.column_richness"),
-                richnessX + 4,
-                textY,
-                HEADER_TEXT);
+        Font font = Minecraft.getInstance().font;
+        for (HeaderCell cell : headerCells(rowLeft)) {
+            guiGraphics.drawString(
+                    font,
+                    fit(cell.label(), Math.max(0, cell.width() - 8)),
+                    cell.x() + 4,
+                    textY,
+                    HEADER_TEXT);
+        }
+    }
+
+    private List<HeaderCell> headerCells(int rowLeft) {
+        return List.of(
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_ore"),
+                        labelColumnX(rowLeft),
+                        labelWidth),
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_dimension"),
+                        dimensionColumnX(rowLeft),
+                        dimensionWidth),
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_vein_sizes"),
+                        veinSizeColumnX(rowLeft),
+                        veinSizeWidth),
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_frequency"),
+                        frequencyColumnX(rowLeft),
+                        sliderWidth),
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_size"),
+                        sizeColumnX(rowLeft),
+                        sliderWidth),
+                new HeaderCell(
+                        Component.translatable(
+                                "gui.ores_and_drills.ore_settings.column_richness"),
+                        richnessColumnX(rowLeft),
+                        sliderWidth));
+    }
+
+    private void renderHeaderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (mouseY < getY() || mouseY >= getY() + HEADER_HEIGHT) {
+            return;
+        }
+        Font font = Minecraft.getInstance().font;
+        for (HeaderCell cell : headerCells(getRowLeft())) {
+            if (mouseX < cell.x() || mouseX >= cell.x() + cell.width()) {
+                continue;
+            }
+            if (font.width(cell.label()) > Math.max(0, cell.width() - 8)) {
+                graphics.renderTooltip(font, cell.label(), mouseX, mouseY);
+            }
+            return;
+        }
     }
 
     /** Every member block id of a material row whose toggle got disabled. */
@@ -610,6 +846,44 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             }
         }
         return result;
+    }
+
+    /**
+     * Explicit per-ore vein-size masks that differ from the ore's allowed default. A cleared mask
+     * is written as {@code ore|0} so it stays distinct from an absent override.
+     */
+    public List<String> collectVeinSizeOverrides() {
+        List<String> result = new ArrayList<>();
+        for (ModGroup group : groups) {
+            for (OreRow row : group.rows) {
+                for (ResourceLocation member : row.members) {
+                    int allowed = OreVeinSizes.allowedMask(member);
+                    int mask = row.veinSizeMask(member) & allowed & OreVeinSizes.ALL;
+                    if (mask != allowed) {
+                        result.add(member + "|" + mask);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static Map<ResourceLocation, Integer> parsePendingVeinSizes(List<String> encoded) {
+        if (encoded == null) return null;
+        Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
+        for (String entry : encoded) {
+            if (entry == null) continue;
+            int split = entry.indexOf('|');
+            if (split <= 0 || split != entry.lastIndexOf('|')) continue;
+            ResourceLocation id = ResourceLocation.tryParse(entry.substring(0, split));
+            if (id == null) continue;
+            try {
+                parsed.put(id, Integer.parseInt(entry.substring(split + 1)));
+            } catch (NumberFormatException ignored) {
+                // Malformed pending entries fall back to the default mask.
+            }
+        }
+        return Map.copyOf(parsed);
     }
 
     public abstract static class Entry extends ContainerObjectSelectionList.Entry<Entry> {}
@@ -677,6 +951,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         private final DimensionInfo dimensionInfo;
         private final List<ResourceLocation> members;
         private final Map<ResourceLocation, Boolean> dimensionEnabled = new LinkedHashMap<>();
+        private final Map<ResourceLocation, Integer> veinSizeMasks = new LinkedHashMap<>();
+        private final int allowedVeinSizeBits;
         private final SquareToggle enabledToggle;
         private final MultiplierSlider frequencySlider;
         private final MultiplierSlider sizeSlider;
@@ -701,6 +977,17 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                                                                 member, option.id()));
                 dimensionEnabled.put(option.id(), enabled);
             }
+            int allowedVeinBits = OreVeinSizes.ALL;
+            for (ResourceLocation member : members) {
+                int allowed = OreVeinSizes.allowedMask(member);
+                allowedVeinBits &= allowed;
+                int mask =
+                        pendingVeinSizes != null
+                                ? pendingVeinSizes.getOrDefault(member, allowed)
+                                : OreVeinSizes.configuredMask(member);
+                veinSizeMasks.put(member, mask & allowed & OreVeinSizes.ALL);
+            }
+            this.allowedVeinSizeBits = allowedVeinBits & OreVeinSizes.ALL;
             this.enabledToggle = new SquareToggle(0, 0, data.enabled());
             int widgetWidth = sliderWidth - SLIDER_INSET * 2 - 1;
             this.frequencySlider =
@@ -761,6 +1048,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             guiGraphics.hLine(left, left + rowWidth, top + height - 1, ROW_BORDER);
             guiGraphics.vLine(labelColumnLeft, top, top + height - 1, ROW_BORDER);
             guiGraphics.vLine(dimensionColumnX(left), top, top + height - 1, ROW_BORDER);
+            guiGraphics.vLine(veinSizeColumnX(left), top, top + height - 1, ROW_BORDER);
             guiGraphics.vLine(frequencyColumnX(left), top, top + height - 1, ROW_BORDER);
             guiGraphics.vLine(
                     sizeColumnX(left) - SLIDER_GAP / 2, top, top + height - 1, ROW_BORDER);
@@ -780,6 +1068,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                     centeredTextY(top, height),
                     0xFFFFFF);
             renderDimensionLabels(guiGraphics, dimensionColumnX(left) + 4, top, height);
+            renderVeinSizeCell(guiGraphics, veinSizeColumnX(left), top, height);
 
             int sliderY = top + (height - 20) / 2;
             frequencySlider.setX(frequencyColumnX(left) + SLIDER_INSET + 1);
@@ -800,6 +1089,12 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                     && dimensionInfo.options().size() > 1
                     && isDimensionCell(mouseX, mouseY)) {
                 openDimensionRow = openDimensionRow == this ? null : this;
+                if (openDimensionRow == this) openVeinSizeRow = null;
+                return true;
+            }
+            if (button == 0 && isVeinSizeCell(mouseX, mouseY)) {
+                openVeinSizeRow = openVeinSizeRow == this ? null : this;
+                if (openVeinSizeRow == this) openDimensionRow = null;
                 return true;
             }
             return super.mouseClicked(mouseX, mouseY, button);
@@ -813,9 +1108,136 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                     && mouseY < lastTop + lastHeight;
         }
 
+        private boolean isVeinSizeCell(double mouseX, double mouseY) {
+            int x = veinSizeColumnX(lastLeft);
+            return mouseX >= x
+                    && mouseX < x + veinSizeWidth
+                    && mouseY >= lastTop
+                    && mouseY < lastTop + lastHeight;
+        }
+
         private void toggleDimension(int index) {
             ResourceLocation dimension = dimensionInfo.options().get(index).id();
             dimensionEnabled.computeIfPresent(dimension, (ignored, enabled) -> !enabled);
+        }
+
+        private int veinSizeMask(ResourceLocation member) {
+            return veinSizeMasks.getOrDefault(member, OreVeinSizes.allowedMask(member))
+                    & OreVeinSizes.allowedMask(member)
+                    & OreVeinSizes.ALL;
+        }
+
+        private int visibleVeinSizeMask() {
+            int mask = OreVeinSizes.ALL;
+            for (int memberMask : veinSizeMasks.values()) {
+                mask &= memberMask;
+            }
+            return mask & allowedVeinSizeBits;
+        }
+
+        private boolean isVeinSizeAllowed(OreDepositTier tier) {
+            return (allowedVeinSizeBits & (1 << tier.index())) != 0;
+        }
+
+        private boolean isVeinSizeEnabled(OreDepositTier tier) {
+            return (visibleVeinSizeMask() & (1 << tier.index())) != 0;
+        }
+
+        private void toggleVeinSize(OreDepositTier tier) {
+            int bit = 1 << tier.index();
+            if ((allowedVeinSizeBits & bit) == 0) return;
+            boolean enabled = (visibleVeinSizeMask() & bit) == 0;
+            for (Map.Entry<ResourceLocation, Integer> entry : veinSizeMasks.entrySet()) {
+                int allowed = OreVeinSizes.allowedMask(entry.getKey());
+                int mask = entry.getValue() & allowed;
+                mask = enabled ? mask | bit : mask & ~bit;
+                entry.setValue(mask & allowed & OreVeinSizes.ALL);
+            }
+        }
+
+        private void renderVeinSizeCell(GuiGraphics guiGraphics, int columnX, int top, int height) {
+            int mask = visibleVeinSizeMask();
+            if (veinSizeWidth < VEIN_CELL_MIN_WIDTH) {
+                renderCompactVeinSizeCell(guiGraphics, columnX, top, height, mask);
+                return;
+            }
+            int box = VEIN_CELL_BOX_SIZE;
+            int gap = VEIN_CELL_BOX_GAP;
+            int startX = columnX + 4;
+            int startY = top + (height - box) / 2;
+            int boxesWidth = 0;
+            for (OreDepositTier tier : OreDepositTier.values()) {
+                int bit = 1 << tier.index();
+                int boxX = startX + tier.index() * (box + gap);
+                boolean allowed = (allowedVeinSizeBits & bit) != 0;
+                boolean enabled = allowed && (mask & bit) != 0;
+                renderMiniSquareToggle(guiGraphics, boxX, startY, box, enabled, allowed);
+                boxesWidth = boxX + box - startX;
+            }
+            String arrow = openVeinSizeRow == this ? "▾" : "▸";
+            float scale = 1.5F;
+            int arrowWidth = Minecraft.getInstance().font.width(arrow);
+            float arrowX =
+                    Math.min(
+                            columnX + veinSizeWidth - 4.0F - arrowWidth * scale,
+                            startX + boxesWidth + 4.0F);
+            float arrowY =
+                    top
+                            + height / 2.0F
+                            - Minecraft.getInstance().font.lineHeight * scale / 2.0F;
+            guiGraphics.pose().pushPose();
+            guiGraphics.pose().translate(arrowX, arrowY, 0.0F);
+            guiGraphics.pose().scale(scale, scale, 1.0F);
+            guiGraphics.drawString(
+                    Minecraft.getInstance().font, arrow, 0, 0, 0xFFFFFFFF, false);
+            guiGraphics.pose().popPose();
+        }
+
+        private void renderCompactVeinSizeCell(
+                GuiGraphics guiGraphics, int columnX, int top, int height, int mask) {
+            Font font = Minecraft.getInstance().font;
+            int enabled = Integer.bitCount(mask);
+            int allowed = Integer.bitCount(allowedVeinSizeBits);
+            Component count = Component.literal(enabled + "/" + allowed);
+            int textX = columnX + 3;
+            int textY = top + (height - font.lineHeight) / 2;
+            int color = enabled == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF;
+            guiGraphics.drawString(font, count, textX, textY, color);
+            String arrow = openVeinSizeRow == this ? "▾" : "▸";
+            float scale = 1.25F;
+            int arrowWidth = font.width(arrow);
+            float arrowX = columnX + veinSizeWidth - 2.0F - arrowWidth * scale;
+            if (arrowX >= textX + font.width(count) + 1.0F) {
+                float arrowY = top + height / 2.0F - font.lineHeight * scale / 2.0F;
+                guiGraphics.pose().pushPose();
+                guiGraphics.pose().translate(arrowX, arrowY, 0.0F);
+                guiGraphics.pose().scale(scale, scale, 1.0F);
+                guiGraphics.drawString(font, arrow, 0, 0, 0xFFFFFFFF, false);
+                guiGraphics.pose().popPose();
+            }
+        }
+
+        private static void renderMiniSquareToggle(
+                GuiGraphics graphics, int x, int y, int size, boolean selected, boolean allowed) {
+            int border = allowed ? 0xFFE0E0E0 : 0xFF666666;
+            int borderWidth = 2;
+            graphics.fill(x, y, x + size, y + borderWidth, border);
+            graphics.fill(x, y + size - borderWidth, x + size, y + size, border);
+            graphics.fill(x, y + borderWidth, x + borderWidth, y + size - borderWidth, border);
+            graphics.fill(
+                    x + size - borderWidth,
+                    y + borderWidth,
+                    x + size,
+                    y + size - borderWidth,
+                    border);
+            if (selected) {
+                graphics.fill(
+                        x + borderWidth,
+                        y + borderWidth,
+                        x + size - borderWidth,
+                        y + size - borderWidth,
+                        0x80E0E0E0);
+            }
         }
 
         @Override
@@ -1142,6 +1564,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             boolean enabled,
             int modPriorityRank,
             int rarityRank) {}
+
+    private record HeaderCell(Component label, int x, int width) {}
 
     private record DimensionOption(ResourceLocation id, Component label) {}
 

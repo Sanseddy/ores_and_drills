@@ -2,6 +2,7 @@ package dev.command;
 
 import dev.OresAndDrillsMod;
 import dev.world.level.levelgen.ConfirmedDepositIndex;
+import dev.world.level.levelgen.DepositLocator;
 import dev.world.level.levelgen.DepositTerrainValidator;
 import dev.world.level.levelgen.IncrementalDepositSearch;
 import dev.world.level.levelgen.LocatedDeposit;
@@ -39,6 +40,14 @@ public final class OreDepositLocateService {
             List<OreDepositTier> tiers,
             int searchRadius,
             Completion completion) {
+        List<OreDepositTier> allowedTiers =
+                tiers.stream()
+                        .filter(tier -> DepositLocator.sizeAllows(requestedOre, tier))
+                        .toList();
+        if (allowedTiers.isEmpty()) {
+            completion.complete(Optional.empty(), null, new Metrics(0, 0, 0));
+            return SubmitResult.CACHED;
+        }
         ServerState state =
                 SERVERS.computeIfAbsent(level.getServer(), ignored -> new ServerState());
         QueryKey key =
@@ -48,12 +57,16 @@ public final class OreDepositLocateService {
                         origin.getX(),
                         origin.getZ(),
                         requestedOre,
-                        List.copyOf(tiers),
+                        allowedTiers,
                         searchRadius,
                         configurationEpoch,
-                        ConfirmedDepositIndex.get(level).revision());
+                        ConfirmedDepositIndex.get(level).revision(),
+                        dev.config.OreVeinSizes.encoded());
         LocatedDeposit cached = state.completed.get(key);
-        if (cached != null) {
+        if (cached != null
+                && DepositLocator.sizeAllows(requestedOre, cached.candidate().tier())
+                && dev.config.OreVeinSizes.allows(
+                        cached.candidate().oreId(), cached.candidate().tier().index())) {
             completion.complete(Optional.of(cached), null, new Metrics(0, 0, 0));
             return SubmitResult.CACHED;
         }
@@ -66,7 +79,8 @@ public final class OreDepositLocateService {
         if (state.active.size() >= MAX_ACTIVE_SEARCHES) return SubmitResult.BUSY;
 
         LocateJob job =
-                new LocateJob(key, level, origin, requestedOre, tiers, searchRadius, completion);
+                new LocateJob(
+                        key, level, origin, requestedOre, allowedTiers, searchRadius, completion);
         state.active.put(key, job);
         state.queue.addLast(job);
         return SubmitResult.STARTED;
@@ -83,7 +97,16 @@ public final class OreDepositLocateService {
             if (job.done) {
                 state.active.remove(job.key);
                 job.stopPrefetch();
-                if (job.failure == null && job.best != null && job.best.confirmed()) {
+                if (job.failure == null
+                        && job.best != null
+                        && job.best.confirmed()
+                        && job.best.candidate().tier().index()
+                                >= dev.world.level.levelgen.OreDepositFeature.TIER_MEDIUM
+                        && DepositLocator.sizeAllows(
+                                job.key.ore(), job.best.candidate().tier())
+                        && dev.config.OreVeinSizes.allows(
+                                job.best.candidate().oreId(),
+                                job.best.candidate().tier().index())) {
                     state.completed.put(job.key, job.best);
                 }
                 job.notifyCompletions();
@@ -186,7 +209,8 @@ public final class OreDepositLocateService {
                                                     origin,
                                                     requestedOre,
                                                     tier,
-                                                    searchRadius))
+                                                    searchRadius,
+                                                    tier.index() < OreDepositTier.MEDIUM.index()))
                             .toList();
             this.unfinishedSearches = searches.size();
             completions.add(completion);
@@ -260,5 +284,6 @@ public final class OreDepositLocateService {
             List<OreDepositTier> tiers,
             int radius,
             long configEpoch,
-            long depositRevision) {}
+            long depositRevision,
+            List<String> veinSizeOverrides) {}
 }

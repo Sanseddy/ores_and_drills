@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreDepositConfig;
 import dev.config.OreOverrides;
@@ -119,6 +120,11 @@ public final class OreGenerationWeights {
         return dataEpoch;
     }
 
+    /** Drops cached weight tables after per-ore vein size overrides change. */
+    public static synchronized void invalidateVeinSizeCache() {
+        dataEpoch++;
+    }
+
     public static synchronized void clear() {
         OBSERVED_FEATURES.clear();
         OBSERVED_BIOME_FEATURES.clear();
@@ -142,7 +148,8 @@ public final class OreGenerationWeights {
     private static long currentToken() {
         long token = dataEpoch;
         token = token * 31L + OreOverrides.generation();
-        return token * 31L + OreSettingsPresetManager.generation();
+        token = token * 31L + OreSettingsPresetManager.generation();
+        return token * 31L + OreVeinSizes.encoded().hashCode();
     }
 
     private record ScopedKey(OreSpawnDimensions.SpawnDimension dimension, String biomeId) {}
@@ -298,14 +305,14 @@ public final class OreGenerationWeights {
             return "";
         }
 
-        double selected = randomValue * table.total();
+        double selected = Math.min(randomValue * table.total(), Math.nextDown(table.total()));
         double[] cumulative = table.cumulative();
         for (int index = 0; index < cumulative.length; index++) {
             if (selected < cumulative[index]) {
                 return table.entries().get(index).materialKey();
             }
         }
-        return table.entries().getLast().materialKey();
+        return "";
     }
 
     /**
@@ -339,8 +346,9 @@ public final class OreGenerationWeights {
             double baseTotal = 0.0D;
             for (int index = 0; index < entries.size(); index++) {
                 OreGenerationData entry = entries.get(index);
-                double base =
-                        tierOreWeight(entry.originalFrequency(), maximumOriginalFrequency, tier);
+                double base = OreVeinSizes.allows(entry.oreId(), tier)
+                        ? tierOreWeight(entry.originalFrequency(), maximumOriginalFrequency, tier)
+                        : 0.0D;
                 baseTotal += base;
                 total += base * Mth.clamp(frequencyMultiplier(entry.oreId()), 0.1F, 6.0F);
                 cumulative[index] = total;
@@ -1080,7 +1088,11 @@ public final class OreGenerationWeights {
         double totalWeight = 0.0D;
         double[] weights = new double[entries.size()];
         for (int index = 0; index < entries.size(); index++) {
-            weights[index] = selectionWeight(entries.get(index), maximumOriginalFrequency, tier);
+            OreGenerationData entry = entries.get(index);
+            weights[index] =
+                    OreVeinSizes.allows(entry.oreId(), tier)
+                            ? selectionWeight(entry, maximumOriginalFrequency, tier)
+                            : 0.0D;
             totalWeight += weights[index];
         }
 

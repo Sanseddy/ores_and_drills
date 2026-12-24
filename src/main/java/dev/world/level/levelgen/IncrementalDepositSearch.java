@@ -12,7 +12,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Semaphore;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,6 +40,7 @@ public final class IncrementalDepositSearch {
     private final OreDepositTier requestedTier;
     private final int searchRadius;
     private final long searchRadiusSquared;
+    private final boolean confirmedOnly;
     private final Set<Long> confirmedIds = new HashSet<>();
     private final Map<Long, CompletableFuture<Boolean>> decoratedChunks =
             new LinkedHashMap<>(64, 0.75F, true) {
@@ -99,6 +99,18 @@ public final class IncrementalDepositSearch {
             ResourceLocation requestedOre,
             OreDepositTier requestedTier,
             int searchRadius) {
+        this(terrainValidator, level, origin, requestedOre, requestedTier, searchRadius, false);
+    }
+
+    public IncrementalDepositSearch(
+            DepositTerrainValidator terrainValidator,
+            ServerLevel level,
+            BlockPos origin,
+            ResourceLocation requestedOre,
+            OreDepositTier requestedTier,
+            int searchRadius,
+            boolean confirmedOnly) {
+        this.confirmedOnly = confirmedOnly;
         this.terrainValidator = terrainValidator;
         this.level = level;
         this.origin = origin.immutable();
@@ -115,7 +127,7 @@ public final class IncrementalDepositSearch {
         if (!initialized) {
             initialize();
             operations++;
-            if (best != null) {
+            if (done || best != null) {
                 done = true;
                 return;
             }
@@ -200,6 +212,10 @@ public final class IncrementalDepositSearch {
 
     private void initialize() {
         initialized = true;
+        if (requestedOre == null || requestedTier == null) {
+            done = true;
+            return;
+        }
         Block requestedBlock = BuiltInRegistries.BLOCK.get(requestedOre);
         Block unifiedBlock =
                 requestedBlock == null
@@ -208,6 +224,10 @@ public final class IncrementalDepositSearch {
                                 .orElse(requestedBlock);
         effectiveOre =
                 unifiedBlock == null ? requestedOre : BuiltInRegistries.BLOCK.getKey(unifiedBlock);
+        if (!DepositLocator.sizeAllows(requestedOre, requestedTier)) {
+            done = true;
+            return;
+        }
         for (ConfirmedDeposit deposit :
                 ConfirmedDepositIndex.get(level)
                         .recordsWithin(origin, searchRadius, effectiveOre, requestedTier)) {
@@ -228,6 +248,33 @@ public final class IncrementalDepositSearch {
         }
 
         if (best != null) return;
+
+        if (!confirmedOnly && requestedTier.index() >= OreDepositFeature.TIER_MEDIUM) {
+            best =
+                    PendingCompactDeposits.get(level)
+                            .nearestPending(origin, effectiveOre, requestedTier, searchRadius);
+            if (best != null) return;
+        }
+
+        if (confirmedOnly) {
+            // In unexplored terrain, cave-mod geometry and the relocation are not yet known.
+            // Compact deposits are indexed after placement, not at their planned source.
+            if (requestedTier.index() >= OreDepositFeature.TIER_MEDIUM) {
+                done = true;
+                return;
+            }
+            // Small deposits do not use a persistent world-size index. Read actual ore blocks
+            // in nearby loaded chunks without causing Minecraft to generate or load terrain.
+            sourceAttempts = true;
+            layout = DepositLayouts.forTier(requestedTier);
+            cellSizeBlocks = layout.cellSizeBlocks();
+            searchCenterCellX = Math.floorDiv(origin.getX(), cellSizeBlocks);
+            searchCenterCellZ = Math.floorDiv(origin.getZ(), cellSizeBlocks);
+            int loadedReach = (level.getServer().getPlayerList().getViewDistance() + 2) * 16;
+            cellSearchRadius =
+                    Mth.ceil(Math.min(searchRadius, loadedReach) / (double) cellSizeBlocks);
+            return;
+        }
 
         dataDriven =
                 requestedBlock != null
@@ -345,38 +392,15 @@ public final class IncrementalDepositSearch {
      * Only the head of the window may publish candidates, regardless of worker completion order.
      */
     private CompletableFuture<List<DepositCandidate>> forecastCell(int cellX, int cellZ) {
-        long anchor = resolver.sourceChunkKey(cellX, cellZ);
-        int chunkX = DepositLayouts.chunkX(anchor);
-        int chunkZ = DepositLayouts.chunkZ(anchor);
-        if (level.getChunkSource().getChunkNow(chunkX, chunkZ) != null) {
-            // The initial index lookup already covered confirmed deposits in loaded chunks.
-            return CompletableFuture.completedFuture(List.of());
-        }
         if (!FORECAST_SLOTS.tryAcquire()) return null;
 
-        var scanner = level.getChunkSource().chunkScanner();
         return CompletableFuture.supplyAsync(
                         () ->
                                 closed
-                                        ? Optional.<Supplier<List<DepositCandidate>>>empty()
-                                        : resolver.prepareCandidatesForCell(
+                                        ? List.<DepositCandidate>of()
+                                        : resolver.getCandidatesForCell(
                                                 level, cellX, cellZ, effectiveOre),
                         Util.backgroundExecutor())
-                .<List<DepositCandidate>>thenCompose(
-                        plan -> {
-                            if (closed || plan.isEmpty())
-                                return CompletableFuture.completedFuture(List.of());
-                            // Do not touch the region file for an unrelated material, nor sample
-                            // terrain before
-                            // knowing whether the source has already passed ore decoration.
-                            return inspectDecoratedChunk(scanner, chunkX, chunkZ)
-                                    .thenApplyAsync(
-                                            decorated ->
-                                                    closed || decorated
-                                                            ? List.of()
-                                                            : plan.orElseThrow().get(),
-                                            Util.backgroundExecutor());
-                        })
                 .exceptionally(
                         failure -> {
                             OresAndDrillsMod.LOGGER.debug(
@@ -409,7 +433,7 @@ public final class IncrementalDepositSearch {
                                     <= searchRadiusSquared) {
                         best = DepositLocator.nearer(origin, best, confirmed);
                     }
-                } else {
+                } else if (!confirmedOnly) {
                     for (SmallDepositAttemptPlanner.Prediction prediction :
                             SmallDepositAttemptPlanner.predict(
                                     level,
@@ -461,14 +485,39 @@ public final class IncrementalDepositSearch {
         DepositCandidate candidate = candidates.get(index);
         DataDrivenOreDepositBiomeModifier.PlannedDeposit dataPlan =
                 dataDriven ? dataPlans.get(index) : null;
+        if (requestedTier.index() >= OreDepositFeature.TIER_MEDIUM && dataPlan != null) {
+            // Forced deposits have ledger-selected positions. Only their queued or confirmed
+            // records identify a real deposit. Ordinary compact rules use the fitted seed body.
+            if (dataPlan.forced()) return;
+            candidate =
+                    OreDepositFeature.fitCompactCandidate(
+                            level, requestedTier.index(), dataPlan.biomeId(), candidate);
+            if (candidate == null) return;
+        }
+        ChunkPos decorationChunk =
+                requestedTier.index() >= OreDepositFeature.TIER_MEDIUM
+                        ? new ChunkPos(candidate.center())
+                        : new ChunkPos(candidate.sourceChunkX(), candidate.sourceChunkZ());
         if (confirmedIds.contains(candidate.depositId())
                 || !candidate.oreId().equals(effectiveOre)
                 || candidate.tier() != requestedTier
-                || level.getChunkSource()
-                                .getChunkNow(candidate.sourceChunkX(), candidate.sourceChunkZ())
-                        != null
+                || level.getChunkSource().getChunkNow(decorationChunk.x, decorationChunk.z) != null
                 || dataPlan != null
+                        && requestedTier.index() < OreDepositFeature.TIER_MEDIUM
                         && dataPlan.placement() == OreDepositFeature.PlacementMode.CAVE_WALL) {
+            return;
+        }
+
+        if (requestedTier.index() >= OreDepositFeature.TIER_MEDIUM) {
+            long distanceSquared =
+                    DepositLocator.horizontalDistanceSquared(origin, candidate.center());
+            if (distanceSquared <= searchRadiusSquared
+                    && (best == null
+                            || distanceSquared
+                                    < DepositLocator.horizontalDistanceSquared(
+                                            origin, best.candidate().center()))) {
+                startPending(candidate, candidate, distanceSquared, null);
+            }
             return;
         }
 
@@ -546,35 +595,40 @@ public final class IncrementalDepositSearch {
 
     /**
      * Waits for the saved chunk status and, without a {@code knownValidation}, for the automatic
-     * MEDIUM/LARGE check: sampled host rock first, then the worldgen plan itself, which a sampled
-     * pass alone could wrongly accept.
+     * MEDIUM/LARGE body that generation will enqueue. Base-terrain coverage is informational,
+     * because the complete body may be translated after decoration.
      */
     private void startPending(
             DepositCandidate sourceCandidate,
             DepositCandidate located,
             long distanceSquared,
             ValidationResult knownValidation) {
-        long chunkKey =
-                ChunkPos.asLong(sourceCandidate.sourceChunkX(), sourceCandidate.sourceChunkZ());
+        ChunkPos decorationChunk =
+                requestedTier.index() >= OreDepositFeature.TIER_MEDIUM
+                        ? new ChunkPos(sourceCandidate.center())
+                        : new ChunkPos(
+                                sourceCandidate.sourceChunkX(), sourceCandidate.sourceChunkZ());
+        long chunkKey = decorationChunk.toLong();
         CompletableFuture<Boolean> decorated =
                 decoratedChunks.computeIfAbsent(
-                        chunkKey, ignored -> inspectDecoratedChunk(sourceCandidate));
+                        chunkKey,
+                        ignored ->
+                                inspectDecoratedChunk(
+                                        level.getChunkSource().chunkScanner(),
+                                        decorationChunk.x,
+                                        decorationChunk.z));
         CompletableFuture<ValidationResult> validation =
                 knownValidation != null
                         ? CompletableFuture.completedFuture(knownValidation)
                         : decorated
                                 .thenApplyAsync(
                                         alreadyDecorated -> {
-                                            if (closed || alreadyDecorated) return null;
-                                            ValidationResult sampled =
-                                                    terrainValidator.validate(
-                                                            level, located, layout);
-                                            return sampled.viable()
-                                                            && OreDepositFeature
-                                                                    .compactCandidateGenerates(
-                                                                            level, located)
-                                                    ? sampled
-                                                    : null;
+                                            if (closed
+                                                    || alreadyDecorated
+                                                    || !OreDepositFeature.compactCandidateGenerates(
+                                                            level, located)) return null;
+                                            return terrainValidator.validate(
+                                                    level, located, layout);
                                         },
                                         Util.backgroundExecutor())
                                 .exceptionally(
@@ -588,13 +642,6 @@ public final class IncrementalDepositSearch {
                                         });
         pending = new PendingCandidate(located, distanceSquared, decorated, validation);
         if (decorated.isDone() && validation.isDone()) finishPending();
-    }
-
-    private CompletableFuture<Boolean> inspectDecoratedChunk(DepositCandidate candidate) {
-        return inspectDecoratedChunk(
-                level.getChunkSource().chunkScanner(),
-                candidate.sourceChunkX(),
-                candidate.sourceChunkZ());
     }
 
     private CompletableFuture<Boolean> inspectDecoratedChunk(
@@ -625,7 +672,7 @@ public final class IncrementalDepositSearch {
         PendingCandidate completed = pending;
         pending = null;
         ValidationResult validation = completed.validation().join();
-        if (completed.decorated().join() || validation == null || !validation.viable()) return;
+        if (completed.decorated().join() || validation == null) return;
         LocatedDeposit located =
                 new LocatedDeposit(
                         completed.candidate(),

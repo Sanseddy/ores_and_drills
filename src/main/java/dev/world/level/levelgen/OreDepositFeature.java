@@ -1,5 +1,6 @@
 package dev.world.level.levelgen;
 
+import dev.config.OreVeinSizes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.OresAndDrillsMod;
@@ -106,7 +107,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
      * maxed-out preset from producing pathological chunk packets (especially with optimized palette
      * implementations).
      */
-    private static final int MAX_DEPOSIT_ENTRIES_PER_CHUNK = 360;
+    static final int MAX_DEPOSIT_ENTRIES_PER_CHUNK = 360;
 
     /**
      * Vanilla-like veins reproduce ordinary ore volume: a few hundred ore blocks per chunk, more in
@@ -130,7 +131,6 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
 
     static final int SMALL_WALL_SEARCH_VERTICAL_RADIUS = 12;
     static final int SMALL_WALL_SEARCH_CHECKS = 8_192;
-    static final int SMALL_WALL_VEIN_ORIENTATIONS = 4;
     private static final double BASE_DEPOSIT_ATTEMPTS_PER_CHUNK = 2.0D;
     private static final double SOURCE_DENSITY_SATURATION = 64.0D;
     public static final int MAX_UNDERGROUND_DEPTH = 5;
@@ -410,6 +410,33 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 .orElseGet(() -> OreSettingsPresetManager.resolve(block).multipliers().size());
     }
 
+    /** Whether a concrete ore block may generate a deposit of {@code tier} in this world. */
+    static boolean allowsOre(Block block, int tier) {
+        if (block == null) {
+            return false;
+        }
+        ResourceLocation oreId = BuiltInRegistries.BLOCK.getKey(block);
+        if (oreId == null || !OreVeinSizes.allows(oreId, tier)) {
+            return false;
+        }
+        Block canonical = OreUnifier.canonicalMaterialBlockFor(block).orElse(block);
+        ResourceLocation canonicalId = BuiltInRegistries.BLOCK.getKey(canonical);
+        return canonicalId != null && OreVeinSizes.allows(canonicalId, tier);
+    }
+
+    /** Every target block of a configuration must allow the tier (variants stay protected). */
+    static boolean allowsOreTargets(List<OreConfiguration.TargetBlockState> targets, int tier) {
+        if (targets == null || targets.isEmpty()) {
+            return false;
+        }
+        for (OreConfiguration.TargetBlockState target : targets) {
+            if (!allowsOre(target.state.getBlock(), tier)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /**
      * Vanilla-like TINY/SMALL. This call is one attempt of the original ore feature, already
      * positioned by its own placement modifiers, and the vein is built by {@code Feature.ORE}
@@ -487,6 +514,9 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 positions.size() <= tierProfile(TIER_TINY).maximumBlockCount()
                         ? TIER_TINY
                         : TIER_SMALL;
+        if (!allowsOreTargets(targets, tier)) {
+            return false;
+        }
         float orePerBlock =
                 Mth.clamp(config.richnessMultiplier(), 0.1F, 6.0F) * Math.max(1.0F, frequency);
         double[] equalWeights = new double[positions.size()];
@@ -622,6 +652,9 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             }
             stats.sourceAttempts.increment();
             int tier = decision.tiny() ? TIER_TINY : TIER_SMALL;
+            if (!allowsOreTargets(targets, tier)) {
+                continue;
+            }
             for (int candidateIndex = 0; candidateIndex < decision.candidates(); candidateIndex++) {
                 stats.candidate(decision.tiny());
                 long candidateSeed =
@@ -663,11 +696,47 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             long candidateSeed,
             SmallDepositDiagnostics.Counters stats) {
         List<OreConfiguration.TargetBlockState> targets = config.targets();
+        if (!allowsOreTargets(targets, tier)) {
+            return false;
+        }
         Block ore = targets.getFirst().state.getBlock();
         boolean tiny = tier == TIER_TINY;
         RandomSource planRandom = RandomSource.create(candidateSeed);
         int veinSize = smallTierVeinSize(vein.size(), tier, liveSizeMultiplier(ore));
 
+        // Capture every cell of the original vanilla shape before applying any host checks.
+        // Generate it once from the same seed; moving it never rerolls the vein.
+        long shapeSeed = planRandom.nextLong();
+        int safeY = 8 + (veinSize + 15) / 16;
+        if (level.getHeight() < safeY * 2)
+            return stats.refuse(SmallDepositDiagnostics.Refusal.NO_HOST_ROCK);
+        BlockPos shapeOrigin =
+                new BlockPos(
+                        attemptOrigin.getX(),
+                        Mth.clamp(
+                                attemptOrigin.getY(),
+                                level.getMinBuildHeight() + safeY,
+                                level.getMaxBuildHeight() - safeY),
+                        attemptOrigin.getZ());
+        if (!VanillaOreVein.fitsGeneratedArea(level, shapeOrigin, veinSize))
+            return stats.refuse(SmallDepositDiagnostics.Refusal.NO_HOST_ROCK);
+        var captureTarget =
+                OreConfiguration.target(
+                        net.minecraft.world.level.levelgen.structure.templatesystem.AlwaysTrueTest
+                                .INSTANCE,
+                        targets.getFirst().state);
+        List<BlockPos> shape =
+                VanillaOreVein.collect(
+                                level,
+                                generator,
+                                RandomSource.create(shapeSeed),
+                                shapeOrigin,
+                                new OreConfiguration(List.of(captureTarget), veinSize, 0.0F))
+                        .stream()
+                        .map(position -> position.pos().subtract(shapeOrigin))
+                        .toList();
+        if (shape.isEmpty()) return stats.refuse(SmallDepositDiagnostics.Refusal.NO_HOST_ROCK);
+        List<BoundingBox> blockedStructures = plannedStructureBoxes(level);
         List<DepositPosition> positions = List.of();
         boolean wallAnchored = false;
         if (OreDepositConfig.SMALL_DEPOSIT_PLACEMENT.get()
@@ -701,30 +770,38 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                             .orElse(null);
             if (wall != null) {
                 positions =
-                        collectWallVein(
+                        findIntactSmallVein(
                                 level,
-                                generator,
-                                planRandom,
-                                wall,
+                                wall.position(),
+                                shape,
                                 targets,
-                                veinSize,
-                                candidateSeed);
+                                shapeSeed,
+                                blockedStructures,
+                                true,
+                                false,
+                                true,
+                                null,
+                                null);
                 wallAnchored = !positions.isEmpty();
             }
         }
         if (positions.isEmpty()) {
-            // No usable wall nearby (or the cave swallowed the vein): the original attempt
-            // position.
+            boolean requireBurial =
+                    RandomSource.create(shapeSeed ^ LENS_SHIFT_SALT).nextFloat()
+                            < vein.airExposureDiscard();
             positions =
-                    collectOreVein(
+                    findIntactSmallVein(
                             level,
-                            generator,
-                            planRandom,
                             attemptOrigin,
+                            shape,
                             targets,
-                            veinSize,
-                            vein.airExposureDiscard(),
-                            true);
+                            shapeSeed,
+                            blockedStructures,
+                            false,
+                            requireBurial,
+                            true,
+                            null,
+                            null);
         }
         if (positions.isEmpty()) {
             return stats.refuse(SmallDepositDiagnostics.Refusal.NO_HOST_ROCK);
@@ -787,13 +864,14 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         Map<Block, Integer> baseIndices = new IdentityHashMap<>();
         BlockState depositState = ModBlocks.ORE_DEPOSIT.get().defaultBlockState();
         List<BlockPos> written = new ArrayList<>(positions.size());
+        List<BlockState> original = new ArrayList<>(positions.size());
         List<int[]> indices = new ArrayList<>(positions.size());
         boolean visible = false;
         for (DepositPosition position : positions) {
             BlockPos pos = position.pos();
             BlockState host = level.getBlockState(pos);
             if (!host.is(ModBlockTags.STONES) || !host.getFluidState().isEmpty()) {
-                continue;
+                break;
             }
             Integer baseIndex = baseIndices.get(host.getBlock());
             if (baseIndex == null) {
@@ -809,16 +887,24 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             }
             // Same client-update suppression as every other deposit write during decoration.
             if (!level.setBlock(pos, depositState, Block.UPDATE_NONE)) {
-                continue;
+                break;
             }
             written.add(pos);
+            original.add(host);
             indices.add(new int[] {baseIndex, oreIndices.get(position.target().state.getBlock())});
             if (isExposedToAir(level, pos)) {
-                stats.exposedOreBlocks.increment();
                 visible = true;
             }
         }
-        if (written.isEmpty()) {
+        if (written.size() != positions.size()) {
+            for (int i = written.size() - 1; i >= 0; i--) {
+                BlockPos restorePos = written.get(i);
+                BlockState restoreHost = original.get(i);
+                OreDepositRemovalGuard.runAuthorized(
+                        level.getLevel(),
+                        restorePos,
+                        () -> level.setBlock(restorePos, restoreHost, Block.UPDATE_NONE));
+            }
             return stats.refuse(SmallDepositDiagnostics.Refusal.WRITE_REJECTED);
         }
         // The reserve is split over the blocks actually written: the sum is exact and no block is
@@ -837,6 +923,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         // Like vanilla-like veins these are far too numerous for the persistent locate index;
         // /locate reads them from loaded chunk data instead.
         OreDepositData.setGeneratedBatch(level, generated);
+        for (BlockPos pos : written)
+            if (isExposedToAir(level, pos)) stats.exposedOreBlocks.increment();
         if (wallAnchored) {
             stats.wallAnchoredDeposits.increment();
         }
@@ -847,39 +935,86 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
     }
 
     /**
-     * A vanilla vein laid on a cave wall so that it is seen from the cave. Its origin is the air
-     * block in front of the wall, so the stone half of the vein is the wall's face; a few
-     * deterministic orientations are tried until one touches the air. The air-exposure discard is
-     * not applied: it would erase exactly that face (it is 1.0 for ancient debris or buried
-     * diamonds).
+     * Translates the same complete footprint; a wall placement may touch air, but not occupy it.
      */
-    private static List<DepositPosition> collectWallVein(
+    private static List<DepositPosition> findIntactSmallVein(
             WorldGenLevel level,
-            ChunkGenerator generator,
-            RandomSource planRandom,
-            CaveWallAnchor wall,
+            BlockPos origin,
+            List<BlockPos> shape,
             List<OreConfiguration.TargetBlockState> targets,
-            int veinSize,
-            long candidateSeed) {
-        BlockPos front = wall.position().relative(wall.exposedFace());
-        List<DepositPosition> best = List.of();
-        for (int attempt = 0; attempt < SMALL_WALL_VEIN_ORIENTATIONS; attempt++) {
-            RandomSource random =
-                    attempt == 0
-                            ? planRandom
-                            : RandomSource.create(SeedMixer.mix(candidateSeed + attempt));
-            List<DepositPosition> positions =
-                    collectOreVein(level, generator, random, front, targets, veinSize, 0.0F, true);
-            for (DepositPosition position : positions) {
-                if (isExposedToAir(level, position.pos())) {
-                    return positions;
+            long seed,
+            List<BoundingBox> structures,
+            boolean requireExposure,
+            boolean requireBurial,
+            boolean stoneFallback,
+            @javax.annotation.Nullable ResourceLocation biome,
+            @javax.annotation.Nullable DataDrivenSettings settings) {
+        GenerationWriteBounds bounds = generationWriteBounds(level);
+        if (bounds != null) bounds = bounds.inset(1);
+        Map<Long, Boolean> writableTerrain = new java.util.HashMap<>();
+        RandomSource random = RandomSource.create(0);
+        for (var shift : IntactDepositOffsets.SMALL) {
+            BlockPos center = origin.offset(shift.x(), shift.y(), shift.z());
+            if (settings != null
+                    && (center.getY() < settings.minY() || center.getY() > settings.maxY()))
+                continue;
+            if (biome != null
+                    && (!WorldgenReadArea.contains(level, center)
+                            || center.getY() < level.getMinBuildHeight()
+                            || center.getY() >= level.getMaxBuildHeight()
+                            || !level.getBiome(center)
+                                    .is(ResourceKey.create(Registries.BIOME, biome)))) continue;
+            var positions = new ArrayList<DepositPosition>(shape.size());
+            boolean exposed = false;
+            for (BlockPos cell : shape) {
+                BlockPos pos = center.offset(cell);
+                if (pos.getY() < level.getMinBuildHeight() + BEDROCK_CLEARANCE
+                        || pos.getY() >= level.getMaxBuildHeight()
+                        || !level.getWorldBorder().isWithinBounds(pos)
+                        || (bounds != null && !bounds.contains(pos.getX(), pos.getZ()))
+                        || !level.ensureCanWrite(pos)) break;
+                if (level instanceof WorldGenRegion) {
+                    long key = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+                    if (!writableTerrain.computeIfAbsent(
+                            key,
+                            id -> {
+                                ChunkAccess chunk =
+                                        level.getChunk(ChunkPos.getX(id), ChunkPos.getZ(id));
+                                return chunk.getPersistedStatus() != ChunkStatus.FULL
+                                        || Boolean.TRUE.equals(
+                                                chunk.getExistingDataOrNull(
+                                                        ModAttachments.INTACT_ORE_TERRAIN));
+                            })) break;
                 }
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir()
+                        || state.hasBlockEntity()
+                        || !state.getFluidState().isEmpty()
+                        || (stoneFallback && !state.is(ModBlockTags.STONES))) break;
+                boolean reserved = false;
+                for (BoundingBox structure : structures) {
+                    if (structure.isInside(pos)) {
+                        reserved = true;
+                        break;
+                    }
+                }
+                if (reserved) break;
+                random.setSeed(seed ^ pos.asLong());
+                var target = matchingTarget(targets, state, random, stoneFallback);
+                if (target == null) break;
+                if (requireExposure || requireBurial) {
+                    exposed |= isExposedToAir(level, pos);
+                    if (requireBurial && exposed) break;
+                }
+                positions.add(new DepositPosition(pos, target));
             }
-            if (best.isEmpty()) {
-                best = positions;
-            }
+            if (positions.size() == shape.size()
+                    && (!requireExposure || exposed)
+                    && !touchesExistingDeposit(level, positions)
+                    && limitByChunkCompatibilityBudget(level, positions).size() == positions.size())
+                return positions;
         }
-        return best;
+        return List.of();
     }
 
     /** CAVE_WALL share of a material's TINY/SMALL candidates; rarer ores stay buried more often. */
@@ -1594,6 +1729,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             ResourceLocation biomeId,
             int tier,
             TierShares shares) {
+        // Per-ore size overrides are applied by the weighted material lottery, not globally here.
         // The Frequency-slider budget compensation must use this tier's own lottery weights (its
         // rarity exponent reshapes them), otherwise sliders leak between ores instead of acting per
         // ore.
@@ -1798,7 +1934,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         }
         ResourceLocation oreId =
                 OreGenerationWeights.oreIdForMaterial(dimension, biomeId, material);
-        return oreId == null
+        return oreId == null || !OreVeinSizes.allows(oreId, tier)
                 ? Optional.empty()
                 : Optional.of(new SelectedMaterial(material, oreId, biomeId));
     }
@@ -1990,48 +2126,99 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 ANCHOR_SEED_Z);
     }
 
-    /** Called from the decoration hook. Writes only the current chunk's blocks and attachments. */
+    /** Register each new body once; its actual footprint is committed after decoration. */
     static void placeCompactDeposits(
-            WorldGenLevel level, ChunkPos receivingChunk, Configuration config) {
+            WorldGenLevel level, ChunkPos sourceChunk, Configuration config) {
         if (config.targets().isEmpty() || !depositStatesRegistered()) return;
+        if (!allowsOreTargets(config.targets(), config.sizeTier())) return;
+        ServerLevel server = level.getLevel();
         if (OreDimensionOverrides.isDisabled(
-                config.targets().getFirst().state.getBlock(),
-                level.getLevel().dimension().location())) return;
+                config.targets().getFirst().state.getBlock(), server.dimension().location()))
+            return;
         DataDrivenSettings settings = config.dataDriven().orElse(null);
         if (settings != null
-                && (!settings.matchesDimension(level.getLevel().dimension().location())
-                        || settings.forced())) return;
+                && (!settings.matchesDimension(server.dimension().location()) || settings.forced()))
+            return;
         OreDepositTier tier = OreDepositTier.fromIndex(config.sizeTier()).orElseThrow();
-        int cellBlocks = DepositLayouts.forTier(tier).cellSizeBlocks();
-        int reach =
-                CompactDepositGeometry.MAX_HORIZONTAL_REACH
-                        + (settings == null ? MAX_TAGGED_STONE_RELOCATION_RADIUS : 0);
-        int minCellX = Math.floorDiv(receivingChunk.getMinBlockX() - reach, cellBlocks);
-        int maxCellX = Math.floorDiv(receivingChunk.getMaxBlockX() + reach, cellBlocks);
-        int minCellZ = Math.floorDiv(receivingChunk.getMinBlockZ() - reach, cellBlocks);
-        int maxCellZ = Math.floorDiv(receivingChunk.getMaxBlockZ() + reach, cellBlocks);
-        for (int cx = minCellX; cx <= maxCellX; cx++) {
-            for (int cz = minCellZ; cz <= maxCellZ; cz++) {
-                if (settings == null) {
-                    long source = DepositLayouts.anchorChunkKey(tier, cx, cz);
-                    int sx = DepositLayouts.chunkX(source) * 16,
-                            sz = DepositLayouts.chunkZ(source) * 16;
-                    if (sx + 15 + reach < receivingChunk.getMinBlockX()
-                            || sx - reach > receivingChunk.getMaxBlockX()
-                            || sz + 15 + reach < receivingChunk.getMinBlockZ()
-                            || sz - reach > receivingChunk.getMaxBlockZ()) continue;
-                }
-                Optional<DepositCandidate> candidate =
-                        cachedCompactCandidate(level.getLevel(), config, cx, cz);
-                if (candidate.isEmpty() || !intersectsCompactChunk(candidate.get(), receivingChunk))
+        int cellChunks = DepositLayouts.forTier(tier).cellSizeChunks();
+        // Biome relocation for automatic deposits can move the anchor across a cell boundary.
+        int reach = settings == null ? MAX_TAGGED_STONE_RELOCATION_RADIUS / 16 + 1 : 0;
+        for (int x = Math.floorDiv(sourceChunk.x - reach, cellChunks);
+                x <= Math.floorDiv(sourceChunk.x + reach, cellChunks);
+                x++) {
+            for (int z = Math.floorDiv(sourceChunk.z - reach, cellChunks);
+                    z <= Math.floorDiv(sourceChunk.z + reach, cellChunks);
+                    z++) {
+                DepositCandidate candidate =
+                        cachedCompactCandidate(server, config, x, z).orElse(null);
+                if (candidate == null || !sourceChunk.equals(new ChunkPos(candidate.center())))
                     continue;
-                Optional<CompactPlan> plan = cachedCompactPlan(level.getLevel(), config, cx, cz);
-                if (plan.isPresent()
-                        && intersectsCompactChunk(plan.get().candidate(), receivingChunk)
-                        && compactPlanWins(level.getLevel(), plan.get()))
-                    placeCompactSlice(level, receivingChunk, plan.get(), settings == null);
+                enqueueIntactCompact(server, config, candidate, null);
             }
         }
+    }
+
+    private static boolean enqueueIntactCompact(
+            ServerLevel level,
+            Configuration config,
+            DepositCandidate candidate,
+            DataDrivenDepositLedger.Reservation reservation) {
+        if (!allowsOreTargets(config.targets(), config.sizeTier())) return false;
+        candidate = fitCompactCandidate(level, config, candidate);
+        if (candidate == null
+                || ConfirmedDepositIndex.get(level).hasCompactDeposit(candidate.depositId()))
+            return false;
+        CompactPlan body = buildIntactCompactBody(config, candidate);
+        if (body == null || !compactPlanWins(level, body)) return false;
+        DataDrivenSettings settings = config.dataDriven().orElse(null);
+        return PendingCompactDeposits.get(level)
+                .enqueue(
+                        new PendingCompactDeposits.Request(
+                                body,
+                                config.targets(),
+                                settings == null,
+                                config.sourceBiome().orElse(null),
+                                settings == null
+                                        ? level.getMinBuildHeight() + BEDROCK_CLEARANCE
+                                        : settings.minY(),
+                                settings == null ? level.getMaxBuildHeight() - 1 : settings.maxY(),
+                                reservation == null ? null : reservation.instanceKey(),
+                                reservation == null ? 0L : reservation.center()));
+    }
+
+    /** The unchanged body that generation will try to place in actual, fully decorated terrain. */
+    private static CompactPlan buildIntactCompactBody(
+            Configuration config, DepositCandidate candidate) {
+        int tier = candidate.tier().index();
+        DataDrivenSettings settings = config.dataDriven().orElse(null);
+        CompactDepositGeometry geometry =
+                compactGeometry(candidate.shapeSeed(), tier, candidate.geometrySize());
+        int reserve =
+                compactTotalOre(
+                        candidate.shapeSeed(),
+                        tier,
+                        0,
+                        settings == null
+                                ? config.richnessMultiplier()
+                                : settings.richnessMultiplier());
+        List<CompactDepositGeometry.Cell> cells =
+                CompactDepositGeometry.selectOreCells(
+                        geometry.cells(), CompactDepositGeometry.oreBlockBudget(reserve),
+                        candidate.center().getX(), candidate.center().getZ());
+        if (cells.isEmpty()
+                || (long) cells.size() * CompactDepositGeometry.MAX_UNITS_PER_BLOCK < reserve)
+            return null;
+        int[] amounts =
+                DepositTierMath.distributeOre(
+                        reserve,
+                        cells.stream().mapToDouble(CompactDepositGeometry.Cell::weight).toArray(),
+                        CompactDepositGeometry.maximumBlockReserve(reserve, cells.size()));
+        // Select the real ore variant only after the actual carved host terrain is available.
+        return new CompactPlan(
+                candidate.withExpectedBlocks(cells.size()),
+                cells,
+                java.util.Collections.nCopies(cells.size(), config.targets().getFirst()),
+                amounts);
     }
 
     private static boolean intersectsCompactChunk(DepositCandidate c, ChunkPos chunk) {
@@ -2107,8 +2294,10 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
     private static DepositCandidate createCompactCandidate(
             ServerLevel level, Configuration config, int cellX, int cellZ) {
         int tier = config.sizeTier();
+        if (config.targets().isEmpty() || !allowsOreTargets(config.targets(), tier)) return null;
         ResourceLocation oreId =
                 BuiltInRegistries.BLOCK.getKey(config.targets().getFirst().state.getBlock());
+        if (oreId == null) return null;
         ResourceLocation biome = config.sourceBiome().orElse(null);
         DataDrivenSettings settings = config.dataDriven().orElse(null);
         DepositCandidate candidate;
@@ -2182,24 +2371,38 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
     }
 
     /**
-     * Whether automatic worldgen really places this MEDIUM/LARGE candidate: its own terrain plan
-     * exists and wins arbitration. Sampled locate validation cannot see plan connectivity, so a
-     * prediction is checked here last.
+     * Whether worldgen can enqueue this deterministic MEDIUM/LARGE body. Actual host validation and
+     * relocation take place after decoration.
      */
     static boolean compactCandidateGenerates(ServerLevel level, DepositCandidate candidate) {
         if (candidate.tier().index() < TIER_MEDIUM) return true;
+        if (!OreVeinSizes.allows(candidate.oreId(), candidate.tier().index())) return false;
         int cellChunks = DepositLayouts.forTier(candidate.tier()).cellSizeChunks();
         int cellX = Math.floorDiv(candidate.sourceChunkX(), cellChunks),
                 cellZ = Math.floorDiv(candidate.sourceChunkZ(), cellChunks);
         String material = OreUnifier.materialKeyFor(BuiltInRegistries.BLOCK.get(candidate.oreId()));
-        for (Configuration config : ReplaceOreFeaturesBiomeModifier.compactConfigurations()) {
+        List<Configuration> configurations =
+                new ArrayList<>(ReplaceOreFeaturesBiomeModifier.compactConfigurations());
+        configurations.addAll(DataDrivenOreDepositBiomeModifier.compactConfigurations());
+        for (Configuration config : configurations) {
             if (config.sizeTier() != candidate.tier().index()
+                    || OreDimensionOverrides.isDisabled(
+                            config.targets().getFirst().state.getBlock(),
+                            level.dimension().location())
                     || config.dataDriven().isPresent()
+                            && !config.dataDriven()
+                                    .orElseThrow()
+                                    .matchesDimension(level.dimension().location())
                     || !OreUnifier.materialKeyFor(config.targets().getFirst().state.getBlock())
                             .equals(material)) continue;
-            Optional<CompactPlan> plan = cachedCompactPlan(level, config, cellX, cellZ);
-            if (plan.isPresent() && plan.get().candidate().depositId() == candidate.depositId())
-                return compactPlanWins(level, plan.get());
+            Optional<DepositCandidate> planned =
+                    cachedCompactCandidate(level, config, cellX, cellZ);
+            if (planned.isPresent()
+                    && planned.get().depositId() == candidate.depositId()
+                    && planned.get().center().equals(candidate.center())) {
+                CompactPlan body = buildIntactCompactBody(config, planned.get());
+                return body != null && compactPlanWins(level, body);
+            }
         }
         return false;
     }
@@ -2351,6 +2554,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         DataDrivenSettings settings = config.dataDriven().orElseThrow();
         if (config.targets().isEmpty()
                 || config.sourceBiome().isEmpty()
+                || !allowsOreTargets(config.targets(), config.sizeTier())
                 || !depositStatesRegistered()
                 || !settings.matchesDimension(level.getLevel().dimension().location()))
             return false;
@@ -2371,50 +2575,21 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                         DepositLayouts.forTier(
                                 OreDepositTier.fromIndex(config.sizeTier()).orElseThrow()));
         if (candidate == null) return false;
-        CompactPlan plan = buildCompactPlanAt(level.getLevel(), config, candidate);
-        if (plan == null || !compactPlanWins(level.getLevel(), plan)) return false;
-        ConfirmedDepositIndex index = ConfirmedDepositIndex.get(level.getLevel());
-        if (!index.tryBeginSlice(candidate.depositId(), chunk)) return false;
-        try {
-            if (!compactHostIsUncut(level, plan, false) || !index.registerStartingForcedPlan(plan))
-                return false;
-            try {
-                placeClaimedCompactSlice(level, chunk, plan, false, index);
-            } finally {
-                if (!index.hasSlice(candidate.depositId(), chunk))
-                    index.removeForcedPlan(candidate.depositId());
-            }
-            if (!index.hasSlice(candidate.depositId(), chunk)) return false;
-        } finally {
-            index.endSlice(candidate.depositId(), chunk);
-        }
-        // Only already FULL chunks may receive late forced slices, on the server thread. No
-        // getChunk/create=true, no writes into neighbours during FEATURES.
-        ServerLevel server = level.getLevel();
-        server.getServer()
-                .tell(
-                        new net.minecraft.server.TickTask(
-                                server.getServer().getTickCount() + 1,
-                                () -> {
-                                    Set<ChunkPos> chunks = new java.util.HashSet<>();
-                                    for (var c : plan.cells())
-                                        chunks.add(
-                                                new ChunkPos(
-                                                        plan.candidate()
-                                                                .center()
-                                                                .offset(c.x(), c.y(), c.z())));
-                                    for (ChunkPos pos : chunks)
-                                        if (server.getChunkSource().getChunkNow(pos.x, pos.z)
-                                                != null) placePendingForcedSlices(server, pos);
-                                }));
-        return true;
+        return enqueueIntactCompact(level.getLevel(), config, candidate, PENDING_RESERVATION.get());
     }
 
     static void placePendingForcedSlices(WorldGenLevel level, ChunkPos chunk) {
         ConfirmedDepositIndex index = ConfirmedDepositIndex.get(level.getLevel());
-        for (CompactPlan plan : index.forcedPlansFor(chunk))
-            if (index.forcedPlanReady(plan.candidate().depositId()))
+        for (CompactPlan plan : index.forcedPlansFor(chunk)) {
+            DepositCandidate candidate = plan.candidate();
+            if (!allowsOre(
+                            BuiltInRegistries.BLOCK.get(candidate.oreId()),
+                            candidate.tier().index())
+                    || !OreVeinSizes.allows(candidate.oreId(), candidate.tier().index()))
+                continue;
+            if (index.forcedPlanReady(candidate.depositId()))
                 placeCompactSlice(level, chunk, plan, false);
+        }
     }
 
     public static void onCompactChunkLoad(
@@ -2899,8 +3074,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             placed = placeAttempt(context);
             return placed;
         } finally {
-            // A forced datapack slot reserved by this attempt is kept only if the deposit really
-            // exists; otherwise another chunk of the same biome instance may take it.
+            // Keep the slot when a body was placed or safely queued. Pending compact work
+            // releases this slot if every nearby position is obstructed.
             DataDrivenDepositLedger.Reservation reservation = PENDING_RESERVATION.get();
             if (reservation != null) {
                 PENDING_RESERVATION.remove();
@@ -2920,18 +3095,28 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                         context.level().getLevel().dimension().location())) {
             return false;
         }
+        List<OreConfiguration.TargetBlockState> configTargets = context.config().targets();
         OreVein vanillaVein =
                 context.config().vein().filter(OreVein::vanillaPlacement).orElse(null);
         if (vanillaVein != null) {
-            return depositStatesRegistered() && placeVanillaVein(context, vanillaVein);
+            return (allowsOreTargets(configTargets, TIER_TINY)
+                            || allowsOreTargets(configTargets, TIER_SMALL))
+                    && depositStatesRegistered()
+                    && placeVanillaVein(context, vanillaVein);
         }
         if (context.config().sizeTier() < TIER_MEDIUM && context.config().dataDriven().isEmpty()) {
             // Automatic TINY/SMALL: thinned original attempts. Datapack rules keep their own
             // planner below.
             OreVein sourceVein = context.config().vein().orElse(null);
             return sourceVein != null
+                    && (allowsOreTargets(configTargets, TIER_TINY)
+                            || allowsOreTargets(configTargets, TIER_SMALL))
                     && depositStatesRegistered()
                     && placeSourceAttempts(context, sourceVein);
+        }
+        int sizeTier = context.config().sizeTier();
+        if (!allowsOreTargets(configTargets, sizeTier)) {
+            return false;
         }
         if (context.config().sizeTier() >= TIER_MEDIUM
                 && context.config().dataDriven().map(DataDrivenSettings::forced).orElse(false))
@@ -3087,6 +3272,9 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         }
 
         int tier = anchorTier;
+        if (!allowsOreTargets(targets, tier)) {
+            return rejectAttempt(claim, "ore_size_disabled");
+        }
 
         ResourceLocation plannedOreId =
                 BuiltInRegistries.BLOCK.getKey(targets.getFirst().state.getBlock());
@@ -3228,20 +3416,6 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 if (placementMode == PlacementMode.CAVE_WALL) {
                     return rejectAttempt(claim, "required_cave_wall_missing");
                 }
-                BlockPos taggedStoneOrigin =
-                        findNearbyHost(
-                                level,
-                                undergroundSearchOrigin,
-                                radiusX,
-                                radiusZ,
-                                maxDepth,
-                                targets,
-                                dataSettings != null,
-                                planRandom);
-                if (taggedStoneOrigin == null) {
-                    return rejectAttempt(claim, "no_cave_wall_or_c_stone_near_spawn");
-                }
-                origin = taggedStoneOrigin;
                 plannedCandidate = plannedCandidate.withUndergroundCenter(origin);
             }
         } else {
@@ -3292,140 +3466,121 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             return rejectAttempt(claim, "large_spacing_precheck");
         }
 
-        // Only datapack rules reach this point: automatic TINY/SMALL returned from
-        // placeSourceAttempts.
-        List<DepositPosition> positions =
-                compactShape != null
-                        ? collectCompactPositions(
-                                level, origin, targets, compactShape, plannedCandidate.shapeSeed())
-                        : wallAnchor == null
-                                ? collectDepositPositions(
-                                        level,
-                                        planRandom,
-                                        origin,
-                                        targets,
-                                        radiusX,
-                                        radiusZ,
-                                        maxDepth,
-                                        targetBlocks,
-                                        dataSettings == null)
-                                : collectWallDepositPositions(
-                                        level,
-                                        planRandom,
-                                        wallAnchor,
-                                        targets,
-                                        radiusX,
-                                        radiusZ,
-                                        maxDepth,
-                                        targetBlocks,
-                                        tier,
-                                        dataSettings == null);
-        if (wallAnchor != null
-                && SmallDepositPlacementPriority.shouldTryUnderground(
-                        positions.size() >= requiredMinBlocks
-                                && isValidWallDepositShape(
-                                        positions.stream().map(DepositPosition::pos).toList(),
-                                        wallAnchor,
-                                        tier))) {
-            // A detected surface is only preferred while it can produce a valid connected wall
-            // shape. Otherwise use the same candidate seed and continue with the ordinary
-            // underground lens.
-            BlockPos taggedStoneOrigin =
-                    findNearbyHost(
-                            level,
-                            undergroundSearchOrigin,
-                            radiusX,
-                            radiusZ,
-                            maxDepth,
-                            targets,
-                            dataSettings != null,
-                            planRandom);
-            if (taggedStoneOrigin == null) {
-                return rejectAttempt(claim, "invalid_wall_shape_and_no_c_stone_near_spawn");
-            }
-            wallAnchor = null;
-            origin = taggedStoneOrigin;
-            plannedCandidate = plannedCandidate.withUndergroundCenter(origin);
+        List<DepositPosition> positions;
+        if (wallAnchor != null) {
             positions =
-                    collectDepositPositions(
+                    collectWallDepositPositions(
                             level,
                             planRandom,
-                            origin,
+                            wallAnchor,
                             targets,
                             radiusX,
                             radiusZ,
                             maxDepth,
                             targetBlocks,
+                            tier,
                             dataSettings == null);
-        }
-        int untrimmedBlocks = positions.size();
-        positions = limitByChunkCompatibilityBudget(level, positions);
-        if (compactShape != null && positions.size() != untrimmedBlocks) {
-            // A forced slot can be retried elsewhere. Arbitrarily trimming it would cut its core.
-            return rejectAttempt(claim, "compact_chunk_capacity");
-        }
-        if (positions.size() > targetBlocks) {
-            positions = positions.subList(0, targetBlocks);
-        }
-        if (wallAnchor != null
-                && SmallDepositPlacementPriority.shouldTryUnderground(
-                        positions.size() >= requiredMinBlocks
-                                && isValidWallDepositShape(
-                                        positions.stream().map(DepositPosition::pos).toList(),
-                                        wallAnchor,
-                                        tier))) {
-            // Chunk compatibility trimming can remove a critical surface block. Preserve the
-            // requested wall -> underground priority here as well instead of cancelling an
-            // otherwise viable seed.
-            BlockPos taggedStoneOrigin =
-                    findNearbyHost(
-                            level,
-                            undergroundSearchOrigin,
-                            radiusX,
-                            radiusZ,
-                            maxDepth,
-                            targets,
-                            dataSettings != null,
-                            planRandom);
-            if (taggedStoneOrigin == null) {
-                return rejectAttempt(claim, "trimmed_wall_shape_and_no_c_stone_near_spawn");
+            boolean validWall =
+                    positions.size() == targetBlocks
+                            && isValidWallDepositShape(
+                                    positions.stream().map(DepositPosition::pos).toList(),
+                                    wallAnchor,
+                                    tier)
+                            && limitByChunkCompatibilityBudget(level, positions).size()
+                                    == positions.size();
+            if (!validWall && placementMode == PlacementMode.CAVE_WALL) {
+                // A mandatory wall rule remains a wall rule; look for another usable wall.
+                CaveWallAnchor relocatedWall = null;
+                long wallSeed = plannedCandidate.shapeSeed();
+                GenerationWriteBounds bounds = generationWriteBounds(level);
+                for (var shift : IntactDepositOffsets.SMALL) {
+                    BlockPos trial = wallAnchor.position().offset(shift.x(), shift.y(), shift.z());
+                    if (trial.equals(wallAnchor.position())
+                            || trial.getY() < level.getMinBuildHeight() + BEDROCK_CLEARANCE
+                            || trial.getY() >= level.getMaxBuildHeight()
+                            || (bounds != null && !bounds.contains(trial.getX(), trial.getZ()))
+                            || (dataSettings != null
+                                    && (trial.getY() < dataSettings.minY()
+                                            || trial.getY() > dataSettings.maxY()))
+                            || (config.sourceBiome().isPresent()
+                                    && !level.getBiome(trial)
+                                            .is(
+                                                    ResourceKey.create(
+                                                            Registries.BIOME,
+                                                            config.sourceBiome().get())))) continue;
+                    var anchor =
+                            CaveWallDetector.findAnchorAt(
+                                            level,
+                                            trial,
+                                            wallAnchor.exposedFace(),
+                                            tier == TIER_TINY ? 2 : 3,
+                                            Math.max(3, maxDepth + 1))
+                                    .orElse(null);
+                    if (anchor == null) continue;
+                    var trialPositions =
+                            collectWallDepositPositions(
+                                    level,
+                                    RandomSource.create(wallSeed),
+                                    anchor,
+                                    targets,
+                                    radiusX,
+                                    radiusZ,
+                                    maxDepth,
+                                    targetBlocks,
+                                    tier,
+                                    dataSettings == null);
+                    if (trialPositions.size() != targetBlocks
+                            || !isValidWallDepositShape(
+                                    trialPositions.stream().map(DepositPosition::pos).toList(),
+                                    anchor,
+                                    tier)
+                            || limitByChunkCompatibilityBudget(level, trialPositions).size()
+                                    != targetBlocks) continue;
+                    relocatedWall = anchor;
+                    positions = trialPositions;
+                    break;
+                }
+                if (relocatedWall == null) return rejectAttempt(claim, "no_intact_cave_wall_host");
+                wallAnchor = relocatedWall;
+                origin = relocatedWall.position();
+                plannedCandidate = plannedCandidate.withWallAnchor(relocatedWall);
+                validWall = true;
             }
-            wallAnchor = null;
-            origin = taggedStoneOrigin;
-            plannedCandidate = plannedCandidate.withUndergroundCenter(origin);
+            if (!validWall) {
+                wallAnchor = null;
+                origin = undergroundSearchOrigin;
+                positions = List.of();
+            }
+        } else {
+            positions = List.of();
+        }
+
+        if (positions.isEmpty()) {
+            List<BlockPos> template =
+                    planSmallLens(
+                            plannedCandidate.shapeSeed(), radiusX, radiusZ, maxDepth, targetBlocks);
             positions =
-                    collectDepositPositions(
+                    findIntactSmallVein(
                             level,
-                            planRandom,
                             origin,
+                            template,
                             targets,
-                            radiusX,
-                            radiusZ,
-                            maxDepth,
-                            targetBlocks,
-                            dataSettings == null);
-            positions = limitByChunkCompatibilityBudget(level, positions);
-            if (positions.size() > targetBlocks) {
-                positions = positions.subList(0, targetBlocks);
-            }
+                            plannedCandidate.shapeSeed(),
+                            plannedStructureBoxes(level),
+                            false,
+                            false,
+                            dataSettings == null,
+                            config.sourceBiome().orElse(null),
+                            dataSettings);
+            if (positions.size() < requiredMinBlocks)
+                return rejectAttempt(claim, "no_intact_small_host");
+            // The nearest-to-center cell of the ideal lens is (0,0,0).
+            origin = positions.getFirst().pos();
+            plannedCandidate = plannedCandidate.withUndergroundCenter(origin);
         }
-        // Neither placement mode may leave behind a partial vein below the configured tier minimum.
-        SmallDepositPlacementPriority.Placement smallPlacement =
-                SmallDepositPlacementPriority.resolve(
-                        wallAnchor != null,
-                        wallAnchor == null && positions.size() >= requiredMinBlocks);
-        if ((tier < TIER_MEDIUM
-                        && smallPlacement == SmallDepositPlacementPriority.Placement.CANCELLED)
-                || (tier >= TIER_MEDIUM && positions.size() < requiredMinBlocks)) {
-            return rejectAttempt(claim, "insufficient_shape_blocks");
-        }
-        // Treat a connected component as one vein from the player's point of view. Without this
-        // guard, independently generated TINY/SMALL deposits could touch and look like a single
-        // deposit whose block count exceeded its tier range.
         if ((dataSettings == null || !dataSettings.forced())
-                && touchesExistingDeposit(level, positions)) {
+                && touchesExistingDeposit(level, positions))
             return rejectAttempt(claim, "touches_existing_deposit");
-        }
 
         ResourceLocation firstOreBlockId =
                 BuiltInRegistries.BLOCK.getKey(positions.getFirst().target().state.getBlock());
@@ -3513,6 +3668,14 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         // around the immutable planned center with the same bounded relocation allowance, then
         // verifies this real point.
         BlockPos recordedCenter = origin;
+        BlockPos locateReference = recordedCenter;
+        BlockPos locateBlock =
+                positions.stream()
+                        .map(DepositPosition::pos)
+                        .min(
+                                java.util.Comparator.comparingDouble(
+                                        pos -> pos.distSqr(locateReference)))
+                        .orElse(recordedCenter);
         // Same-material clustering makes independently-budgeted deposits from neighbouring chunks
         // read as one oversized deposit even though each individually respects its own tier's
         // block-count range. MEDIUM/LARGE already keep hundreds of blocks apart via tryAdd below,
@@ -3576,6 +3739,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         BlockState depositState = ModBlocks.ORE_DEPOSIT.get().defaultBlockState();
         int attemptedBlocks = positions.size();
         int placedBlocks = 0;
+        List<BlockState> priorHosts = new ArrayList<>(positions.size());
         List<BlockPos> placedPositions = new ArrayList<>(positions.size());
         LongOpenHashSet occupiedSections = new LongOpenHashSet();
         for (int index = 0; index < positions.size(); index++) {
@@ -3588,8 +3752,10 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             if ((dataSettings == null
                             ? !localStone.is(ModBlockTags.STONES)
                             : matchingTarget(targets, localStone, planRandom, false) == null)
+                    || localStone.isAir()
+                    || localStone.hasBlockEntity()
                     || !localStone.getFluidState().isEmpty()) {
-                continue;
+                break;
             }
             int oreIndex = oreIndices.get(target.state.getBlock());
             Integer cachedBase = baseIndices.get(localStone.getBlock());
@@ -3612,13 +3778,26 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
             // filling the chunk can race optimized palette serializers (Sodium/Flywheel) and
             // produce an invalid id.
             if (!level.setBlock(pos, depositState, Block.UPDATE_NONE)) {
-                continue;
+                break;
             }
+            priorHosts.add(localStone);
             placedBlocks++;
             placedPositions.add(pos.immutable());
             occupiedSections.add(physicalSectionKey(pos));
             generatedDeposits.add(
                     new OreDepositData.GeneratedDeposit(pos, baseIndex, oreIndex, amount, tier));
+        }
+
+        if (placedBlocks != attemptedBlocks) {
+            for (int i = placedPositions.size() - 1; i >= 0; i--) {
+                BlockPos restorePos = placedPositions.get(i);
+                BlockState restoreHost = priorHosts.get(i);
+                OreDepositRemovalGuard.runAuthorized(
+                        level.getLevel(),
+                        restorePos,
+                        () -> level.setBlock(restorePos, restoreHost, Block.UPDATE_NONE));
+            }
+            return rejectAttempt(claim, "intact_write_rejected");
         }
 
         OreDepositData.setGeneratedBatch(level, generatedDeposits);
@@ -3632,7 +3811,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
                 ConfirmedDepositIndex.get(level.getLevel())
                         .confirm(
                                 confirmationCandidate,
-                                recordedCenter,
+                                locateBlock,
                                 placedBlocks,
                                 occupiedSections.size(),
                                 exposedToCave);
@@ -3881,7 +4060,7 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         return mutableStateIsDepositStone(level, pos);
     }
 
-    private static OreConfiguration.TargetBlockState matchingTarget(
+    static OreConfiguration.TargetBlockState matchingTarget(
             List<OreConfiguration.TargetBlockState> oreTargets,
             BlockState currentState,
             RandomSource random,
@@ -4011,103 +4190,29 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         return result;
     }
 
-    private static List<DepositPosition> collectDepositPositions(
-            WorldGenLevel level,
-            RandomSource random,
-            BlockPos origin,
-            List<OreConfiguration.TargetBlockState> targets,
-            int radiusX,
-            int radiusZ,
-            int maxDepth,
-            int maxBlocks,
-            boolean allowStoneFallback) {
-        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
-        // Tags and target order are immutable during decoration. Filter once per deposit instead of
-        // doing the same registry/tag test for every candidate block in the lens.
-        List<OreConfiguration.TargetBlockState> oreTargets = new ArrayList<>(targets.size());
-        for (OreConfiguration.TargetBlockState target : targets) {
-            if (OreTags.isOre(target.state)) {
-                oreTargets.add(target);
-            }
-        }
-        if (oreTargets.isEmpty()) {
-            return List.of();
-        }
-
-        // Keep only the positions that can reach the finalized lens. Packing the coordinates as a
-        // primitive long delays BlockPos/DepositPosition creation until after the scan, bounding
-        // hot-path allocations by maxBlocks even when terrain exposes far more compatible hosts.
-        StableLongTopK<OreConfiguration.TargetBlockState> nearest = new StableLongTopK<>(maxBlocks);
-        double radiusXSquared = (double) radiusX * radiusX;
-        double radiusZSquared = (double) radiusZ * radiusZ;
-        int safeRadiusX = Math.max(1, radiusX);
-        int safeRadiusZ = Math.max(1, radiusZ);
-        int safeDepth = Math.max(1, maxDepth);
-        int originX = origin.getX();
-        int originY = origin.getY();
-        int originZ = origin.getZ();
-        int minimumY = level.getMinBuildHeight() + BEDROCK_CLEARANCE;
-        int maximumY = level.getMaxBuildHeight();
-        GenerationWriteBounds writeBounds = generationWriteBounds(level);
-        int minimumDx =
-                writeBounds == null
-                        ? -radiusX
-                        : Math.max(-radiusX, writeBounds.minimumX() - originX);
-        int maximumDx =
-                writeBounds == null ? radiusX : Math.min(radiusX, writeBounds.maximumX() - originX);
-        int minimumDz =
-                writeBounds == null
-                        ? -radiusZ
-                        : Math.max(-radiusZ, writeBounds.minimumZ() - originZ);
-        int maximumDz =
-                writeBounds == null ? radiusZ : Math.min(radiusZ, writeBounds.maximumZ() - originZ);
-
-        for (int dx = minimumDx; dx <= maximumDx; dx++) {
-            double horizontalX = dx / (double) safeRadiusX;
-            for (int dz = minimumDz; dz <= maximumDz; dz++) {
-                double normalized = (dx * dx) / radiusXSquared + (dz * dz) / radiusZSquared;
-                double edgeNoise = 0.78D + random.nextDouble() * 0.34D;
-                if (normalized > edgeNoise) {
-                    continue;
-                }
-
-                double edgeDistance = Mth.clamp(Math.sqrt(normalized), 0.0D, 1.0D);
-                double lensProfile = Math.sqrt(Math.max(0.0D, 1.0D - edgeDistance * edgeDistance));
-                int depth = 1 + Mth.floor((maxDepth - 1) * lensProfile);
-                depth = Mth.clamp(depth, 1, maxDepth);
-                double horizontalZ = dz / (double) safeRadiusZ;
-                double horizontalDistance = horizontalX * horizontalX + horizontalZ * horizontalZ;
-
+    private static List<BlockPos> planSmallLens(
+            long seed, int radiusX, int radiusZ, int maxDepth, int maxBlocks) {
+        StableLongTopK<BlockPos> nearest = new StableLongTopK<>(maxBlocks);
+        RandomSource random = RandomSource.create(seed);
+        for (int dx = -radiusX; dx <= radiusX; dx++) {
+            double nx = dx / (double) radiusX;
+            for (int dz = -radiusZ; dz <= radiusZ; dz++) {
+                double nz = dz / (double) radiusZ;
+                double horizontal = nx * nx + nz * nz;
+                if (horizontal > 0.78D + random.nextDouble() * 0.34D) continue;
+                int depth =
+                        1
+                                + Mth.floor(
+                                        (maxDepth - 1)
+                                                * Math.sqrt(Math.max(0.0D, 1.0D - horizontal)));
                 for (int dy = 0; dy < depth; dy++) {
-                    int y = originY - dy;
-                    if (y < minimumY || y >= maximumY) {
-                        continue;
-                    }
-                    mutablePos.set(originX + dx, y, originZ + dz);
-                    // WorldGenRegion bounds were intersected with the loop above. Keep the generic
-                    // check for alternate WorldGenLevel implementations used by dimensions and test
-                    // harnesses.
-                    if (writeBounds == null && !level.ensureCanWrite(mutablePos)) {
-                        continue;
-                    }
-
-                    BlockState currentState = level.getBlockState(mutablePos);
-                    OreConfiguration.TargetBlockState target =
-                            matchingTarget(oreTargets, currentState, random, allowStoneFallback);
-                    if (target != null && currentState.getFluidState().isEmpty()) {
-                        // Must match normalizedVolumeDistance exactly: tie ordering, and therefore
-                        // the generated world, depends on the same arithmetic.
-                        double normalizedDepth = dy / (double) safeDepth;
-                        double volumeDistance =
-                                horizontalDistance + normalizedDepth * normalizedDepth;
-                        nearest.offer(mutablePos.asLong(), target, volumeDistance, dy);
-                    }
+                    var offset = new BlockPos(dx, -dy, dz);
+                    double ny = dy / (double) maxDepth;
+                    nearest.offer(offset.asLong(), offset, horizontal + ny * ny, dy);
                 }
             }
         }
-
-        return nearest.mapToList(
-                (packedPos, target) -> new DepositPosition(BlockPos.of(packedPos), target));
+        return nearest.mapToList((unused, offset) -> offset);
     }
 
     /**

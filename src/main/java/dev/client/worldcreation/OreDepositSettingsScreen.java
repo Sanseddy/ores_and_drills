@@ -4,6 +4,7 @@ import dev.OresAndDrillsMod;
 import dev.client.config.ConfigDiagnostics;
 import dev.config.OreGenerationMode;
 import dev.config.OreOverrides;
+import dev.config.OreVeinSizes;
 import dev.config.OreWorldDisabledOres;
 import dev.config.OreWorldSettingsApplier;
 import dev.world.level.levelgen.OreSpawnDimensions;
@@ -53,7 +54,8 @@ public final class OreDepositSettingsScreen extends Screen {
     private record PendingEdits(
             Set<ResourceLocation> disabled,
             Map<ResourceLocation, OreOverrides.OreOverride> overrides,
-            Set<String> dimensionDisabled) {}
+            Set<String> dimensionDisabled,
+            List<String> veinSizeOverrides) {}
 
     /** Survives init() rebuilds (resize, mod priorities screen) like the list's pending edits. */
     private boolean vanillaLikeGeneration = OreGenerationMode.vanillaLikeGeneration();
@@ -117,6 +119,7 @@ public final class OreDepositSettingsScreen extends Screen {
                                         ? visibleDraft.disabled()
                                         : configuredDisabled(canonicalOres),
                                 visibleDraft != null ? visibleDraft.dimensionDisabled() : null,
+                                visibleDraft != null ? visibleDraft.veinSizeOverrides() : null,
                                 previewOrder));
 
         oreOverrideList.setScrollAmount(scroll);
@@ -177,7 +180,8 @@ public final class OreDepositSettingsScreen extends Screen {
                 new PendingEdits(
                         oreOverrideList.collectDisabled(),
                         overrides,
-                        new LinkedHashSet<>(oreOverrideList.collectDimensionOverrides()));
+                        new LinkedHashSet<>(oreOverrideList.collectDimensionOverrides()),
+                        List.copyOf(oreOverrideList.collectVeinSizeOverrides()));
     }
 
     /**
@@ -233,9 +237,25 @@ public final class OreDepositSettingsScreen extends Screen {
                         .add(entry.substring(split + 1));
             }
         }
+        Map<String, Integer> veinSizesByMaterial = new LinkedHashMap<>();
+        for (String entry : draft.veinSizeOverrides()) {
+            int split = entry.indexOf('|');
+            if (split <= 0 || split != entry.lastIndexOf('|')) continue;
+            ResourceLocation id = ResourceLocation.tryParse(entry.substring(0, split));
+            if (id == null) continue;
+            int mask;
+            try {
+                mask = Integer.parseInt(entry.substring(split + 1));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            mask &= OreVeinSizes.allowedMask(id) & OreVeinSizes.ALL;
+            veinSizesByMaterial.merge(oreMaterial(id), mask, (left, right) -> left & right);
+        }
         Map<ResourceLocation, OreOverrides.OreOverride> overrides = new LinkedHashMap<>();
         Set<ResourceLocation> disabled = new LinkedHashSet<>();
         Set<String> dimensions = new LinkedHashSet<>();
+        Set<String> veinSizes = new LinkedHashSet<>();
         for (Block block : canonicalOres) {
             ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
             if (id == null) continue;
@@ -246,8 +266,14 @@ public final class OreDepositSettingsScreen extends Screen {
             for (String dimension : dimensionsByMaterial.getOrDefault(material, Set.of())) {
                 dimensions.add(id + "|" + dimension);
             }
+            Integer materialMask = veinSizesByMaterial.get(material);
+            if (materialMask != null) {
+                int allowed = OreVeinSizes.allowedMask(id);
+                int mask = materialMask & allowed & OreVeinSizes.ALL;
+                if (mask != allowed) veinSizes.add(id + "|" + mask);
+            }
         }
-        return new PendingEdits(disabled, overrides, dimensions);
+        return new PendingEdits(disabled, overrides, dimensions, List.copyOf(veinSizes));
     }
 
     private static String oreMaterial(ResourceLocation id) {
@@ -285,8 +311,9 @@ public final class OreDepositSettingsScreen extends Screen {
         Set<ResourceLocation> disabled = oreOverrideList.collectDisabled();
         List<String> overrides = oreOverrideList.collectOverrides();
         List<String> dimensionOverrides = oreOverrideList.collectDimensionOverrides();
+        List<String> sizeOverrides = oreOverrideList.collectVeinSizeOverrides();
         OreWorldSettingsApplier.applyOreWorldSettings(
-                disabled, overrides, dimensionOverrides, vanillaLikeGeneration);
+                disabled, overrides, dimensionOverrides, vanillaLikeGeneration, sizeOverrides);
         if (parent instanceof WorldPriorityDraft draft) {
             localPriorities.ifPresent(draft::oresAndDrills$setLocalPriorities);
         }

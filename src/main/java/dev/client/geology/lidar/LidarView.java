@@ -258,7 +258,7 @@ public final class LidarView implements AutoCloseable {
                             originZ,
                             mark.argb(),
                             mark.zoomWithEquipment()
-                                    ? (int) Math.round(Math.clamp(mark.size() * equipmentZoom, 3.0D, 14.0D))
+                                    ? (int) Math.round(Math.clamp(mark.size() * equipmentZoom, 2.0D, 9.0D))
                                     : mark.size()));
         }
         LidarObject chosen = map.object(selected);

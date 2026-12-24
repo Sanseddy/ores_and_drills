@@ -86,6 +86,10 @@ public final class OresAndDrillsMod {
                 EventPriority.LOWEST, dev.recipe.FluidLockedOreDrops::onBlockDrops);
         NeoForge.EVENT_BUS.addListener(
                 dev.world.level.levelgen.OreDepositFeature::onCompactChunkLoad);
+        NeoForge.EVENT_BUS.addListener(
+                dev.world.level.levelgen.PendingCompactDeposits::onServerTick);
+        NeoForge.EVENT_BUS.addListener(
+                dev.world.level.levelgen.PendingCompactDeposits::onChunkLoad);
         if (net.neoforged.fml.ModList.get().isLoaded("sable")) {
             dev.compat.sable.SableOreDepositImpacts.register();
         }

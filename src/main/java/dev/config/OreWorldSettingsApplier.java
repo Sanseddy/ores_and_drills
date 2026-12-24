@@ -22,11 +22,14 @@ public final class OreWorldSettingsApplier {
             Set<ResourceLocation> disabledOres,
             List<String> overrides,
             List<String> dimensionOverrides,
-            boolean vanillaLikeGeneration) {
+            boolean vanillaLikeGeneration,
+            List<String> sizeOverrides) {
         OreWorldDisabledOres.set(encodeDisabled(disabledOres));
         OreOverrides.setWorldOverrides(overrides);
         OreDimensionOverrides.setDisabled(dimensionOverrides);
         OreGenerationMode.setVanillaLikeGeneration(vanillaLikeGeneration);
+        OreVeinSizes.setOverrides(sizeOverrides);
+        dev.world.level.levelgen.OreGenerationWeights.invalidateVeinSizeCache();
 
         OresAndDrillsMod.LOGGER.debug(
                 "Ore deposits: applied ore settings from the Ore Settings screen");
@@ -37,7 +40,7 @@ public final class OreWorldSettingsApplier {
      * is created or opened, so without this reset the next new world would silently inherit them.
      */
     public static void resetForNewWorld() {
-        applyOreWorldSettings(Set.of(), List.of(), List.of(), false);
+        applyOreWorldSettings(Set.of(), List.of(), List.of(), false, List.of());
     }
 
     /** Keeps the active datapack preset selection in sync whenever the common config (re)loads. */

@@ -20,6 +20,10 @@ public interface OreWorldSettingsHolder {
 
     void oresAndDrills$setDisabledOres(List<String> entries);
 
+    List<String> oresAndDrills$veinSizeOverrides();
+
+    void oresAndDrills$setVeinSizeOverrides(List<String> entries);
+
     boolean oresAndDrills$vanillaLikeGeneration();
 
     void oresAndDrills$setVanillaLikeGeneration(boolean enabled);
