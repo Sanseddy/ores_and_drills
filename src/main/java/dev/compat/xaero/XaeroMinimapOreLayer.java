@@ -1,12 +1,12 @@
 package dev.compat.xaero;
 
 import dev.OresAndDrillsMod;
+import dev.client.map.MapFeature;
 import dev.client.map.OreMapMarkers;
 import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
-import dev.client.map.MapFeature;
-import dev.client.map.SeismicMapPoint;
 import dev.client.map.OreMapTransform;
+import dev.client.map.SeismicMapPoint;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -148,7 +148,11 @@ public final class XaeroMinimapOreLayer
             MultiBufferSource.BufferSource buffers) {
         if (patch instanceof SeismicMapPoint point) {
             if (outOfBounds) return false;
-            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255,
+            point.draw(
+                    graphics,
+                    (int) Math.round(partialX),
+                    (int) Math.round(partialY),
+                    255,
                     SeismicMapPoint.iconSize(context.zoom));
             return true;
         }
@@ -163,7 +167,8 @@ public final class XaeroMinimapOreLayer
                         context.cos * zoom,
                         context.sin * zoom,
                         partialY);
-        OreMapPainter.paint(graphics, (OreMapPatch) patch, transform, OreMapPainter.TILE_ALPHA, null);
+        OreMapPainter.paint(
+                graphics, (OreMapPatch) patch, transform, OreMapPainter.TILE_ALPHA, null);
         return true;
     }
 

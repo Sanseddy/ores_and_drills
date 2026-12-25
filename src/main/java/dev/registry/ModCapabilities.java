@@ -64,12 +64,18 @@ public final class ModCapabilities {
         event.registerBlockEntity(
                 Capabilities.EnergyStorage.BLOCK,
                 ModBlockEntities.EXPLORATION_DRILL.get(),
-                (drill, side) -> drill.getBlockState().getValue(
-                        dev.world.geology.exploration.ExplorationDrillBlock.BODY) ? null : drill.energyStorage());
+                (drill, side) ->
+                        drill.getBlockState()
+                                        .getValue(
+                                                dev.world.geology.exploration.ExplorationDrillBlock
+                                                        .BODY)
+                                ? null
+                                : drill.energyStorage());
         event.registerBlock(
                 Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, blockEntity, side) ->
-                        dev.world.geology.exploration.ExplorationDrillPart.energyInput(level, pos, state, side),
+                        dev.world.geology.exploration.ExplorationDrillPart.energyInput(
+                                level, pos, state, side),
                 ModBlocks.EXPLORATION_DRILL_PART.get());
     }
 

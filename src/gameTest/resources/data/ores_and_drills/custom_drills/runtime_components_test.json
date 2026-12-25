@@ -1,0 +1,87 @@
+{
+  "name": "Components runtime test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 40,
+  "energy_capacity": 32000,
+  "energy_per_tick": 10,
+  "productivity_percent": 0,
+  "ports": {
+    "power": {"type": "energy_in", "side": "back", "x": 0, "y": 0, "z": 0},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 3}
+  },
+  "component_slots": {"head": 1, "module": 2},
+  "components": {
+    "diamond_tip": {
+      "item": "minecraft:diamond",
+      "slot": "head",
+      "max_installed": 1,
+      "effects": {"speed": 25, "energy": 10},
+      "visual": {
+        "priority": 10,
+        "model": "ores_and_drills:geo/custom_drill_test.geo.json",
+        "texture": "minecraft:textures/block/diamond_block.png",
+        "animations": "ores_and_drills:animations/custom_drill_empty.animation.json",
+        "work_animation": "animation.test.work",
+        "startup_animation": "animation.test.start",
+        "bones": [{"bone": "head", "scale": [1.2, 1.2, 1.2], "translate": [0, 1, 0]}]
+      },
+      "tooltip": "Diamond tip: +25% speed, +10% FE"
+    },
+    "efficiency_module": {
+      "item": "minecraft:amethyst_shard",
+      "slot": "module",
+      "max_installed": 1,
+      "effects": {"energy": -20},
+      "tooltip": "Efficiency: -20% FE"
+    },
+    "productivity_module": {
+      "item": "minecraft:gold_ingot",
+      "slot": "module",
+      "max_installed": 1,
+      "requires": ["efficiency_module"],
+      "incompatible": ["copper_core"],
+      "effects": {"speed": -5, "productivity": 15},
+      "visual": {
+        "priority": 20,
+        "texture": "minecraft:textures/block/gold_block.png"
+      },
+      "tooltip": "Yield module: +15% productivity"
+    },
+    "overclock_core": {
+      "item": "minecraft:emerald",
+      "mode": "apply",
+      "max_installed": 2,
+      "effects": {"speed": 10, "energy": 15},
+      "conditions": {"dimensions": ["minecraft:overworld"]},
+      "tooltip": "Overclock core: +10% speed, +15% FE"
+    },
+    "copper_core": {
+      "item": "minecraft:copper_ingot",
+      "mode": "apply",
+      "max_installed": 1,
+      "incompatible": ["efficiency_module"],
+      "effects": {"speed": 50},
+      "tooltip": "Copper core"
+    },
+    "nether_core": {
+      "item": "minecraft:stick",
+      "mode": "apply",
+      "max_installed": 1,
+      "conditions": {"dimensions": ["minecraft:the_nether"]},
+      "effects": {"speed": 15},
+      "tooltip": "Nether-only core"
+    },
+    "locked_core": {
+      "item": "minecraft:bone",
+      "mode": "apply",
+      "max_installed": 1,
+      "min_recipe_level": 4,
+      "effects": {"speed": 15},
+      "tooltip": "High recipe-level core"
+    }
+  }
+}

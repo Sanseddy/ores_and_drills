@@ -122,9 +122,20 @@ public final class OreSpeckLayout {
     public static List<OreSpeckLayout> connectedVariants(OreSpeckAnalysis analysis, long seed) {
         ArgbImage face = analysis.proceduralTexture();
         if (face == null || !OreConnectedSurface.supports(face)) return List.of();
-        return OreConnectedSurface.build(face, seed).stream().map(surface -> new OreSpeckLayout(
-                analysis.resolution(), 0, List.of(), new int[0], List.of(), false, true,
-                new int[0], surface::render)).toList();
+        return OreConnectedSurface.build(face, seed).stream()
+                .map(
+                        surface ->
+                                new OreSpeckLayout(
+                                        analysis.resolution(),
+                                        0,
+                                        List.of(),
+                                        new int[0],
+                                        List.of(),
+                                        false,
+                                        true,
+                                        new int[0],
+                                        surface::render))
+                .toList();
     }
 
     public static int connectedVariantFor(int u, int v, int plane, int sideSalt) {

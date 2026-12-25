@@ -63,10 +63,14 @@ public final class AssemblyBlockEntity extends BlockEntity implements MenuProvid
 
     private record RankedRecipe(RecipeHolder<AssemblyRecipe> holder, AssemblyRecipeOrder.Key key) {
         private RankedRecipe(RecipeHolder<AssemblyRecipe> holder) {
-            this(holder, AssemblyRecipeOrder.key(
-                    BuiltInRegistries.ITEM.getKey(holder.value().result().getItem()).toString(),
-                    holder.value().result().getItem() instanceof BlockItem,
-                    holder.id().toString()));
+            this(
+                    holder,
+                    AssemblyRecipeOrder.key(
+                            BuiltInRegistries.ITEM
+                                    .getKey(holder.value().result().getItem())
+                                    .toString(),
+                            holder.value().result().getItem() instanceof BlockItem,
+                            holder.id().toString()));
         }
     }
 

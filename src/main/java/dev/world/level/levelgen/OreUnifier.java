@@ -60,7 +60,8 @@ public final class OreUnifier {
         return canonicalFor(sourceOre, groups());
     }
 
-    private static Optional<Block> canonicalFor(Block sourceOre, Map<String, MaterialGroup> materialGroups) {
+    private static Optional<Block> canonicalFor(
+            Block sourceOre, Map<String, MaterialGroup> materialGroups) {
         ResourceLocation sourceId = BuiltInRegistries.BLOCK.getKey(sourceOre);
         if (sourceId == null) {
             return Optional.empty();
@@ -190,9 +191,10 @@ public final class OreUnifier {
     }
 
     public static synchronized void activateWorldPriorities(MinecraftServer server) {
-        List<String> order = server.getWorldData() instanceof OreWorldSettingsHolder holder
-                ? holder.oresAndDrills$modPriorities()
-                : templatePriorities();
+        List<String> order =
+                server.getWorldData() instanceof OreWorldSettingsHolder holder
+                        ? holder.oresAndDrills$modPriorities()
+                        : templatePriorities();
         activeWorld = new ActiveWorld(server, List.copyOf(order));
         DataDrivenOreDepositBiomeModifier.clearWorldFeatures();
         ReplaceOreFeaturesBiomeModifier.clearWorldFeatures();
@@ -207,7 +209,9 @@ public final class OreUnifier {
         }
     }
 
-    /** Tags and datapacks were reloaded; rebuild from the active world's snapshot, not the template. */
+    /**
+     * Tags and datapacks were reloaded; rebuild from the active world's snapshot, not the template.
+     */
     public static synchronized void clearCache() {
         groups = null;
         inactivePriorities = null;

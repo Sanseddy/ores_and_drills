@@ -8,9 +8,16 @@ import org.junit.jupiter.api.Test;
 
 class CustomDrillJeiLayoutTest {
     private static Entry drill(String layout, String costs) {
-        return new Entry(ResourceLocation.parse("test:steam_drill"), "Steam drill",
-                3, ResourceLocation.withDefaultNamespace("diamond_pickaxe"),
-                0, 0, 40, layout, costs);
+        return new Entry(
+                ResourceLocation.parse("test:steam_drill"),
+                "Steam drill",
+                3,
+                ResourceLocation.withDefaultNamespace("diamond_pickaxe"),
+                0,
+                0,
+                40,
+                layout,
+                costs);
     }
 
     @Test
@@ -26,14 +33,18 @@ class CustomDrillJeiLayoutTest {
 
     @Test
     void coordinatesAndDecorationsCustomizeStockCategoryWithoutOmittingAnchors() {
-        var layout = CustomDrillJeiLayout.read(drill("""
+        var layout =
+                CustomDrillJeiLayout.read(
+                        drill(
+                                """
                 {
                     "layout":{"ore":[110,36],"result":[145,36]},
                     "background":"test:textures/gui/drill_jei.png",
                     "labels":[{"text":"Steam powered","x":26,"y":50,"width":40}],
                     "text_color":"#eeeeee"
                 }
-                """, "{}"));
+                """,
+                                "{}"));
         assertNull(layout.category());
         assertEquals(new CustomDrillJeiLayout.Point(110, 36), layout.ore());
         assertEquals(new CustomDrillJeiLayout.Point(145, 36), layout.result());
@@ -45,11 +56,16 @@ class CustomDrillJeiLayoutTest {
 
     @Test
     void invalidLayoutFallsBackWithoutDroppingRequiredFields() {
-        var layout = CustomDrillJeiLayout.read(drill("""
+        var layout =
+                CustomDrillJeiLayout.read(
+                        drill(
+                                """
                 {"layout":{"ore":[-1,8],"result":[100,8]},
                  "category":{"id":"test:steam_mining","title":"Steam mining"}}
-                """, "{}"));
-        assertEquals(ResourceLocation.parse("ores_and_drills:custom_drills/test/steam_mining"),
+                """,
+                                "{}"));
+        assertEquals(
+                ResourceLocation.parse("ores_and_drills:custom_drills/test/steam_mining"),
                 layout.category());
         assertEquals(new CustomDrillJeiLayout.Point(105, 8), layout.ore());
         assertEquals(new CustomDrillJeiLayout.Point(145, 8), layout.result());
@@ -59,7 +75,11 @@ class CustomDrillJeiLayoutTest {
 
     @Test
     void costsAreSeparateFromPresentationAndOverflowDoesNotOmitRequirements() {
-        var valid = CustomDrillJeiCosts.read(drill("{}", """
+        var valid =
+                CustomDrillJeiCosts.read(
+                        drill(
+                                "{}",
+                                """
                 {"fluid":[{"tank":"steam","filter":"#c:steam","amount":30,"unit":"CYCLE","minimum":50}],
                  "products":[{"tank":"outlet","id":"minecraft:water","amount":15}],
                  "dimensions":["minecraft:overworld"]}

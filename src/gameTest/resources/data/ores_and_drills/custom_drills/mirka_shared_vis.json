@@ -1,0 +1,41 @@
+{
+  "name": "Mirka vis accounting",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 1,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "cargo": {
+      "type": "items_out",
+      "side": "front",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "slots": 2
+    }
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "sources": [
+      {
+        "id": "vis_a",
+        "type": "vis",
+        "amount": 0.5,
+        "unit": "tick",
+        "minimum": 0.5
+      },
+      {
+        "id": "vis_b",
+        "type": "vis",
+        "amount": 0.5,
+        "unit": "tick",
+        "minimum": 0.5
+      }
+    ]
+  }
+}

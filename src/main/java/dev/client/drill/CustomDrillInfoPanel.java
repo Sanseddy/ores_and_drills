@@ -31,15 +31,20 @@ public final class CustomDrillInfoPanel {
         int columnWidth = (w - 20) / 2;
         for (int i = 0; i < rows.length; i++) {
             InfoRow row = rows[i];
-            controls.add(Checkbox.builder(label(row.name().toLowerCase(Locale.ROOT)), font)
-                    .pos(x + 10 + (i % 2) * columnWidth, y + 23 + (i / 2) * 19)
-                    .maxWidth(columnWidth - 4)
-                    .selected(CustomDrillInfoOptions.visible(row))
-                    .onValueChange((button, checked) -> CustomDrillInfoOptions.setVisible(row, checked))
-                    .build());
+            controls.add(
+                    Checkbox.builder(label(row.name().toLowerCase(Locale.ROOT)), font)
+                            .pos(x + 10 + (i % 2) * columnWidth, y + 23 + (i / 2) * 19)
+                            .maxWidth(columnWidth - 4)
+                            .selected(CustomDrillInfoOptions.visible(row))
+                            .onValueChange(
+                                    (button, checked) ->
+                                            CustomDrillInfoOptions.setVisible(row, checked))
+                            .build());
         }
-        controls.add(Button.builder(CommonComponents.GUI_DONE, button -> close = true)
-                .bounds(x + (w - 80) / 2, y + HEIGHT - 25, 80, 20).build());
+        controls.add(
+                Button.builder(CommonComponents.GUI_DONE, button -> close = true)
+                        .bounds(x + (w - 80) / 2, y + HEIGHT - 25, 80, 20)
+                        .build());
     }
 
     public static Component label(String key) {
@@ -71,8 +76,10 @@ public final class CustomDrillInfoPanel {
         if (key == GLFW.GLFW_KEY_ESCAPE) return true;
         if (key == GLFW.GLFW_KEY_TAB) {
             boolean backwards = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-            focus(focused < 0 && backwards ? controls.size() - 1
-                    : Math.floorMod(focused + (backwards ? -1 : 1), controls.size()));
+            focus(
+                    focused < 0 && backwards
+                            ? controls.size() - 1
+                            : Math.floorMod(focused + (backwards ? -1 : 1), controls.size()));
         } else if (focused >= 0) {
             controls.get(focused).keyPressed(key, scancode, modifiers);
         }

@@ -24,8 +24,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -82,7 +82,9 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         }
         return true;
     }
+
     private record Band(ResourceLocation ore, int top, int bottom, int contacts) {}
+
     private final BoreholeLidar lidar = new BoreholeLidar();
 
     public ExplorationDrillBlockEntity(BlockPos pos, BlockState blockState) {
@@ -116,22 +118,34 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         return state;
     }
 
-    public boolean hasBorehole() { return hole != null; }
+    public boolean hasBorehole() {
+        return hole != null;
+    }
 
-    public Direction surveyRear() { return surveyRear; }
+    public Direction surveyRear() {
+        return surveyRear;
+    }
 
-    public int blockProgress() { return progress; }
+    public int blockProgress() {
+        return progress;
+    }
 
-    public int ticksPerBlock() { return SeismicSurveyConfig.DRILL_TICKS_PER_BLOCK.get(); }
+    public int ticksPerBlock() {
+        return SeismicSurveyConfig.DRILL_TICKS_PER_BLOCK.get();
+    }
 
-    public int energyPerTick() { return SeismicSurveyConfig.DRILL_ENERGY_PER_TICK.get(); }
+    public int energyPerTick() {
+        return SeismicSurveyConfig.DRILL_ENERGY_PER_TICK.get();
+    }
 
     public ExplorationDrillDiagnostic diagnostic() {
         return switch (state()) {
-            case STATE_DRILLING, STATE_NO_POWER -> waitingForGround
-                    ? ExplorationDrillDiagnostic.WAIT_CHUNK
-                    : state == STATE_NO_POWER ? ExplorationDrillDiagnostic.WAIT_ENERGY
-                    : ExplorationDrillDiagnostic.RUNNING;
+            case STATE_DRILLING, STATE_NO_POWER ->
+                    waitingForGround
+                            ? ExplorationDrillDiagnostic.WAIT_CHUNK
+                            : state == STATE_NO_POWER
+                                    ? ExplorationDrillDiagnostic.WAIT_ENERGY
+                                    : ExplorationDrillDiagnostic.RUNNING;
             case STATE_DONE, STATE_BLOCKED -> endReason;
             default -> ExplorationDrillDiagnostic.READY;
         };
@@ -229,7 +243,9 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
 
     /** Start a focused scan; the previous completed report stays readable. */
     public boolean start() {
-        if (!(level instanceof ServerLevel) || state == STATE_DRILLING || state == STATE_NO_POWER
+        if (!(level instanceof ServerLevel)
+                || state == STATE_DRILLING
+                || state == STATE_NO_POWER
                 || !ExplorationDrillBlock.usable(level, worldPosition, getBlockState()))
             return false;
         hole = SurveySite.of(level, worldPosition);
@@ -309,18 +325,33 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         }
         if (be.impactTick >= 0 && tick >= be.impactTick) {
             be.impactTick = -1;
-            serverLevel.playSound(null, pos, ModSounds.SEISMIC_STATION_THUMP.get(),
-                    SoundSource.BLOCKS, 0.53F, 1.28F);
+            serverLevel.playSound(
+                    null,
+                    pos,
+                    ModSounds.SEISMIC_STATION_THUMP.get(),
+                    SoundSource.BLOCKS,
+                    0.53F,
+                    1.28F);
         }
         if (++be.progress < be.ticksPerBlock()) {
             be.setChanged();
             return;
         }
         be.progress = 0;
-        var reading = FocusedSeismicScan.read(serverLevel, hole, be.surveyRear, be.cursorY,
-                CaveAnalyzer.installed(be.surveyAnalyzer));
+        var reading =
+                FocusedSeismicScan.read(
+                        serverLevel,
+                        hole,
+                        be.surveyRear,
+                        be.cursorY,
+                        CaveAnalyzer.installed(be.surveyAnalyzer));
         be.recordLayer(reading);
-        be.lidar.layer(hole, be.surveyRear, be.cursorY, reading, be.surveyAnalyzer,
+        be.lidar.layer(
+                hole,
+                be.surveyRear,
+                be.cursorY,
+                reading,
+                be.surveyAnalyzer,
                 serverLevel.getGameTime());
         be.cursorY--;
         be.setChanged();
@@ -339,8 +370,13 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
             }
             if (existing >= 0) {
                 Band previous = bands.get(existing);
-                bands.set(existing, new Band(previous.ore(), previous.top(), cursorY,
-                        previous.contacts() + entry.getValue()));
+                bands.set(
+                        existing,
+                        new Band(
+                                previous.ore(),
+                                previous.top(),
+                                cursorY,
+                                previous.contacts() + entry.getValue()));
             } else if (bands.size() < PrecisionSurveyReport.MAX_ECHOES) {
                 bands.add(new Band(entry.getKey(), cursorY, cursorY, entry.getValue()));
             } else {
@@ -357,35 +393,83 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         int bottom = layers == 0 ? hole().getY() : cursorY + 1;
         List<PrecisionSurveyReport.Echo> echoes = new ArrayList<>();
         for (Band band : bands) {
-            echoes.add(new PrecisionSurveyReport.Echo(band.top(), band.bottom(), band.contacts(),
-                    classify(serverLevel, band)));
+            echoes.add(
+                    new PrecisionSurveyReport.Echo(
+                            band.top(),
+                            band.bottom(),
+                            band.contacts(),
+                            classify(serverLevel, band)));
         }
-        lidar.finish(hole(), surveyRear, bottom, surveyScanner, surveyAnalyzer,
-                serverLevel.getGameTime(), echoes);
-        lastReport = new PrecisionSurveyReport(hole(), bottom, layers, surveyScanner, surveyAnalyzer,
-                cavityContacts, truncated, false, echoes);
-        serverLevel.playSound(null, worldPosition, ModSounds.SEISMIC_STATION_FINISH.get(),
-                SoundSource.BLOCKS, 0.48F, 1.25F);
+        lidar.finish(
+                hole(),
+                surveyRear,
+                bottom,
+                surveyScanner,
+                surveyAnalyzer,
+                serverLevel.getGameTime(),
+                echoes);
+        lastReport =
+                new PrecisionSurveyReport(
+                        hole(),
+                        bottom,
+                        layers,
+                        surveyScanner,
+                        surveyAnalyzer,
+                        cavityContacts,
+                        truncated,
+                        false,
+                        echoes);
+        serverLevel.playSound(
+                null,
+                worldPosition,
+                ModSounds.SEISMIC_STATION_FINISH.get(),
+                SoundSource.BLOCKS,
+                0.48F,
+                1.25F);
         state = STATE_DONE;
         sync();
     }
 
-    /** Focused reflections are still an inference: retain uncertainty even at maximum scanner level. */
+    /**
+     * Focused reflections are still an inference: retain uncertainty even at maximum scanner level.
+     */
     private List<BoreholeLog.Analysis> classify(ServerLevel level, Band echo) {
         ResourceLocation dimension = level.dimension().location();
         NaturalGeology.Setting setting = NaturalGeology.Setting.forDimension(dimension.toString());
         double y = (echo.top() + echo.bottom()) * 0.5D;
-        double[] truth = OreIdentification.expectedOre(NaturalGeology.host(setting, y), RockPhysics.forOre(echo.ore()));
-        var precision = OreIdentification.Precision.survey(surveyScanner, 8.0D + Math.sqrt(echo.contacts()));
-        var observation = OreIdentification.measure(truth, y, true, precision,
-                SeedHash.combine(level.getSeed() ^ ANALYSIS_SALT, hole().asLong(), echo.top()));
-        var result = OreIdentification.identify(observation, OreSignatureTable.forAnalysis(dimension),
-                height -> NaturalGeology.host(setting, height), setting, precision, true);
+        double[] truth =
+                OreIdentification.expectedOre(
+                        NaturalGeology.host(setting, y), RockPhysics.forOre(echo.ore()));
+        var precision =
+                OreIdentification.Precision.survey(
+                        surveyScanner, 8.0D + Math.sqrt(echo.contacts()));
+        var observation =
+                OreIdentification.measure(
+                        truth,
+                        y,
+                        true,
+                        precision,
+                        SeedHash.combine(
+                                level.getSeed() ^ ANALYSIS_SALT, hole().asLong(), echo.top()));
+        var result =
+                OreIdentification.identify(
+                        observation,
+                        OreSignatureTable.forAnalysis(dimension),
+                        height -> NaturalGeology.host(setting, height),
+                        setting,
+                        precision,
+                        true);
         if (!ScannerUpgrade.namesOres(surveyScanner)) result = result.byCategory();
-        return result.candidates().stream().filter(c -> c.source() == OreIdentification.Source.ORE)
-                .filter(c -> c.probability() >= 0.02D).limit(PrecisionSurveyReport.MAX_CANDIDATES)
-                .map(c -> new BoreholeLog.Analysis(c.oreId() == null ? "" : c.oreId(),
-                        c.category() == null ? -1 : c.category().ordinal(), (float) c.probability()))
+        return result.candidates().stream()
+                .filter(c -> c.source() == OreIdentification.Source.ORE)
+                .filter(c -> c.probability() >= 0.02D)
+                .limit(PrecisionSurveyReport.MAX_CANDIDATES)
+                .map(
+                        c ->
+                                new BoreholeLog.Analysis(
+                                        c.oreId() == null ? "" : c.oreId(),
+                                        c.category() == null ? -1 : c.category().ordinal(),
+                                        (float) c.probability()))
                 .toList();
     }
 
@@ -404,7 +488,8 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
     }
 
     private void syncPartAppearance() {
-        if (!(level instanceof ServerLevel) || !getBlockState().getValue(ExplorationDrillBlock.BODY)) return;
+        if (!(level instanceof ServerLevel)
+                || !getBlockState().getValue(ExplorationDrillBlock.BODY)) return;
         var structure = ModBlocks.EXPLORATION_STRUCTURE;
         var state = getBlockState();
         var rear = state.getValue(ExplorationDrillBlock.FACING);
@@ -414,7 +499,9 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
             if (part.is(ModBlocks.EXPLORATION_DRILL_PART.get())
                     && structure.originFromPart(pos, part).equals(worldPosition)) {
                 var wanted = ExplorationDrillPart.appearance(part, state);
-                if (part != wanted) level.setBlock(pos, wanted, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                if (part != wanted)
+                    level.setBlock(
+                            pos, wanted, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             }
         }
     }
@@ -429,16 +516,19 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         waitingForGround = false;
         nextPulseTick = 0;
         impactTick = -1;
-        endReason = tag.contains("EndReason")
-                ? ExplorationDrillDiagnostic.byId(tag.getInt("EndReason"))
-                : ExplorationDrillDiagnostic.UNKNOWN_END;
+        endReason =
+                tag.contains("EndReason")
+                        ? ExplorationDrillDiagnostic.byId(tag.getInt("EndReason"))
+                        : ExplorationDrillDiagnostic.UNKNOWN_END;
         if (!endReason.finished()) endReason = ExplorationDrillDiagnostic.UNKNOWN_END;
         hole = tag.contains("Hole") && !discardedRun ? BlockPos.of(tag.getLong("Hole")) : null;
         topY = tag.getInt("Top");
         cursorY = tag.getInt("Cursor");
         progress = modern ? Math.clamp(tag.getInt("Progress"), 0, 200) : 0;
-        surveyRear = modern ? Direction.from2DDataValue(tag.getInt("SurveyRear"))
-                : getBlockState().getValue(ExplorationDrillBlock.FACING);
+        surveyRear =
+                modern
+                        ? Direction.from2DDataValue(tag.getInt("SurveyRear"))
+                        : getBlockState().getValue(ExplorationDrillBlock.FACING);
         surveyScanner = ScannerUpgrade.clamp(tag.getInt("SurveyScanner"));
         surveyAnalyzer = CaveAnalyzer.clamp(tag.getInt("SurveyAnalyzer"));
         cavityContacts = Math.clamp(tag.getInt("CavityContacts"), 0, 8192);
@@ -450,21 +540,31 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
             ResourceLocation material = ResourceLocation.tryParse(row.getString("Ore"));
             int upper = row.getInt("Top"), lower = row.getInt("Bottom");
             int count = Math.clamp(row.getInt("Contacts"), 0, 8192);
-            if (material != null && upper >= lower && count > 0) bands.add(new Band(material, upper, lower, count));
+            if (material != null && upper >= lower && count > 0)
+                bands.add(new Band(material, upper, lower, count));
         }
         if (tag.contains("Energy")) energy.deserializeNBT(registries, tag.get("Energy"));
         if (discardedRun) lidar.start();
         else lidar.load(tag.getCompound("Lidar"));
-        lastReport = tag.contains("FocusedReport")
-                ? PrecisionSurveyReport.CODEC.parse(NbtOps.INSTANCE, tag.get("FocusedReport")).result().orElse(null)
-                : null;
+        lastReport =
+                tag.contains("FocusedReport")
+                        ? PrecisionSurveyReport.CODEC
+                                .parse(NbtOps.INSTANCE, tag.get("FocusedReport"))
+                                .result()
+                                .orElse(null)
+                        : null;
         if (lastReport == null && tag.contains("LastReport")) {
-            lastReport = BoreholeLog.CODEC.parse(NbtOps.INSTANCE, tag.get("LastReport")).result()
-                    .map(PrecisionSurveyReport::fromLegacy).orElse(null);
+            lastReport =
+                    BoreholeLog.CODEC
+                            .parse(NbtOps.INSTANCE, tag.get("LastReport"))
+                            .result()
+                            .map(PrecisionSurveyReport::fromLegacy)
+                            .orElse(null);
         }
         if (lastReport == null && tag.contains("Output")) {
             var legacyOutput = new SimpleContainer(1);
-            ContainerHelper.loadAllItems(tag.getCompound("Output"), legacyOutput.getItems(), registries);
+            ContainerHelper.loadAllItems(
+                    tag.getCompound("Output"), legacyOutput.getItems(), registries);
             var old = legacyOutput.getItem(0).get(ModDataComponents.BOREHOLE_LOG.get());
             if (old != null) lastReport = PrecisionSurveyReport.fromLegacy(old);
         }
@@ -497,8 +597,11 @@ public final class ExplorationDrillBlockEntity extends BlockEntity
         tag.put("ReflectionBands", encoded);
         tag.put("Energy", energy.serializeNBT(registries));
         tag.put("Lidar", dev.world.geology.lidar.LidarMapStorage.save(lidar.map()));
-        if (lastReport != null) PrecisionSurveyReport.CODEC.encodeStart(NbtOps.INSTANCE, lastReport).result()
-                .ifPresent(value -> tag.put("FocusedReport", value));
+        if (lastReport != null)
+            PrecisionSurveyReport.CODEC
+                    .encodeStart(NbtOps.INSTANCE, lastReport)
+                    .result()
+                    .ifPresent(value -> tag.put("FocusedReport", value));
     }
 
     @Override

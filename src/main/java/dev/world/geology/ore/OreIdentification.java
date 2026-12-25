@@ -128,7 +128,8 @@ public final class OreIdentification {
         /** Field measurements also carry the spatial averaging of the migration grid. */
         public static Precision field(int level, double snr, double pixelSize) {
             Precision base = survey(level, snr);
-            double blur = Math.min(1.0D, Math.max(0.0D, Math.log1p(pixelSize / 16.0D) / Math.log(9.0D)));
+            double blur =
+                    Math.min(1.0D, Math.max(0.0D, Math.log1p(pixelSize / 16.0D) / Math.log(9.0D)));
             double attenuationNoise = Math.sqrt(8.0D / Math.max(2.0D, snr));
             return new Precision(
                     base.contrast() * (1.0D + 0.5D * blur),
@@ -240,10 +241,13 @@ public final class OreIdentification {
             NaturalGeology.Setting setting,
             Precision precision,
             boolean naturalAllowed) {
-        return identify(observation, table, hostAt, setting, precision, naturalAllowed, false, 0.0D);
+        return identify(
+                observation, table, hostAt, setting, precision, naturalAllowed, false, 0.0D);
     }
 
-    /** Infer the mineral from a field echo, without knowing whether it came from a core or a halo. */
+    /**
+     * Infer the mineral from a field echo, without knowing whether it came from a core or a halo.
+     */
     public static Result identifyField(
             Observation observation,
             List<OreSignature> table,
@@ -269,12 +273,25 @@ public final class OreIdentification {
         double ore = 0.0D;
         double contrastSigma = Math.hypot(precision.contrast(), ORE_SPREAD);
         for (OreSignature signature : table) {
-            double fit = field
-                    ? fieldOreLikelihood(observation, host, signature.mineral(), contrastSigma, precision.attenuation())
-                    : fit(observation, host, host.mixedWith(signature.mineral(), DepositBodies.CORE_GRADE),
-                            contrastSigma, precision.attenuation());
-            double weight = Source.ORE.prior() * signature.prevalence()
-                    * fit * depthLikelihood(signature, observation, depthSigma);
+            double fit =
+                    field
+                            ? fieldOreLikelihood(
+                                    observation,
+                                    host,
+                                    signature.mineral(),
+                                    contrastSigma,
+                                    precision.attenuation())
+                            : fit(
+                                    observation,
+                                    host,
+                                    host.mixedWith(signature.mineral(), DepositBodies.CORE_GRADE),
+                                    contrastSigma,
+                                    precision.attenuation());
+            double weight =
+                    Source.ORE.prior()
+                            * signature.prevalence()
+                            * fit
+                            * depthLikelihood(signature, observation, depthSigma);
             weighted.add(
                     new Candidate(Source.ORE, signature, signature.traits().category(), weight));
             total += weight;
@@ -341,11 +358,20 @@ public final class OreIdentification {
     }
 
     private static double fieldOreLikelihood(
-            Observation observation, RockProperties host, RockProperties mineral,
-            double contrastSigma, double attenuationSigma) {
+            Observation observation,
+            RockProperties host,
+            RockProperties mineral,
+            double contrastSigma,
+            double attenuationSigma) {
         double core = 0.0D;
         for (double grade : CORE_GRADES) {
-            core += fit(observation, host, host.mixedWith(mineral, grade), contrastSigma, attenuationSigma);
+            core +=
+                    fit(
+                            observation,
+                            host,
+                            host.mixedWith(mineral, grade),
+                            contrastSigma,
+                            attenuationSigma);
         }
         double halo = 0.0D;
         for (double grade : HALO_GRADES) {
@@ -356,10 +382,19 @@ public final class OreIdentification {
     }
 
     private static double fit(
-            Observation observation, RockProperties host, RockProperties rock,
-            double contrastSigma, double attenuationSigma) {
-        return gaussian(observation.contrast(), SeismicMath.reflectionCoefficient(host, rock), contrastSigma)
-                * gaussian(observation.attenuation(), Math.log(host.quality() / rock.quality()), attenuationSigma);
+            Observation observation,
+            RockProperties host,
+            RockProperties rock,
+            double contrastSigma,
+            double attenuationSigma) {
+        return gaussian(
+                        observation.contrast(),
+                        SeismicMath.reflectionCoefficient(host, rock),
+                        contrastSigma)
+                * gaussian(
+                        observation.attenuation(),
+                        Math.log(host.quality() / rock.quality()),
+                        attenuationSigma);
     }
 
     private static double depthLikelihood(

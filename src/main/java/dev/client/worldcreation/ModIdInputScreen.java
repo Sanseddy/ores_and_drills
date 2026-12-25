@@ -102,13 +102,21 @@ final class ModIdInputScreen extends Screen {
                                             onDone.accept(field.getValue().trim());
                                             this.minecraft.setScreen(parent);
                                         })
-                                .bounds(ConfigDiagnostics.footerX(width, 2, 0), buttonY, ConfigDiagnostics.footerWidth(width, 2), 20)
+                                .bounds(
+                                        ConfigDiagnostics.footerX(width, 2, 0),
+                                        buttonY,
+                                        ConfigDiagnostics.footerWidth(width, 2),
+                                        20)
                                 .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(ConfigDiagnostics.footerX(width, 2, 1), buttonY, ConfigDiagnostics.footerWidth(width, 2), 20)
+                        .bounds(
+                                ConfigDiagnostics.footerX(width, 2, 1),
+                                buttonY,
+                                ConfigDiagnostics.footerWidth(width, 2),
+                                20)
                         .build());
         validate();
     }
@@ -142,7 +150,9 @@ final class ModIdInputScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         // Enter confirms like "Done" when the id is acceptable.
-        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && done != null && done.active) {
+        if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
+                && done != null
+                && done.active) {
             done.onPress();
             return true;
         }
@@ -159,10 +169,17 @@ final class ModIdInputScreen extends Screen {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         int top = fieldTop();
         ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, top - 16);
-        ConfigDiagnostics.centered(guiGraphics, this.font, status, this.width, 8, top + 26, statusColor);
+        ConfigDiagnostics.centered(
+                guiGraphics, this.font, status, this.width, 8, top + 26, statusColor);
         if (visibleSuggestions > 0) {
-            ConfigDiagnostics.centered(guiGraphics, this.font, Component.translatable(KEY + "suggestions"),
-                    this.width, 8, top + 36 - this.font.lineHeight / 2, 0xA0A0A0);
+            ConfigDiagnostics.centered(
+                    guiGraphics,
+                    this.font,
+                    Component.translatable(KEY + "suggestions"),
+                    this.width,
+                    8,
+                    top + 36 - this.font.lineHeight / 2,
+                    0xA0A0A0);
         }
     }
 }

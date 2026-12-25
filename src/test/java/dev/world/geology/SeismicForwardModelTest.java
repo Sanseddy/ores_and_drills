@@ -65,7 +65,12 @@ class SeismicForwardModelTest {
 
     @Test
     void allSixRadiiDecreaseSensitivityWithoutOreFocus() {
-        for (int[] limits : List.of(new int[] {64, 256}, new int[] {512, 2048}, new int[] {768, 4096}, new int[] {2048, 8192})) {
+        for (int[] limits :
+                List.of(
+                        new int[] {64, 256},
+                        new int[] {512, 2048},
+                        new int[] {768, 4096},
+                        new int[] {2048, 8192})) {
             double previous = 0.0D;
             for (SurveyPreset preset : SurveyPreset.of(limits[0], limits[1])) {
                 double noise = SurveyPreset.areaNoiseFactor(preset.radius());
@@ -76,10 +81,13 @@ class SeismicForwardModelTest {
         List<SubsurfaceBody> sameVein = deposit(9L, 2, 48, 25, 28, 1);
         SurveyMap narrow = run(input(SurveyMode.DETAILED, 128, sameVein));
         SurveyMap wide = run(input(SurveyMode.DETAILED, 512, sameVein));
-        assertTrue(narrow.metrics().noiseLevel() < wide.metrics().noiseLevel(),
+        assertTrue(
+                narrow.metrics().noiseLevel() < wide.metrics().noiseLevel(),
                 "The smaller range must have a lower ambient noise floor for the same vein");
-        assertEquals(SurveyPreset.areaNoiseFactor(128),
-                narrow.metrics().noiseLevel() / wide.metrics().noiseLevel(), 1.0E-6D);
+        assertEquals(
+                SurveyPreset.areaNoiseFactor(128),
+                narrow.metrics().noiseLevel() / wide.metrics().noiseLevel(),
+                1.0E-6D);
     }
 
     @Test

@@ -11,7 +11,7 @@ class OreConnectedSurfaceTest {
     @Test
     void allStagesJoinOnBothAxesAndKeepCoverageWithNoColorOrAlphaSeam() {
         int[] coverage = {5, 9, 15, 23, 33, 45, 58, 72, 86, 100};
-        for (int n : new int[]{16, 32}) {
+        for (int n : new int[] {16, 32}) {
             int[] pixels = new int[n * n];
             for (int i = 0; i < pixels.length; i++) pixels[i] = 0xff904020 + (i % 23) * 0x010101;
             var analysis = OreSpeckAnalysis.solidSurface(new ArgbImage(n, n, pixels), n);
@@ -19,21 +19,23 @@ class OreConnectedSurfaceTest {
             assertEquals(12, variants.size());
             var distinct = new HashSet<String>();
             for (int stage = 0; stage < coverage.length; stage++) {
-                for (int v = -9; v < 9; v++) for (int u = -9; u < 9; u++) {
-                    int i = OreSpeckLayout.connectedVariantFor(u, v, -38, 3);
-                    int rt = OreSpeckLayout.connectedVariantFor(u + 1, v, -38, 3);
-                    int dn = OreSpeckLayout.connectedVariantFor(u, v + 1, -38, 3);
-                    var a = variants.get(i).renderOreForStage(stage);
-                    var b = variants.get(rt).renderOreForStage(stage);
-                    var c = variants.get(dn).renderOreForStage(stage);
-                    for (int j = 0; j < n; j++) {
-                        assertEquals(a.get(n - 1, j), b.get(0, j));
-                        assertEquals(a.get(j, n - 1), c.get(j, 0));
+                for (int v = -9; v < 9; v++)
+                    for (int u = -9; u < 9; u++) {
+                        int i = OreSpeckLayout.connectedVariantFor(u, v, -38, 3);
+                        int rt = OreSpeckLayout.connectedVariantFor(u + 1, v, -38, 3);
+                        int dn = OreSpeckLayout.connectedVariantFor(u, v + 1, -38, 3);
+                        var a = variants.get(i).renderOreForStage(stage);
+                        var b = variants.get(rt).renderOreForStage(stage);
+                        var c = variants.get(dn).renderOreForStage(stage);
+                        for (int j = 0; j < n; j++) {
+                            assertEquals(a.get(n - 1, j), b.get(0, j));
+                            assertEquals(a.get(j, n - 1), c.get(j, 0));
+                        }
+                        assertEquals(
+                                Math.round(n * n * coverage[stage] / 100.0),
+                                Arrays.stream(a.pixels()).filter(color -> color != 0).count());
+                        if (stage == 5) distinct.add(Arrays.toString(a.pixels()));
                     }
-                    assertEquals(Math.round(n * n * coverage[stage] / 100.0),
-                            Arrays.stream(a.pixels()).filter(color -> color != 0).count());
-                    if (stage == 5) distinct.add(Arrays.toString(a.pixels()));
-                }
             }
             assertEquals(12, distinct.size());
         }
@@ -49,7 +51,8 @@ class OreConnectedSurfaceTest {
         assertEquals(60, grain.width());
         assertEquals(45, grain.height());
         for (int color : palette) {
-            assertEquals(675, Arrays.stream(grain.pixels()).filter(pixel -> pixel == color).count());
+            assertEquals(
+                    675, Arrays.stream(grain.pixels()).filter(pixel -> pixel == color).count());
         }
         var same = OreContinuousGrain.build(face, 902, 4, 3);
         var other = OreContinuousGrain.build(face, 903, 4, 3);

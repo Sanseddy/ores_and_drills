@@ -22,6 +22,7 @@ final class SeismicScanPresentation {
 
     static LidarRenderer.Mode displayMode(LidarRenderer.Mode requested, boolean cavesAvailable) {
         return !cavesAvailable && requested == LidarRenderer.Mode.CAVES
-                ? LidarRenderer.Mode.BOTH : requested;
+                ? LidarRenderer.Mode.BOTH
+                : requested;
     }
 }

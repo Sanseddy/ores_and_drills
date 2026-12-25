@@ -65,13 +65,19 @@ public final class DrillMiningEmiPlugin implements EmiPlugin {
         // its own catalysts with only the drills able to mine it, which also drive the "Uses"
         // lookup on a drill.
         registry.addCategory(CATEGORY);
-        registry.addGenericExclusionArea((screen, add) -> {
-            if (screen instanceof AbstractEnergyDrillScreen drill) {
-                for (var area : drill.upgradeExclusionAreas()) {
-                    add.accept(new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight()));
-                }
-            }
-        });
+        registry.addGenericExclusionArea(
+                (screen, add) -> {
+                    if (screen instanceof AbstractEnergyDrillScreen drill) {
+                        for (var area : drill.upgradeExclusionAreas()) {
+                            add.accept(
+                                    new Bounds(
+                                            area.getX(),
+                                            area.getY(),
+                                            area.getWidth(),
+                                            area.getHeight()));
+                        }
+                    }
+                });
         // Lets the recipe and usage keys work on the fluid in a drill tank, not only on items. EMI
         // looks providers up by exact screen class, so one generic provider covers every drill
         // screen.

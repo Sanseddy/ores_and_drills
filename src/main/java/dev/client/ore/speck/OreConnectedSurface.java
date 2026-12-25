@@ -23,7 +23,8 @@ final class OreConnectedSurface {
     }
 
     static boolean supports(ArgbImage source) {
-        return source.width() == source.height() && source.width() >= 16
+        return source.width() == source.height()
+                && source.width() >= 16
                 && Arrays.stream(source.pixels()).allMatch(p -> ArgbImage.alpha(p) == 255);
     }
 
@@ -37,7 +38,8 @@ final class OreConnectedSurface {
     static List<OreConnectedSurface> build(ArgbImage source, long seed) {
         int n = source.width();
         ArgbImage grain = OreContinuousGrain.build(source, seed, COLUMNS, ROWS);
-        double[] phase = new Random(seed ^ 0x91E10DA5C79E7B1DL).doubles(8, 0, 2 * Math.PI).toArray();
+        double[] phase =
+                new Random(seed ^ 0x91E10DA5C79E7B1DL).doubles(8, 0, 2 * Math.PI).toArray();
         List<OreConnectedSurface> result = new ArrayList<>(TILES);
         for (int y = 0; y < ROWS; y++) {
             for (int x = 0; x < COLUMNS; x++) {
@@ -47,7 +49,8 @@ final class OreConnectedSurface {
         return result;
     }
 
-    private static OreConnectedSurface buildTile(ArgbImage source, double[] phase, int tx, int ty, int n) {
+    private static OreConnectedSurface buildTile(
+            ArgbImage source, double[] phase, int tx, int ty, int n) {
         int[] pixels = new int[n * n];
         byte[] first = new byte[pixels.length];
         int[] edgeRanks = new int[pixels.length];
@@ -59,14 +62,16 @@ final class OreConnectedSurface {
         for (int side = 0; side < 4; side++) {
             Integer[] edge = new Integer[n - 2];
             for (int i = 1; i < n - 1; i++) {
-                edge[i - 1] = switch (side) {
-                    case 0 -> i;
-                    case 1 -> (n - 1) * n + i;
-                    case 2 -> i * n;
-                    default -> i * n + n - 1;
-                };
+                edge[i - 1] =
+                        switch (side) {
+                            case 0 -> i;
+                            case 1 -> (n - 1) * n + i;
+                            case 2 -> i * n;
+                            default -> i * n + n - 1;
+                        };
             }
-            Arrays.sort(edge, Comparator.comparingDouble(i -> sample(phase, tx, ty, i % n, i / n, n)));
+            Arrays.sort(
+                    edge, Comparator.comparingDouble(i -> sample(phase, tx, ty, i % n, i / n, n)));
             for (int rank = 0; rank < edge.length; rank++) {
                 edgeRanks[edge[rank]] = rank;
                 for (int s = 0; s < FILL.length; s++) {
@@ -77,41 +82,49 @@ final class OreConnectedSurface {
                 }
             }
         }
-        for (int y : new int[]{0, n - 1}) for (int x : new int[]{0, n - 1}) {
-            double corner = 0.16 + 0.82 * sample(phase, tx, ty, x, y, n);
-            for (int s = 0; s < FILL.length; s++) {
-                if (corner <= FILL[s]) {
-                    first[y * n + x] = (byte) s;
-                    break;
+        for (int y : new int[] {0, n - 1})
+            for (int x : new int[] {0, n - 1}) {
+                double corner = 0.16 + 0.82 * sample(phase, tx, ty, x, y, n);
+                for (int s = 0; s < FILL.length; s++) {
+                    if (corner <= FILL[s]) {
+                        first[y * n + x] = (byte) s;
+                        break;
+                    }
                 }
             }
-        }
 
         double[] values = new double[pixels.length];
         Integer[] interior = new Integer[(n - 2) * (n - 2)];
         int at = 0;
-        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-            int i = y * n + x;
-            pixels[i] = source.get((tx * (n - 1) + x) % source.width(),
-                    (ty * (n - 1) + y) % source.height());
-            if (x == 0 || y == 0 || x == n - 1 || y == n - 1) continue;
-            double score = sample(phase, tx, ty, x, y, n);
-            int dx = Math.min(x, n - 1 - x);
-            int dy = Math.min(y, n - 1 - y);
-            int nearest = dx < dy ? (y * n + (x < n / 2 ? 0 : n - 1))
-                    : (x + (y < n / 2 ? 0 : n - 1) * n);
-            double transition = Math.max(0, 1.0 - Math.min(dx, dy) / (n * 0.19));
-            double edgeScore = (edgeRanks[nearest] + 0.5) / (n - 2);
-            values[i] = lerp(score, edgeScore, transition * transition);
-            interior[at++] = i;
-        }
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++) {
+                int i = y * n + x;
+                pixels[i] =
+                        source.get(
+                                (tx * (n - 1) + x) % source.width(),
+                                (ty * (n - 1) + y) % source.height());
+                if (x == 0 || y == 0 || x == n - 1 || y == n - 1) continue;
+                double score = sample(phase, tx, ty, x, y, n);
+                int dx = Math.min(x, n - 1 - x);
+                int dy = Math.min(y, n - 1 - y);
+                int nearest =
+                        dx < dy
+                                ? (y * n + (x < n / 2 ? 0 : n - 1))
+                                : (x + (y < n / 2 ? 0 : n - 1) * n);
+                double transition = Math.max(0, 1.0 - Math.min(dx, dy) / (n * 0.19));
+                double edgeScore = (edgeRanks[nearest] + 0.5) / (n - 2);
+                values[i] = lerp(score, edgeScore, transition * transition);
+                interior[at++] = i;
+            }
         Arrays.sort(interior, Comparator.comparingDouble(i -> values[i]));
         int visible = 0;
         for (int s = 0; s < FILL.length; s++) {
             int border = 0;
-            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-                if ((x == 0 || y == 0 || x == n - 1 || y == n - 1) && first[y * n + x] <= s) border++;
-            }
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) {
+                    if ((x == 0 || y == 0 || x == n - 1 || y == n - 1) && first[y * n + x] <= s)
+                        border++;
+                }
             int target = (int) Math.round(n * n * FILL[s]) - border;
             while (visible < target) first[interior[visible++]] = (byte) s;
         }
@@ -129,13 +142,17 @@ final class OreConnectedSurface {
 
     private static double sample(double[] p, int tx, int ty, int x, int y, int n) {
         // Evaluate both texels facing an edge at exactly the same coordinate, including wraparound.
-        double px = (x == n - 1 ? (tx + 1) % COLUMNS : tx + x / (double) (n - 1)) * (2 * Math.PI / COLUMNS);
-        double py = (y == n - 1 ? (ty + 1) % ROWS : ty + y / (double) (n - 1)) * (2 * Math.PI / ROWS);
-        double wave = 0.18 * Math.sin(2 * px + py + p[0])
-                + 0.135 * Math.sin(px - 2 * py + p[1])
-                + 0.085 * Math.sin(3 * px + 4 * py + p[2])
-                + 0.055 * Math.sin(7 * px - 4 * py + p[3])
-                + 0.035 * Math.sin(11 * px + 7 * py + p[4]);
+        double px =
+                (x == n - 1 ? (tx + 1) % COLUMNS : tx + x / (double) (n - 1))
+                        * (2 * Math.PI / COLUMNS);
+        double py =
+                (y == n - 1 ? (ty + 1) % ROWS : ty + y / (double) (n - 1)) * (2 * Math.PI / ROWS);
+        double wave =
+                0.18 * Math.sin(2 * px + py + p[0])
+                        + 0.135 * Math.sin(px - 2 * py + p[1])
+                        + 0.085 * Math.sin(3 * px + 4 * py + p[2])
+                        + 0.055 * Math.sin(7 * px - 4 * py + p[3])
+                        + 0.035 * Math.sin(11 * px + 7 * py + p[4]);
         return 0.5 + wave;
     }
 

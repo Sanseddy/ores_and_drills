@@ -18,11 +18,14 @@ class OreRadialContoursTest {
         Arrays.fill(field, mid);
         for (int x = 7; x < 20; x++) field[7 * 60 + x] = field[8 * 60 + x] = bright;
         for (int x = 7; x < 20; x++) field[14 * 60 + x] = shadow;
-        var trimmed = OreRadialContours.trimParallelRuns(new ArgbImage(16, 16, source), new ArgbImage(60, 45, field));
+        var trimmed =
+                OreRadialContours.trimParallelRuns(
+                        new ArgbImage(16, 16, source), new ArgbImage(60, 45, field));
         int max = 0;
         int run = 0;
         for (int x = 7; x < 20; x++) {
-            if (trimmed.get(x, 7) == bright && trimmed.get(x, 8) == bright) max = Math.max(max, ++run);
+            if (trimmed.get(x, 7) == bright && trimmed.get(x, 8) == bright)
+                max = Math.max(max, ++run);
             else run = 0;
             assertEquals(shadow, trimmed.get(x, 14));
         }

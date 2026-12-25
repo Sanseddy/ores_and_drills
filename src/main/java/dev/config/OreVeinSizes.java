@@ -8,9 +8,10 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Per-ore allowed sizes for new deposits in the current world, shared by settings, placement and
- * prediction. An absent ore override means all sizes the ore supports are enabled; an explicit
- * {@code oreId|0} entry disables every size for that ore.
+ * Per-ore enabled sizes for new deposits in the current world, shared by settings, placement and
+ * prediction. Ancient debris starts with only TINY and SMALL enabled; every other ore starts with
+ * all sizes enabled. Explicit overrides, including MEDIUM or LARGE for ancient debris, are kept
+ * verbatim. An explicit {@code oreId|0} entry disables every size for that ore.
  */
 public final class OreVeinSizes {
     public static final int ALL = 0b1111;
@@ -22,19 +23,17 @@ public final class OreVeinSizes {
 
     private OreVeinSizes() {}
 
-    /** Sizes this ore is physically allowed to generate, ignoring the world's toggles. */
-    public static int allowedMask(ResourceLocation ore) {
+    /** Sizes enabled for {@code ore} when the world has no explicit override for it. */
+    public static int defaultMask(ResourceLocation ore) {
         return ANCIENT_DEBRIS.equals(ore) ? TINY_SMALL : ALL;
     }
 
-    /** Configured mask for {@code ore}, already clamped to the sizes the ore supports. */
+    /** Configured mask for {@code ore}, with unsupported bits removed. */
     public static int configuredMask(ResourceLocation ore) {
         if (ore == null) {
             return 0;
         }
-        int allowed = allowedMask(ore);
-        int configured = overrides.getOrDefault(ore, allowed);
-        return configured & allowed & ALL;
+        return overrides.getOrDefault(ore, defaultMask(ore)) & ALL;
     }
 
     public static boolean allows(ResourceLocation ore, int tier) {
@@ -66,7 +65,7 @@ public final class OreVeinSizes {
                 } catch (NumberFormatException ignored) {
                     continue;
                 }
-                parsed.put(ore, mask & allowedMask(ore) & ALL);
+                parsed.put(ore, mask & ALL);
             }
         }
         overrides = Map.copyOf(parsed);

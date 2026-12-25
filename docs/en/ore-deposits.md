@@ -109,11 +109,12 @@ appear exactly where ordinary ore would, in the same amount:
 ## Vein sizes
 
 Every ore row in "Ore Settings" has a "Vein sizes" menu with independent TINY, SMALL, MEDIUM and LARGE
-checkboxes. The choice is saved per ore in the world, and every size is enabled by default. An ore can
-have all sizes unchecked. Disabling a size stops new deposits of that size for that ore from being
-generated or predicted without changing deposits that already exist in the world. Ancient debris has
-only TINY and SMALL available and can have either or both disabled; MEDIUM and LARGE never generate
-for it, even through a datapack or forced rule. Other ores are not restricted.
+checkboxes. The choice is saved per ore in the world; every size is enabled by default for ordinary ores.
+Ancient debris starts with only TINY and SMALL enabled, while MEDIUM and LARGE remain available to enable
+manually. An ore can have all sizes unchecked. Disabling a size stops new deposits of that size for that
+ore from being generated or predicted without changing deposits that already exist in the world. Explicit
+choices are kept across reloads, and resetting the ore to defaults turns MEDIUM and LARGE off again for
+ancient debris.
 
 ## Large deposits: MEDIUM and LARGE
 

@@ -63,9 +63,9 @@ public record SurveyPreset(SurveyMode mode, int radius) {
     }
 
     /**
-     * Ambient noise relative to a 512-block survey of the same programme. A narrow scan stacks
-     * more useful returns per area; a wide scan trades sensitivity to weak veins for coverage.
-     * The bounded curve keeps even extreme server configurations usable.
+     * Ambient noise relative to a 512-block survey of the same programme. A narrow scan stacks more
+     * useful returns per area; a wide scan trades sensitivity to weak veins for coverage. The
+     * bounded curve keeps even extreme server configurations usable.
      */
     public static double areaNoiseFactor(double radius) {
         double range = Math.max(1.0D, radius);

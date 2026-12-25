@@ -298,8 +298,7 @@ public final class SeismicStationBlockEntity extends BlockEntity
         double analysis = caves <= 0.0D ? ore : sweep == null ? 0.0D : sweep.caveRevealed() / caves;
         // Use the committed distance, not the number of buckets: a dense ring and an
         // empty stretch represent the same progress when they cover the same distance.
-        return Math.min(990, (int) (1000.0D
-                * (0.3D * compute + 0.45D * ore + 0.25D * analysis)));
+        return Math.min(990, (int) (1000.0D * (0.3D * compute + 0.45D * ore + 0.25D * analysis)));
     }
 
     /** The station's 3D map of the dimension it stands in. */
@@ -584,13 +583,15 @@ public final class SeismicStationBlockEntity extends BlockEntity
             sweep = newSweep(serverLevel, job);
             // Set the pace once. If modelling took half the shots, spread the map over
             // the remaining half instead of racing up to the pulse and then slowing down.
-            oreRevealStep = radius / (double) Math.max(CATCH_UP_TICKS, requiredTicks - pulseTicks + 1);
+            oreRevealStep =
+                    radius / (double) Math.max(CATCH_UP_TICKS, requiredTicks - pulseTicks + 1);
             double sweptCaves = sweep.context().caveRadius();
-            double cavePerTick = caves * CaveAnalyzer.sweepSpeed(analyzerLevel)
-                    / Math.max(1, requiredTicks);
-            double caveTicks = cavePerTick > 0.0D
-                    ? Math.ceil(Math.max(0.0D, sweptCaves - caveFront) / cavePerTick) + 1.0D
-                    : 0.0D;
+            double cavePerTick =
+                    caves * CaveAnalyzer.sweepSpeed(analyzerLevel) / Math.max(1, requiredTicks);
+            double caveTicks =
+                    cavePerTick > 0.0D
+                            ? Math.ceil(Math.max(0.0D, sweptCaves - caveFront) / cavePerTick) + 1.0D
+                            : 0.0D;
             caveRevealStep = sweptCaves / Math.max(CATCH_UP_TICKS, caveTicks);
         }
         double sweptCaves = sweep.context().caveRadius();

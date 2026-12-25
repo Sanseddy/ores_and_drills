@@ -8,8 +8,8 @@ import dev.config.OreGenerationMode;
 import dev.config.OreOverrides;
 import dev.config.OreVeinSizes;
 import dev.config.OreWorldDisabledOres;
-import dev.world.level.storage.OreWorldSettingsHolder;
 import dev.world.level.levelgen.OreUnifier;
+import dev.world.level.storage.OreWorldSettingsHolder;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
@@ -81,10 +81,15 @@ public abstract class PrimaryLevelDataMixin implements OreWorldSettingsHolder {
                         .toList();
         OreWorldSettingsHolder holder = (OreWorldSettingsHolder) callbackInfo.getReturnValue();
         // A present, empty list is deliberate. Only a missing key uses the legacy order.
-        var priorities = tag.get(ORES_AND_DRILLS_SETTINGS).get(MOD_PRIORITIES).asStreamOpt().result();
-        holder.oresAndDrills$setModPriorities(priorities.isPresent()
-                ? priorities.get().flatMap(value -> value.asString().result().stream()).toList()
-                : OreUnifier.legacyPriorities());
+        var priorities =
+                tag.get(ORES_AND_DRILLS_SETTINGS).get(MOD_PRIORITIES).asStreamOpt().result();
+        holder.oresAndDrills$setModPriorities(
+                priorities.isPresent()
+                        ? priorities
+                                .get()
+                                .flatMap(value -> value.asString().result().stream())
+                                .toList()
+                        : OreUnifier.legacyPriorities());
         holder.oresAndDrills$setOreOverrides(entries);
         OreOverrides.setWorldOverrides(entries);
         List<String> dimensionEntries =

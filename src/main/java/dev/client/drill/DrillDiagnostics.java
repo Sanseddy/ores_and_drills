@@ -23,8 +23,9 @@ import org.joml.Vector2i;
 public final class DrillDiagnostics {
     public static final int HINT_SIZE = 14;
     private static final Component MARK = Component.literal("i");
-    private static final ClientTooltipPositioner POSITIONER = (w, h, mx, my, tw, th) ->
-            new Vector2i(TooltipBounds.x(w, mx, tw), TooltipBounds.fit(h, my - 12, th));
+    private static final ClientTooltipPositioner POSITIONER =
+            (w, h, mx, my, tw, th) ->
+                    new Vector2i(TooltipBounds.x(w, mx, tw), TooltipBounds.fit(h, my - 12, th));
     private static final String KEY = "gui.ores_and_drills.drill_diagnostics.";
 
     private DrillDiagnostics() {}
@@ -37,8 +38,14 @@ public final class DrillDiagnostics {
         return new HoverHint(x, y, heading, rows);
     }
 
-    public static HoverHint atInventoryLabel(int right, int labelY, Supplier<List<Component>> rows) {
+    public static HoverHint atInventoryLabel(
+            int right, int labelY, Supplier<List<Component>> rows) {
         return hint(right - 18, labelY - 6, rows);
+    }
+
+    public static HoverHint atInventoryLabel(
+            int right, int labelY, Component heading, Supplier<List<Component>> rows) {
+        return hint(right - 18, labelY - 6, heading, rows);
     }
 
     /** A renderable, not a widget: it cannot receive clicks or keyboard focus. */
@@ -66,16 +73,23 @@ public final class DrillDiagnostics {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            if (!visible || x < 0 || y < 0
-                    || x + HINT_SIZE > graphics.guiWidth() || y + HINT_SIZE > graphics.guiHeight()) {
+            if (!visible
+                    || x < 0
+                    || y < 0
+                    || x + HINT_SIZE > graphics.guiWidth()
+                    || y + HINT_SIZE > graphics.guiHeight()) {
                 nextRefresh = 0;
                 return;
             }
             Minecraft minecraft = Minecraft.getInstance();
-            boolean hovered = mouseX >= x && mouseX < x + HINT_SIZE
-                    && mouseY >= y && mouseY < y + HINT_SIZE;
-            graphics.drawCenteredString(minecraft.font, MARK,
-                    x + HINT_SIZE / 2, y + 3, hovered ? 0xFFE6FAFF : 0xFF89AFBC);
+            boolean hovered =
+                    mouseX >= x && mouseX < x + HINT_SIZE && mouseY >= y && mouseY < y + HINT_SIZE;
+            graphics.drawCenteredString(
+                    minecraft.font,
+                    MARK,
+                    x + HINT_SIZE / 2,
+                    y + 3,
+                    hovered ? 0xFFE6FAFF : 0xFF89AFBC);
             if (!hovered || minecraft.screen == null) {
                 nextRefresh = 0;
                 return;
@@ -101,7 +115,8 @@ public final class DrillDiagnostics {
         if (!lines.isEmpty()) screen.setTooltipForNextRenderPass(lines, POSITIONER, false);
     }
 
-    private static List<FormattedCharSequence> tooltipLines(Font font, int width, int height, Component text) {
+    private static List<FormattedCharSequence> tooltipLines(
+            Font font, int width, int height, Component text) {
         int maxLines = TooltipBounds.maxLines(height);
         int maxWidth = TooltipBounds.maxWidth(width);
         if (maxLines < 1 || maxWidth < 16) return List.of();
@@ -109,7 +124,9 @@ public final class DrillDiagnostics {
         if (lines.size() <= maxLines) return lines;
         if (maxLines == 1) return List.of(lines.getFirst());
         var shortened = new ArrayList<>(lines.subList(0, maxLines - 1));
-        shortened.add(FormattedCharSequence.forward("\u2026", Style.EMPTY.withColor(ChatFormatting.GRAY)));
+        shortened.add(
+                FormattedCharSequence.forward(
+                        "\u2026", Style.EMPTY.withColor(ChatFormatting.GRAY)));
         return List.copyOf(shortened);
     }
 
@@ -119,13 +136,15 @@ public final class DrillDiagnostics {
 
     public static Component status(int id, boolean burner) {
         return switch (WorkStatus.fromId(id)) {
-            case CHECKING -> label("status.checking", "Status: Checking");
-            case NO_TARGET -> label("status.no_target", "Status: No eligible ore in range");
-            case REQUIREMENTS -> label("status.requirements", "Status: Mining recipe or fluid requirements not met");
-            case OUTPUT -> label("status.output", "Status: Output cannot accept the next yield");
-            case POWER -> burner ? label("status.fuel", "Status: Needs fuel")
-                                 : label("status.energy", "Status: Not enough FE");
-            case MINING -> label("status.mining", "Status: Mining");
+            case CHECKING -> label("status.checking", "● Checking");
+            case NO_TARGET -> label("status.no_target", "● No ore in range");
+            case REQUIREMENTS -> label("status.requirements", "● Requirements not met");
+            case OUTPUT -> label("status.output", "● Output full");
+            case POWER ->
+                    burner
+                            ? label("status.fuel", "● No fuel")
+                            : label("status.energy", "● No energy");
+            case MINING -> label("status.mining", "● Working");
         };
     }
 
@@ -135,13 +154,31 @@ public final class DrillDiagnostics {
                 : label("stack", "%s Г—%s", stack.getHoverName(), stack.getCount());
     }
 
+    /** Speed row: actual ores per second and the final colored percentage modifier. */
+    public static Component speed(double actualSpeed, int bonusPercent) {
+        return label(
+                "effects",
+                "Mining speed: %s/s (%s)",
+                DrillSpeedFormat.speed(actualSpeed),
+                DrillSpeedFormat.coloredPercent(bonusPercent));
+    }
+
+    /** Productivity row: final effective bonus only; the GUI bar is not repeated as text. */
+    public static Component productivity(int productivityPercent) {
+        return label(
+                "productivity",
+                "Productivity: %s",
+                DrillSpeedFormat.coloredPercent(productivityPercent));
+    }
+
     public static void drawTitle(GuiGraphics graphics, Font font, Component title, int width) {
         if (font.width(title) <= width) {
             graphics.drawString(font, title, 8, 6, 0x404040, false);
         } else {
             String ellipsis = "вЂ¦";
             String clipped =
-                    font.plainSubstrByWidth(title.getString(), Math.max(0, width - font.width(ellipsis)));
+                    font.plainSubstrByWidth(
+                            title.getString(), Math.max(0, width - font.width(ellipsis)));
             graphics.drawString(font, clipped + ellipsis, 8, 6, 0x404040, false);
         }
     }

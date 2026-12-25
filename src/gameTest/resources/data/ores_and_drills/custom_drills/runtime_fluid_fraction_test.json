@@ -1,0 +1,37 @@
+{
+  "name": "Fluid fractional power test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 4,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "fuel": {"type": "fluid_in", "side": "back", "x": 0, "y": 0, "z": 0, "capacity": 100, "filter": "minecraft:lava"},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "components": {
+    "fuel_saver": {
+      "item": "minecraft:gold_ingot",
+      "mode": "apply",
+      "max_installed": 1,
+      "effects": {"fuel": -50},
+      "tooltip": "Halves fluid power consumption"
+    }
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "fluids": [
+      {
+        "tank": "fuel",
+        "fluid": "minecraft:lava",
+        "amount": 1,
+        "unit": "tick",
+        "minimum": 0
+      }
+    ]
+  }
+}

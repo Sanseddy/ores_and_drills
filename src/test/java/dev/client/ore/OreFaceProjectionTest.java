@@ -23,9 +23,10 @@ class OreFaceProjectionTest {
             }
         }
         var image = new ArgbImage(24, 16, pixels);
-        var rectangle = new OreFaceProjection(
-                v(.25, .25, 4.0 / 24, 1, .6), v(.75, .25, 4.0 / 24, 0, .6),
-                v(.75, .75, 20.0 / 24, 0, .6), v(.25, .75, 20.0 / 24, 1, .6));
+        var rectangle =
+                new OreFaceProjection(
+                        v(.25, .25, 4.0 / 24, 1, .6), v(.75, .25, 4.0 / 24, 0, .6),
+                        v(.75, .75, 20.0 / 24, 0, .6), v(.25, .75, 20.0 / 24, 1, .6));
         var surface = OreFaceProjection.layered(List.of(rectangle.sample(image, 16)), 16);
         assertTrue(surface.opaqueOnGeometry());
         assertEquals(0, surface.image().get(1, 8));
@@ -38,12 +39,15 @@ class OreFaceProjectionTest {
     void blendsOverlappingModelLayersByDepthButKeepsTransparentMissesSeparate() {
         var back = new ArgbImage(2, 2, new int[] {0xFF004040, 0xFF004040, 0xFF004040, 0xFF004040});
         var decal = new ArgbImage(2, 2, new int[] {0x80FFFFFF, 0x00000000, 0x00000000, 0x00000000});
-        var projected = OreFaceProjection.layered(
-                List.of(plane(.9).sample(decal, 16), plane(.2).sample(back, 16)), 16);
+        var projected =
+                OreFaceProjection.layered(
+                        List.of(plane(.9).sample(decal, 16), plane(.2).sample(back, 16)), 16);
         assertTrue(projected.opaqueOnGeometry());
         assertEquals(ArgbImage.blend(0xFF004040, 0x80FFFFFF), projected.image().get(1, 1));
         assertEquals(0xFF004040, projected.image().get(12, 12));
-        assertFalse(OreFaceProjection.layered(List.of(plane(.9).sample(decal, 16)), 16).opaqueOnGeometry());
+        assertFalse(
+                OreFaceProjection.layered(List.of(plane(.9).sample(decal, 16)), 16)
+                        .opaqueOnGeometry());
     }
 
     @Test
@@ -53,7 +57,9 @@ class OreFaceProjectionTest {
             for (int x = 4; x < 12; x++) pixels[y * 16 + x] = x < 8 ? 0xFF0D7A81 : 0xFF65FFE8;
         }
         var image = new ArgbImage(16, 16, pixels);
-        assertEquals(OreSpeckAnalysis.Source.OVERLAY, OreSpeckAnalysis.analyze(image, null, 16).source());
+        assertEquals(
+                OreSpeckAnalysis.Source.OVERLAY,
+                OreSpeckAnalysis.analyze(image, null, 16).source());
         var solid = OreSpeckAnalysis.analyze(image, null, 16, true);
         assertEquals(OreSpeckAnalysis.Source.PROCEDURAL, solid.source());
         var varied = new HashSet<String>();
@@ -77,10 +83,11 @@ class OreFaceProjectionTest {
     }
 
     private static OreFaceProjection plane(double z) {
-        return new OreFaceProjection(v(0,0,0,0,z), v(1,0,1,0,z), v(1,1,1,1,z), v(0,1,0,1,z));
+        return new OreFaceProjection(
+                v(0, 0, 0, 0, z), v(1, 0, 1, 0, z), v(1, 1, 1, 1, z), v(0, 1, 0, 1, z));
     }
 
-    private static OreFaceProjection.Vertex v(double x,double y,double u,double v,double z) {
-        return new OreFaceProjection.Vertex(x,y,u,v,z);
+    private static OreFaceProjection.Vertex v(double x, double y, double u, double v, double z) {
+        return new OreFaceProjection.Vertex(x, y, u, v, z);
     }
 }

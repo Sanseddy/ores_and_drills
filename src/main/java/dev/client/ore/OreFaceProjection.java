@@ -6,7 +6,9 @@ import java.util.List;
 /** Projects a baked face into block coordinates, keeping its actual UV region and silhouette. */
 record OreFaceProjection(Vertex a, Vertex b, Vertex c, Vertex d) {
     record Vertex(double x, double y, double u, double v, double depth) {}
+
     record Raster(ArgbImage image, double[] depth) {}
+
     record Surface(ArgbImage image, boolean opaqueOnGeometry) {}
 
     Raster sample(ArgbImage texture, int size) {
@@ -26,8 +28,16 @@ record OreFaceProjection(Vertex a, Vertex b, Vertex c, Vertex d) {
         return new Raster(new ArgbImage(size, size, pixels), depth);
     }
 
-    private static boolean paint(double x, double y, Vertex a, Vertex b, Vertex c,
-            ArgbImage source, int[] pixels, double[] depths, int index) {
+    private static boolean paint(
+            double x,
+            double y,
+            Vertex a,
+            Vertex b,
+            Vertex c,
+            ArgbImage source,
+            int[] pixels,
+            double[] depths,
+            int index) {
         double denominator = (b.y() - c.y()) * (a.x() - c.x()) + (c.x() - b.x()) * (a.y() - c.y());
         if (Math.abs(denominator) < 1.0E-9D) return false;
         double w = ((b.y() - c.y()) * (x - c.x()) + (c.x() - b.x()) * (y - c.y())) / denominator;

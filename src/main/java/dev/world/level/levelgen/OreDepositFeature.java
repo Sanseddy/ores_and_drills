@@ -1,6 +1,5 @@
 package dev.world.level.levelgen;
 
-import dev.config.OreVeinSizes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.OresAndDrillsMod;
@@ -8,6 +7,7 @@ import dev.config.OreDepositConfig;
 import dev.config.OreDimensionOverrides;
 import dev.config.OreOverrides;
 import dev.config.OreSettingsPresetManager;
+import dev.config.OreVeinSizes;
 import dev.registry.ModAttachments;
 import dev.registry.ModBlockTags;
 import dev.registry.ModBlocks;
@@ -2582,11 +2582,8 @@ public class OreDepositFeature extends Feature<OreDepositFeature.Configuration> 
         ConfirmedDepositIndex index = ConfirmedDepositIndex.get(level.getLevel());
         for (CompactPlan plan : index.forcedPlansFor(chunk)) {
             DepositCandidate candidate = plan.candidate();
-            if (!allowsOre(
-                            BuiltInRegistries.BLOCK.get(candidate.oreId()),
-                            candidate.tier().index())
-                    || !OreVeinSizes.allows(candidate.oreId(), candidate.tier().index()))
-                continue;
+            if (!allowsOre(BuiltInRegistries.BLOCK.get(candidate.oreId()), candidate.tier().index())
+                    || !OreVeinSizes.allows(candidate.oreId(), candidate.tier().index())) continue;
             if (index.forcedPlanReady(candidate.depositId()))
                 placeCompactSlice(level, chunk, plan, false);
         }

@@ -80,29 +80,61 @@ public final class FtbChunksOreLayer {
     }
 
     private record MachineIcon(SeismicMapPoint point) implements MapIcon {
-        @Override public Vec3 getPos(float tick) {
+        @Override
+        public Vec3 getPos(float tick) {
             return Vec3.atCenterOf(point.center());
         }
-        @Override public boolean isVisible(MapType map, double distance, boolean outside) {
-            return !map.isWorldIcon() && (!map.isMinimap() || !outside && OreMapMarkers.visible(point));
+
+        @Override
+        public boolean isVisible(MapType map, double distance, boolean outside) {
+            return !map.isWorldIcon()
+                    && (!map.isMinimap() || !outside && OreMapMarkers.visible(point));
         }
-        @Override public boolean isZoomDependant(MapType map) { return true; }
-        @Override public double getIconScale(MapType map) {
+
+        @Override
+        public boolean isZoomDependant(MapType map) {
+            return true;
+        }
+
+        @Override
+        public double getIconScale(MapType map) {
             if (map.isMinimap()) {
                 return 0.95D * SeismicMapPoint.iconSize(minimapZoom()) / SeismicMapPoint.ICON_SIZE;
             }
             // FTB's large map allocates tileSize / 128 * scale pixels. One tile spans 512 blocks.
             return SeismicMapPoint.ICON_SIZE / 4.0D;
         }
-        @Override public int getPriority() { return PRIORITY + 1; }
-        @Override public void addTooltip(TooltipList list) {
+
+        @Override
+        public int getPriority() {
+            return PRIORITY + 1;
+        }
+
+        @Override
+        public void addTooltip(TooltipList list) {
             if (OreMapMarkers.visible(point)) list.add(point.label());
         }
-        @Override public boolean onMousePressed(BaseScreen screen, MouseButton button) { return false; }
-        @Override public boolean onKeyPressed(BaseScreen screen, Key key) { return false; }
 
-        @Override public void draw(MapType map, GuiGraphics graphics, int x, int y, int w, int h,
-                boolean outside, int alpha) {
+        @Override
+        public boolean onMousePressed(BaseScreen screen, MouseButton button) {
+            return false;
+        }
+
+        @Override
+        public boolean onKeyPressed(BaseScreen screen, Key key) {
+            return false;
+        }
+
+        @Override
+        public void draw(
+                MapType map,
+                GuiGraphics graphics,
+                int x,
+                int y,
+                int w,
+                int h,
+                boolean outside,
+                int alpha) {
             if (!outside && OreMapMarkers.visible(point)) {
                 if (map.isMinimap()) {
                     // FTB scales the pose to its chosen icon size in the minimap pass.
@@ -113,8 +145,11 @@ public final class FtbChunksOreLayer {
                     point.draw(graphics, 0, 0, alpha, SeismicMapPoint.ICON_SIZE);
                     graphics.pose().popPose();
                 } else {
-                    int size = Math.clamp(Math.min(w, h), SeismicMapPoint.MIN_ICON_SIZE,
-                            SeismicMapPoint.MAX_ICON_SIZE);
+                    int size =
+                            Math.clamp(
+                                    Math.min(w, h),
+                                    SeismicMapPoint.MIN_ICON_SIZE,
+                                    SeismicMapPoint.MAX_ICON_SIZE);
                     point.draw(graphics, x + w / 2, y + h / 2, alpha, size);
                 }
             }

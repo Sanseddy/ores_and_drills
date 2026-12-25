@@ -19,26 +19,30 @@ class OreFaceSlotsTest {
     void tilePhaseUsesTheSameProjectedAxesAsTheSixOverlayQuads() {
         for (var face : net.minecraft.core.Direction.values()) {
             int faceSalt = face.ordinal();
-            int[][] step = switch (face) {
-                case DOWN -> new int[][]{{1, 0, 0}, {0, 0, -1}};
-                case UP -> new int[][]{{1, 0, 0}, {0, 0, 1}};
-                case NORTH -> new int[][]{{-1, 0, 0}, {0, -1, 0}};
-                case SOUTH -> new int[][]{{1, 0, 0}, {0, -1, 0}};
-                case WEST -> new int[][]{{0, 0, 1}, {0, -1, 0}};
-                case EAST -> new int[][]{{0, 0, -1}, {0, -1, 0}};
-            };
+            int[][] step =
+                    switch (face) {
+                        case DOWN -> new int[][] {{1, 0, 0}, {0, 0, -1}};
+                        case UP -> new int[][] {{1, 0, 0}, {0, 0, 1}};
+                        case NORTH -> new int[][] {{-1, 0, 0}, {0, -1, 0}};
+                        case SOUTH -> new int[][] {{1, 0, 0}, {0, -1, 0}};
+                        case WEST -> new int[][] {{0, 0, 1}, {0, -1, 0}};
+                        case EAST -> new int[][] {{0, 0, -1}, {0, -1, 0}};
+                    };
             var slots = OreFaceSlots.uniform(true).withConnectedGroups(1);
             for (int x = -17; x <= 17; x++) {
                 int y = -x - 3;
                 int z = x + 7;
                 int tile = OreFaceSlots.connectedVariant(x, y, z, face);
                 int[] u = step[0], v = step[1];
-                assertEquals(tile / 4 * 4 + (tile + 1) % 4,
+                assertEquals(
+                        tile / 4 * 4 + (tile + 1) % 4,
                         OreFaceSlots.connectedVariant(x + u[0], y + u[1], z + u[2], face));
-                assertEquals((tile + 4) % 12,
+                assertEquals(
+                        (tile + 4) % 12,
                         OreFaceSlots.connectedVariant(x + v[0], y + v[1], z + v[2], face));
                 assertEquals(tile, slots.connectedVariantKey(x, y, z, face));
-                assertEquals(tile, slots.connectedVariantKey(x, y, z, null) >>> (4 * faceSalt) & 15);
+                assertEquals(
+                        tile, slots.connectedVariantKey(x, y, z, null) >>> (4 * faceSalt) & 15);
             }
         }
     }
@@ -130,8 +134,7 @@ class OreFaceSlotsTest {
     void solidLayoutsDoNotRepeatAlongTheOldLatticeDirection() {
         for (int resolution : List.of(16, 32)) {
             int layouts = OreFaceSlots.variantCount(resolution);
-            OreFaceSlots slots =
-                    new OreFaceSlots(List.of(0, 0, 1, 1, 1, 1), List.of(true, true));
+            OreFaceSlots slots = new OreFaceSlots(List.of(0, 0, 1, 1, 1, 1), List.of(true, true));
             int repeated = 0;
             int samples = 0;
             Set<Integer> choices = new HashSet<>();
@@ -158,8 +161,9 @@ class OreFaceSlotsTest {
     void topAndSideGetTwelveIndependentLayoutsAtBothResolutions() {
         for (int resolution : List.of(16, 32)) {
             int bank = OreFaceSlots.variantCount(resolution);
-            var slots = new OreFaceSlots(List.of(0, 0, 1, 1, 1, 1), List.of(true, true))
-                    .withSpill(bank, 5, OreFaceSlots.SPILL_CAPACITY - 5);
+            var slots =
+                    new OreFaceSlots(List.of(0, 0, 1, 1, 1, 1), List.of(true, true))
+                            .withSpill(bank, 5, OreFaceSlots.SPILL_CAPACITY - 5);
             assertEquals(24, slots.layoutCount(bank));
             assertEquals(resolution == 16 ? 0 : 8, slots.spillCount());
             var top = new HashSet<Integer>();

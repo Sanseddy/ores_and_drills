@@ -76,19 +76,22 @@ final class OreQuadUv {
         var face = quad.getDirection();
         var sprite = quad.getSprite();
         OreFaceProjection.Vertex[] corners = new OreFaceProjection.Vertex[4];
-        int axis = switch (face.getAxis()) {
-            case X -> 0;
-            case Y -> 1;
-            case Z -> 2;
-        };
+        int axis =
+                switch (face.getAxis()) {
+                    case X -> 0;
+                    case Y -> 1;
+                    case Z -> 2;
+                };
         int sign = face.getAxisDirection().getStep();
         for (int i = 0; i < 4; i++) {
             int at = i * IQuadTransformer.STRIDE;
-            corners[i] = new OreFaceProjection.Vertex(
-                    faceU(vertices, at, face), faceV(vertices, at, face),
-                    sprite.getUOffset(coord(vertices, at + IQuadTransformer.UV0)),
-                    sprite.getVOffset(coord(vertices, at + IQuadTransformer.UV0 + 1)),
-                    sign * coord(vertices, at + IQuadTransformer.POSITION + axis));
+            corners[i] =
+                    new OreFaceProjection.Vertex(
+                            faceU(vertices, at, face),
+                            faceV(vertices, at, face),
+                            sprite.getUOffset(coord(vertices, at + IQuadTransformer.UV0)),
+                            sprite.getVOffset(coord(vertices, at + IQuadTransformer.UV0 + 1)),
+                            sign * coord(vertices, at + IQuadTransformer.POSITION + axis));
         }
         return new OreFaceProjection(corners[0], corners[1], corners[2], corners[3]);
     }

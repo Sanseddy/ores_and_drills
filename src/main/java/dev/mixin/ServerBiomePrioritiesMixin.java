@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = ServerLifecycleHooks.class, remap = false)
 public abstract class ServerBiomePrioritiesMixin {
     @Inject(method = "runModifiers", at = @At("HEAD"), remap = false)
-    private static void oresAndDrills$applyWorldPriorities(MinecraftServer server, CallbackInfo info) {
+    private static void oresAndDrills$applyWorldPriorities(
+            MinecraftServer server, CallbackInfo info) {
         OreUnifier.activateWorldPriorities(server);
     }
 }

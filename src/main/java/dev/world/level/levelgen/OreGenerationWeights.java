@@ -1,10 +1,10 @@
 package dev.world.level.levelgen;
 
-import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreDepositConfig;
 import dev.config.OreOverrides;
 import dev.config.OreSettingsPresetManager;
+import dev.config.OreVeinSizes;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -346,9 +346,11 @@ public final class OreGenerationWeights {
             double baseTotal = 0.0D;
             for (int index = 0; index < entries.size(); index++) {
                 OreGenerationData entry = entries.get(index);
-                double base = OreVeinSizes.allows(entry.oreId(), tier)
-                        ? tierOreWeight(entry.originalFrequency(), maximumOriginalFrequency, tier)
-                        : 0.0D;
+                double base =
+                        OreVeinSizes.allows(entry.oreId(), tier)
+                                ? tierOreWeight(
+                                        entry.originalFrequency(), maximumOriginalFrequency, tier)
+                                : 0.0D;
                 baseTotal += base;
                 total += base * Mth.clamp(frequencyMultiplier(entry.oreId()), 0.1F, 6.0F);
                 cumulative[index] = total;

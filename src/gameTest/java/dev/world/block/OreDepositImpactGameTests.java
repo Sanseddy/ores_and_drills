@@ -2,11 +2,11 @@ package dev.world.block;
 
 import dev.OresAndDrillsMod;
 import dev.registry.ModBlocks;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import dev.world.level.levelgen.OreDepositData;
 import dev.world.level.levelgen.OreDepositOrePalette;
 import dev.world.level.levelgen.OreDepositStonePalette;
 import dev.world.level.levelgen.OreDepositTier;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -49,19 +49,28 @@ public final class OreDepositImpactGameTests {
             var body = body(level, tier, List.of(VEIN_ORE, OTHER_ORE), hit, near, far, other);
 
             OreDepositImpactDamage.onBodyImpact(
-                    level, bodyId(tier), OreDepositImpactMath.MAX_DAMAGE_SPEED, body,
+                    level,
+                    bodyId(tier),
+                    OreDepositImpactMath.MAX_DAMAGE_SPEED,
+                    body,
                     veins -> contacts(hit));
             int lostNear = 100 - OreDepositData.remainingOreAt(level, near);
-            helper.assertTrue(OreDepositData.remainingOreAt(level, hit) == 85
+            helper.assertTrue(
+                    OreDepositData.remainingOreAt(level, hit) == 85
                             && (lostNear == 13 || lostNear == 14)
                             && veinLeft(level, far, other) == 200,
                     "The " + tier + " hit was not confined to the contact area");
             int left = veinLeft(level, hit, near, far, other);
             OreDepositImpactDamage.onBodyImpact(
-                    level, bodyId(tier), OreDepositImpactMath.MAX_DAMAGE_SPEED,
-                    () -> { throw new AssertionError("A duplicate read scanned plot chunks"); },
+                    level,
+                    bodyId(tier),
+                    OreDepositImpactMath.MAX_DAMAGE_SPEED,
+                    () -> {
+                        throw new AssertionError("A duplicate read scanned plot chunks");
+                    },
                     veins -> contacts(far));
-            helper.assertTrue(veinLeft(level, hit, near, far, other) == left,
+            helper.assertTrue(
+                    veinLeft(level, hit, near, far, other) == left,
                     "A bounce charged the other edge");
         }
         helper.succeed();
@@ -71,13 +80,13 @@ public final class OreDepositImpactGameTests {
     public static void noContactOrSlowContactPreservesTheFullVein(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         OreDepositTier tier = OreDepositTier.LARGE;
-        BlockPos first = deposit(helper, new BlockPos(1, 1, 1), Blocks.DEEPSLATE_IRON_ORE, 100, tier);
+        BlockPos first =
+                deposit(helper, new BlockPos(1, 1, 1), Blocks.DEEPSLATE_IRON_ORE, 100, tier);
         var body = body(level, tier, List.of(Blocks.DEEPSLATE_IRON_ORE), first);
         UUID id = new UUID(0, 52);
         OreDepositImpactDamage.onBodyImpact(
                 level, id, OreDepositImpactMath.MAX_DAMAGE_SPEED, body, veins -> contacts());
-        OreDepositImpactDamage.onBodyImpact(
-                level, id, 2.9D, body, veins -> contacts(first));
+        OreDepositImpactDamage.onBodyImpact(level, id, 2.9D, body, veins -> contacts(first));
         helper.assertTrue(veinLeft(level, first) == 100, "A non-crash depleted the stock");
         OreDepositImpactDamage.onBodyImpact(
                 level, id, OreDepositImpactMath.MAX_DAMAGE_SPEED, body, veins -> contacts(first));
@@ -112,7 +121,10 @@ public final class OreDepositImpactGameTests {
         var body = body(level, tier, List.of(CUBE_ORE), cube.toArray(BlockPos[]::new));
 
         OreDepositImpactDamage.onBodyImpact(
-                level, new UUID(0, 11), OreDepositImpactMath.HEAVY_IMPACT_SPEED, body,
+                level,
+                new UUID(0, 11),
+                OreDepositImpactMath.HEAVY_IMPACT_SPEED,
+                body,
                 veins -> contacts(helper.absolutePos(new BlockPos(1, 1, 2))));
         helper.assertTrue(
                 exhaustedColumn.stream()
@@ -163,10 +175,18 @@ public final class OreDepositImpactGameTests {
         var body = body(level, tier, List.of(SECOND_VEIN_ORE), first);
 
         OreDepositImpactDamage.onBodyImpact(
-                level, new UUID(0, 7), OreDepositImpactMath.LIGHT_IMPACT_SPEED, body, veins -> contacts(first));
+                level,
+                new UUID(0, 7),
+                OreDepositImpactMath.LIGHT_IMPACT_SPEED,
+                body,
+                veins -> contacts(first));
         helper.assertTrue(veinLeft(level, first) == 4_950, "A light hit did not take 1%");
         OreDepositImpactDamage.onBodyImpact(
-                level, new UUID(0, 7), OreDepositImpactMath.HEAVY_IMPACT_SPEED, body, veins -> contacts(first));
+                level,
+                new UUID(0, 7),
+                OreDepositImpactMath.HEAVY_IMPACT_SPEED,
+                body,
+                veins -> contacts(first));
         helper.assertTrue(
                 veinLeft(level, first) == 4_500,
                 "A heavier reading of the same impact did not bring the loss up to 10%");
@@ -175,7 +195,11 @@ public final class OreDepositImpactGameTests {
                 OreDepositImpactDamage.IMMUNITY_TICKS,
                 () -> {
                     OreDepositImpactDamage.onBodyImpact(
-                            level, new UUID(0, 7), OreDepositImpactMath.HEAVY_IMPACT_SPEED, body, veins -> contacts(first));
+                            level,
+                            new UUID(0, 7),
+                            OreDepositImpactMath.HEAVY_IMPACT_SPEED,
+                            body,
+                            veins -> contacts(first));
                     helper.assertTrue(
                             veinLeft(level, first) == 4_000,
                             "A new impact did not cost another 10% of the block's ore");
@@ -193,8 +217,10 @@ public final class OreDepositImpactGameTests {
     public static void reboundDoesNotMoveTheDamageToTheOppositeSide(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         OreDepositTier tier = OreDepositTier.LARGE;
-        BlockPos back = deposit(helper, new BlockPos(1, 1, 1), Blocks.DEEPSLATE_DIAMOND_ORE, 2_000, tier);
-        BlockPos front = deposit(helper, new BlockPos(2, 1, 1), Blocks.DEEPSLATE_DIAMOND_ORE, 2_000, tier);
+        BlockPos back =
+                deposit(helper, new BlockPos(1, 1, 1), Blocks.DEEPSLATE_DIAMOND_ORE, 2_000, tier);
+        BlockPos front =
+                deposit(helper, new BlockPos(2, 1, 1), Blocks.DEEPSLATE_DIAMOND_ORE, 2_000, tier);
         var body = body(level, tier, List.of(Blocks.DEEPSLATE_DIAMOND_ORE), back, front);
         UUID id = new UUID(0, 31);
         OreDepositImpactDamage.onBodyImpact(
@@ -202,8 +228,7 @@ public final class OreDepositImpactGameTests {
         OreDepositImpactDamage.onBodyImpact(
                 level, id, OreDepositImpactMath.HEAVY_IMPACT_SPEED, body, veins -> contacts(back));
         helper.assertTrue(
-                Math.abs(veinLeft(level, back) - 1_822) <= 1
-                        && veinLeft(level, front) == 1_800,
+                Math.abs(veinLeft(level, back) - 1_822) <= 1 && veinLeft(level, front) == 1_800,
                 "A stronger bounce spent the damage again or changed the side of impact");
         helper.succeed();
     }

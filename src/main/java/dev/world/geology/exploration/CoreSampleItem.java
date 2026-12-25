@@ -54,9 +54,7 @@ public final class CoreSampleItem extends Item {
             }
             tooltip.add(
                     Component.translatable(
-                                    TOOLTIP + "estimate",
-                                    log.localUnits(),
-                                    LEGACY_ESTIMATE_RADIUS)
+                                    TOOLTIP + "estimate", log.localUnits(), LEGACY_ESTIMATE_RADIUS)
                             .withStyle(ChatFormatting.YELLOW));
             tooltip.add(
                     Component.translatable(TOOLTIP + (log.industrial() ? "industrial" : "minor"))

@@ -45,16 +45,23 @@ public final class OreMapDiscoveryClient {
     private static final int REPORT_COOLDOWN_TICKS = 40;
 
     private record Offset(int x, int y, int z) {}
+
     private record IndexedSection(LevelChunkSection section, int checkedAt, ShortArrayList cells) {}
 
     private static final List<Offset> OFFSETS = offsets();
     private static final Map<SectionPos, IndexedSection> INDEX = new HashMap<>();
     private static final Map<Long, Integer> LAST_REPORT_TICK = new HashMap<>();
     private static final List<BlockPos> CANDIDATES = new ArrayList<>(MAX_CANDIDATE_CHECKS);
-    private static final List<Map.Entry<SectionPos, IndexedSection>> VISIBLE_SECTIONS = new ArrayList<>();
+    private static final List<Map.Entry<SectionPos, IndexedSection>> VISIBLE_SECTIONS =
+            new ArrayList<>();
     private static final double[][] SAMPLES = {
-        {0.5, 0.5, 0.5}, {0.08, 0.5, 0.5}, {0.92, 0.5, 0.5},
-        {0.5, 0.08, 0.5}, {0.5, 0.92, 0.5}, {0.5, 0.5, 0.08}, {0.5, 0.5, 0.92}
+        {0.5, 0.5, 0.5},
+        {0.08, 0.5, 0.5},
+        {0.92, 0.5, 0.5},
+        {0.5, 0.08, 0.5},
+        {0.5, 0.92, 0.5},
+        {0.5, 0.5, 0.08},
+        {0.5, 0.5, 0.92}
     };
     private static ClientLevel lastLevel;
     private static SectionPos lastOrigin;
@@ -84,19 +91,28 @@ public final class OreMapDiscoveryClient {
         }
         // Keep discovery by walking on a deposit, even if it is below the view.
         if (ticks % 4 == 0) {
-            reportIfDeposit(mc.level, BlockPos.containing(
-                    mc.player.getX(), mc.player.getBoundingBox().minY - 0.05D, mc.player.getZ()));
+            reportIfDeposit(
+                    mc.level,
+                    BlockPos.containing(
+                            mc.player.getX(),
+                            mc.player.getBoundingBox().minY - 0.05D,
+                            mc.player.getZ()));
         }
     }
 
     @SubscribeEvent
     public static void observeFrame(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || renderedAt == ticks) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || renderedAt == ticks)
+            return;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         var camera = event.getCamera();
-        if (level == null || level != lastLevel || mc.player == null || mc.player.isSpectator()
-                || mc.screen != null || camera.getEntity() != mc.player) return;
+        if (level == null
+                || level != lastLevel
+                || mc.player == null
+                || mc.player.isSpectator()
+                || mc.screen != null
+                || camera.getEntity() != mc.player) return;
         renderedAt = ticks;
 
         Vec3 eye = camera.getPosition();
@@ -106,9 +122,12 @@ public final class OreMapDiscoveryClient {
         view.prepare(eye.x, eye.y, eye.z);
         SectionPos origin = SectionPos.of(camera.getBlockPosition());
         if (!origin.equals(lastOrigin)) {
-            INDEX.keySet().removeIf(s -> Math.abs(s.x() - origin.x()) > SECTION_RADIUS
-                    || Math.abs(s.y() - origin.y()) > SECTION_RADIUS
-                    || Math.abs(s.z() - origin.z()) > SECTION_RADIUS);
+            INDEX.keySet()
+                    .removeIf(
+                            s ->
+                                    Math.abs(s.x() - origin.x()) > SECTION_RADIUS
+                                            || Math.abs(s.y() - origin.y()) > SECTION_RADIUS
+                                            || Math.abs(s.z() - origin.z()) > SECTION_RADIUS);
             lastOrigin = origin;
             nextSection = 0;
         }
@@ -131,7 +150,8 @@ public final class OreMapDiscoveryClient {
                 if (machine == null) continue;
             }
             tested++;
-            // Ore requests are still constrained to the player's eye by the server, not a detached camera.
+            // Ore requests are still constrained to the player's eye by the server, not a detached
+            // camera.
             boolean visible = canSee(level, camera, view, eye, pos, state);
             if (!visible) continue;
             if (deposit) reportDeposit(pos);
@@ -144,9 +164,12 @@ public final class OreMapDiscoveryClient {
         for (int i = 0; i < MAX_SECTION_CHECKS && scanned < MAX_SECTION_SCANS; i++) {
             if (nextSection >= OFFSETS.size()) nextSection = 0;
             Offset o = OFFSETS.get(nextSection++);
-            SectionPos pos = SectionPos.of(origin.x() + o.x(), origin.y() + o.y(), origin.z() + o.z());
+            SectionPos pos =
+                    SectionPos.of(origin.x() + o.x(), origin.y() + o.y(), origin.z() + o.z());
             int sectionY = pos.y();
-            if (sectionY < level.getMinSection() || sectionY >= level.getMaxSection() || !inView(view, pos)) continue;
+            if (sectionY < level.getMinSection()
+                    || sectionY >= level.getMaxSection()
+                    || !inView(view, pos)) continue;
             var chunk = level.getChunkSource().getChunk(pos.x(), pos.z(), ChunkStatus.FULL, false);
             if (chunk == null) {
                 INDEX.remove(pos);
@@ -154,15 +177,19 @@ public final class OreMapDiscoveryClient {
             }
             var section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
             var prior = INDEX.get(pos);
-            if (prior != null && prior.section() == section && ticks - prior.checkedAt() < UPDATE_AFTER) continue;
+            if (prior != null
+                    && prior.section() == section
+                    && ticks - prior.checkedAt() < UPDATE_AFTER) continue;
             var cells = new ShortArrayList();
             if (!section.hasOnlyAir() && section.maybeHas(OreMapDiscoveryClient::candidate)) {
                 scanned++;
-                for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
-                    if (candidate(section.getBlockState(x, y, z))) {
-                        cells.add((short) (x | (z << 4) | (y << 8)));
-                    }
-                }
+                for (int y = 0; y < 16; y++)
+                    for (int z = 0; z < 16; z++)
+                        for (int x = 0; x < 16; x++) {
+                            if (candidate(section.getBlockState(x, y, z))) {
+                                cells.add((short) (x | (z << 4) | (y << 8)));
+                            }
+                        }
             }
             INDEX.put(pos, new IndexedSection(section, ticks, cells));
         }
@@ -205,7 +232,8 @@ public final class OreMapDiscoveryClient {
                 CANDIDATES.add(new BlockPos(x, y, z));
             }
         }
-        // Advance by less than a full window: the sight-ray budget may have skipped some candidates.
+        // Advance by less than a full window: the sight-ray budget may have skipped some
+        // candidates.
         nextCandidate = (nextCandidate + Math.min(limit, MAX_OCCLUSION_TESTS)) % total;
     }
 
@@ -215,13 +243,21 @@ public final class OreMapDiscoveryClient {
     }
 
     private static boolean candidate(BlockState state) {
-        return state.is(ModBlocks.ORE_DEPOSIT.get()) || state.is(ModBlocks.SEISMIC_STATION.get())
-                || state.is(ModBlocks.SEISMIC_STATION_PART.get()) || state.is(ModBlocks.EXPLORATION_DRILL.get())
-                || state.is(ModBlocks.EXPLORATION_DRILL_PART.get()) || state.is(ModBlocks.GEOPHONE.get());
+        return state.is(ModBlocks.ORE_DEPOSIT.get())
+                || state.is(ModBlocks.SEISMIC_STATION.get())
+                || state.is(ModBlocks.SEISMIC_STATION_PART.get())
+                || state.is(ModBlocks.EXPLORATION_DRILL.get())
+                || state.is(ModBlocks.EXPLORATION_DRILL_PART.get())
+                || state.is(ModBlocks.GEOPHONE.get());
     }
 
-    private static boolean canSee(ClientLevel level, Camera camera,
-            Frustum view, Vec3 eye, BlockPos pos, BlockState state) {
+    private static boolean canSee(
+            ClientLevel level,
+            Camera camera,
+            Frustum view,
+            Vec3 eye,
+            BlockPos pos,
+            BlockState state) {
         var shape = state.getShape(level, pos);
         if (shape.isEmpty()) return false;
         AABB bounds = shape.bounds().move(pos);
@@ -230,37 +266,47 @@ public final class OreMapDiscoveryClient {
             double y = bounds.minY + bounds.getYsize() * uvw[1];
             double z = bounds.minZ + bounds.getZsize() * uvw[2];
             if (!sampleInView(view, x, y, z)) continue;
-            var hit = level.clip(new ClipContext(eye, new Vec3(x, y, z),
-                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, camera.getEntity()));
+            var hit =
+                    level.clip(
+                            new ClipContext(
+                                    eye,
+                                    new Vec3(x, y, z),
+                                    ClipContext.Block.OUTLINE,
+                                    ClipContext.Fluid.NONE,
+                                    camera.getEntity()));
             if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) return true;
         }
         return false;
     }
 
     static boolean sampleInView(Frustum view, double x, double y, double z) {
-        return view.isVisible(new AABB(x - 0.001, y - 0.001, z - 0.001,
-                x + 0.001, y + 0.001, z + 0.001));
+        return view.isVisible(
+                new AABB(x - 0.001, y - 0.001, z - 0.001, x + 0.001, y + 0.001, z + 0.001));
     }
 
     private static List<Offset> offsets() {
         var offsets = new ArrayList<Offset>();
         for (int x = -SECTION_RADIUS; x <= SECTION_RADIUS; x++) {
             for (int y = -SECTION_RADIUS; y <= SECTION_RADIUS; y++) {
-                for (int z = -SECTION_RADIUS; z <= SECTION_RADIUS; z++) offsets.add(new Offset(x, y, z));
+                for (int z = -SECTION_RADIUS; z <= SECTION_RADIUS; z++)
+                    offsets.add(new Offset(x, y, z));
             }
         }
         offsets.sort(Comparator.comparingInt(o -> o.x() * o.x() + o.y() * o.y() + o.z() * o.z()));
         return List.copyOf(offsets);
     }
 
-    private static boolean mayReportDeposit(ClientLevel level, BlockPos pos, ResourceLocation dimension) {
-        return ticks - LAST_REPORT_TICK.getOrDefault(pos.asLong(), Integer.MIN_VALUE / 2) >= REPORT_COOLDOWN_TICKS
+    private static boolean mayReportDeposit(
+            ClientLevel level, BlockPos pos, ResourceLocation dimension) {
+        return ticks - LAST_REPORT_TICK.getOrDefault(pos.asLong(), Integer.MIN_VALUE / 2)
+                        >= REPORT_COOLDOWN_TICKS
                 && OreDepositData.readTierAt(level, pos) >= OreDepositTier.MEDIUM.index()
                 && !OreMapMarkers.isCharted(dimension, pos);
     }
 
     private static void reportIfDeposit(ClientLevel level, BlockPos pos) {
-        if (ticks - lastRequest >= 2 && level.getBlockState(pos).is(ModBlocks.ORE_DEPOSIT.get())
+        if (ticks - lastRequest >= 2
+                && level.getBlockState(pos).is(ModBlocks.ORE_DEPOSIT.get())
                 && mayReportDeposit(level, pos, level.dimension().location())) reportDeposit(pos);
     }
 

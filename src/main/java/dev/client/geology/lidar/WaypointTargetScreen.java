@@ -58,7 +58,8 @@ public final class WaypointTargetScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         Rect panel = panel();
         VanillaUi.panel(graphics, panel);
-        String heading = font.plainSubstrByWidth(title.getString(), Math.max(0, panel.width() - 34));
+        String heading =
+                font.plainSubstrByWidth(title.getString(), Math.max(0, panel.width() - 34));
         graphics.drawString(font, heading, panel.x() + 8, panel.y() + 8, VanillaUi.TEXT, false);
         Component name = Component.literal(MapWaypoints.label(request));
         graphics.drawString(

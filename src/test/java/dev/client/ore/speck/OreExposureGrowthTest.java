@@ -1,4 +1,3 @@
-
 package dev.client.ore.speck;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,11 +12,15 @@ class OreExposureGrowthTest {
     @Test
     void everyFaceKeepsExactStageCoverageAtBothResolutions() {
         int[] fractions = {5, 9, 15, 23, 33, 45, 58, 72, 86, 100};
-        for (int size : new int[]{16, 32}) {
+        for (int size : new int[] {16, 32}) {
             for (int variant = 0; variant < 12; variant++) {
                 OreExposure growth = new OreExposure(face(size), 20261219L + variant, variant);
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                    int visible = (int) Arrays.stream(growth.render(stage).pixels()).filter(p -> p != 0).count();
+                    int visible =
+                            (int)
+                                    Arrays.stream(growth.render(stage).pixels())
+                                            .filter(p -> p != 0)
+                                            .count();
                     assertEquals(Math.round(size * size * fractions[stage] / 100.0D), visible);
                 }
             }
@@ -26,8 +29,8 @@ class OreExposureGrowthTest {
 
     @Test
     void plateAndBranchNeverGrowDetachedPixels() {
-        for (int size : new int[]{16, 32}) {
-            for (int variant : new int[]{0, 2, 3}) {
+        for (int size : new int[] {16, 32}) {
+            for (int variant : new int[] {0, 2, 3}) {
                 for (int seed = 0; seed < 4; seed++) {
                     OreExposure growth = new OreExposure(face(size), seed, variant);
                     for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
@@ -40,14 +43,17 @@ class OreExposureGrowthTest {
 
     @Test
     void pocketAndEdgeVariantsDoNotCollapseToTheSameCentralBlob() {
-        for (int size : new int[]{16, 32}) {
+        for (int size : new int[] {16, 32}) {
             OreExposure pockets = new OreExposure(face(size), 42L, 1);
             assertTrue(components(pockets.render(0)) >= 2);
             ArgbImage edge = new OreExposure(face(size), 42L, 3).render(0);
             boolean touchesRim = false;
             for (int i = 0; i < size; i++) {
-                touchesRim |= edge.get(i, 0) != 0 || edge.get(i, size - 1) != 0
-                        || edge.get(0, i) != 0 || edge.get(size - 1, i) != 0;
+                touchesRim |=
+                        edge.get(i, 0) != 0
+                                || edge.get(i, size - 1) != 0
+                                || edge.get(0, i) != 0
+                                || edge.get(size - 1, i) != 0;
             }
             assertTrue(touchesRim);
         }

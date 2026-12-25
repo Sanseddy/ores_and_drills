@@ -23,9 +23,12 @@ final class IntactDepositOffsets {
                 }
             }
         }
-        result.sort(Comparator.comparingInt(Offset::distanceSquared)
-                .thenComparingInt(offset -> Math.abs(offset.y()))
-                .thenComparingInt(Offset::x).thenComparingInt(Offset::z).thenComparingInt(Offset::y));
+        result.sort(
+                Comparator.comparingInt(Offset::distanceSquared)
+                        .thenComparingInt(offset -> Math.abs(offset.y()))
+                        .thenComparingInt(Offset::x)
+                        .thenComparingInt(Offset::z)
+                        .thenComparingInt(Offset::y));
         return List.copyOf(result);
     }
 

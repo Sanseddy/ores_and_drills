@@ -7,7 +7,8 @@ import java.util.List;
 public final class ModPriorityOrder {
     private ModPriorityOrder() {}
 
-    public static List<String> snapshot(List<? extends String> first, List<? extends String> fallback) {
+    public static List<String> snapshot(
+            List<? extends String> first, List<? extends String> fallback) {
         var result = new LinkedHashSet<String>();
         for (String id : first) add(result, id);
         for (String id : fallback) add(result, id);

@@ -98,8 +98,8 @@ public final class OreSpeckAnalysis {
     }
 
     /** Empty space outside an opaque model silhouette is not transparent paint or a speck layer. */
-    public static OreSpeckAnalysis analyze(ArgbImage ore, @Nullable ArgbImage host, int resolution,
-            boolean opaqueModelGeometry) {
+    public static OreSpeckAnalysis analyze(
+            ArgbImage ore, @Nullable ArgbImage host, int resolution, boolean opaqueModelGeometry) {
         ArgbImage normalizedOre = ore.normalized(resolution);
         int[] pixels = normalizedOre.pixels();
         Set<Integer> hostColors = host == null ? Set.of() : opaqueColors(host);
@@ -127,8 +127,8 @@ public final class OreSpeckAnalysis {
         if (opaque == 0) {
             return empty(resolution);
         }
-        boolean transparentOverlay = !opaqueModelGeometry
-                && transparent >= pixels.length * OVERLAY_TRANSPARENT_SHARE;
+        boolean transparentOverlay =
+                !opaqueModelGeometry && transparent >= pixels.length * OVERLAY_TRANSPARENT_SHARE;
         if (rockMatches < opaque * MINIMUM_POSITION_MATCH_SHARE) {
             if (!transparentOverlay) {
                 return new OreSpeckAnalysis(

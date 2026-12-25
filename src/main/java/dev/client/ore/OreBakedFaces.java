@@ -45,9 +45,17 @@ final class OreBakedFaces {
     }
 
     OreFaceProjection.Surface projectedSurface(List<Layer> layers) {
-        return surfaces.computeIfAbsent(layers, list ->
-                OreFaceProjection.layered(list.stream().map(layer ->
-                        projected.computeIfAbsent(layer, this::raster)).toList(), GRID));
+        return surfaces.computeIfAbsent(
+                layers,
+                list ->
+                        OreFaceProjection.layered(
+                                list.stream()
+                                        .map(
+                                                layer ->
+                                                        projected.computeIfAbsent(
+                                                                layer, this::raster))
+                                        .toList(),
+                                GRID));
     }
 
     private OreFaceProjection.Raster raster(Layer layer) {

@@ -1,8 +1,8 @@
 package dev.world.level.levelgen;
 
-import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreGenerationMode;
+import dev.config.OreVeinSizes;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

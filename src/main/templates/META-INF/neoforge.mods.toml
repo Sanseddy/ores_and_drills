@@ -6,8 +6,13 @@ license = "${mod_license}"
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
+authors = "${mod_author}"
+credits = "${mod_credits}"
 description = '''
-Adds scalable mining drills and configurable large ore deposits to Minecraft.
+Turns ore into reserve-bearing deposits and adds industrial mining, seismic survey stations,
+four upgradable drills, drill manufacturing and KubeJS-configurable custom drills. Includes
+per-world ore settings, ore unification, datapack recipes and optional compatibility adapters.
+Requires NeoForge and GeckoLib; optional mod integrations load only when installed.
 '''
 
 [[mixins]]

@@ -28,7 +28,13 @@ class DrillModuleMathTest {
         assertEquals(80, DrillModuleMath.energyCost(80, 0));
         assertEquals(16, DrillModuleMath.energyCost(80, -150));
         assertEquals(-80, DrillModuleMath.effectiveEnergyBonus(-150));
-        assertEquals(160, DrillModuleMath.energyCost(80, Grade.SPEED_3.energy + Grade.EFFICIENCY_3.energy + Grade.PRODUCTIVITY_3.energy));
+        assertEquals(
+                160,
+                DrillModuleMath.energyCost(
+                        80,
+                        Grade.SPEED_3.energy
+                                + Grade.EFFICIENCY_3.energy
+                                + Grade.PRODUCTIVITY_3.energy));
         assertEquals(17, DrillModuleMath.energyCost(81, -80));
         assertEquals(0, DrillModuleMath.energyCost(0, 240));
         assertEquals(Integer.MAX_VALUE, DrillModuleMath.energyCost(Integer.MAX_VALUE, 240));
@@ -54,16 +60,18 @@ class DrillModuleMathTest {
     }
 
     @Test
-    void moduleProductivityPaysOnlyAtCompletionAndKeepsRemainder() {
+    void moduleProductivityAccruesLiveAndKeepsRemainder() {
         ProductivityBonus bonus = new ProductivityBonus(20);
         bonus.setProgress(8_500);
         int effective = bonus.percent() + Grade.PRODUCTIVITY_3.productivity;
-        assertEquals(1, ProductivityBonus.pendingBonusCycles(bonus.progress(), effective));
+        assertEquals(0, ProductivityBonus.pendingBonusCycles(bonus.progress(), effective));
         assertEquals(8_500, bonus.progress());
-        assertEquals(1, bonus.completeCycle(effective));
-        assertEquals(1_500, bonus.progress());
-        assertEquals(0, bonus.completeCycle());
-        assertEquals(3_500, bonus.progress());
+        for (int tick = 0; tick < 4; tick++) {
+            assertEquals(0, bonus.accrue(effective, 100, 10));
+        }
+        assertEquals(9_700, bonus.progress());
+        assertEquals(1, bonus.accrue(effective, 100, 10));
+        assertEquals(0, bonus.progress());
         assertEquals(20, bonus.percent());
     }
 }

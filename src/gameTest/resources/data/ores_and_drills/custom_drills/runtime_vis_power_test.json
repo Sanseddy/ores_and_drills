@@ -1,0 +1,21 @@
+{
+  "name": "Vis power test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 4,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "sources": [
+      {"id": "vis", "type": "vis", "amount": 0.5, "unit": "cycle", "minimum": 0.5}
+    ]
+  }
+}

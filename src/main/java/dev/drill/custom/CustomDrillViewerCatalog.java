@@ -5,14 +5,24 @@ import com.google.gson.JsonParser;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 
-/** Data-only client snapshot, installed before recipe viewers consume the recipe synchronization. */
+/**
+ * Data-only client snapshot, installed before recipe viewers consume the recipe synchronization.
+ */
 public final class CustomDrillViewerCatalog {
     private static volatile List<Entry> entries = List.of();
 
     private CustomDrillViewerCatalog() {}
 
-    public record Entry(ResourceLocation id, String name, int level, ResourceLocation tool,
-                        int fluidCapacity, int energyPerTick, int cycleTicks, String presentation, String costs) {
+    public record Entry(
+            ResourceLocation id,
+            String name,
+            int level,
+            ResourceLocation tool,
+            int fluidCapacity,
+            int energyPerTick,
+            int cycleTicks,
+            String presentation,
+            String costs) {
         public JsonObject jei() {
             return parseObject(presentation);
         }

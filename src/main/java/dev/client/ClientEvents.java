@@ -54,6 +54,9 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(
                 ModBlockEntities.CUSTOM_DRILL.get(),
                 context -> new dev.client.drill.CustomDrillGeoRenderer());
+        if (dev.drill.custom.CustomDrillKinetics.available()) {
+            dev.compat.create.CreateKineticClientCompat.registerRenderer(event);
+        }
         event.registerBlockEntityRenderer(
                 dev.registry.ModAssembly.BLOCK_ENTITY.get(),
                 dev.client.assembly.AssemblyRenderer::new);
@@ -88,10 +91,14 @@ public final class ClientEvents {
                 dev.registry.ModAssembly.MENU.get(), dev.client.assembly.AssemblyScreen::new);
         event.register(ModMenuTypes.BURNER_MINING_DRILL.get(), BurnerMiningDrill.Screen::new);
         event.<dev.world.inventory.AbstractEnergyDrillMenu, AbstractEnergyDrillScreen>register(
-                ModMenuTypes.CUSTOM_DRILL_DEBUG.get(), (menu, inventory, title) ->
-                ((dev.drill.custom.CustomDrillDebugMenu) menu).hasTankLayout() ? new AdvancedMiningDrill.Screen(menu, inventory, title)
-                        : new ElectricMiningDrill.Screen(menu, inventory, title));
-        event.register(ModMenuTypes.CUSTOM_DRILL_LAYOUT.get(), dev.client.drill.CustomDrillLayoutScreen::new);
+                ModMenuTypes.CUSTOM_DRILL_DEBUG.get(),
+                (menu, inventory, title) ->
+                        ((dev.drill.custom.CustomDrillDebugMenu) menu).hasTankLayout()
+                                ? new AdvancedMiningDrill.Screen(menu, inventory, title)
+                                : new ElectricMiningDrill.Screen(menu, inventory, title));
+        event.register(
+                ModMenuTypes.CUSTOM_DRILL_LAYOUT.get(),
+                dev.client.drill.CustomDrillLayoutScreen::new);
         event.register(ModMenuTypes.ELECTRIC_MINING_DRILL.get(), ElectricMiningDrill.Screen::new);
         event.register(ModMenuTypes.ADVANCED_MINING_DRILL.get(), AdvancedMiningDrill.Screen::new);
         event.register(ModMenuTypes.ULTIMATE_MINING_DRILL.get(), UltimateMiningDrill.Screen::new);

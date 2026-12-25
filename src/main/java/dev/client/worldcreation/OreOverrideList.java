@@ -157,12 +157,9 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         this.pendingDimensionDisabled = pendingDimensionDisabled;
         this.pendingVeinSizes = parsePendingVeinSizes(pendingVeinSizeOverrides);
         setRenderHeader(true, HEADER_HEIGHT);
-        int targetRowWidth =
-                Math.min(MAX_TABLE_WIDTH, Math.max(0, width - ROW_HORIZONTAL_RESERVE));
+        int targetRowWidth = Math.min(MAX_TABLE_WIDTH, Math.max(0, width - ROW_HORIZONTAL_RESERVE));
         int labelWidth =
-                Math.min(
-                        MAX_LABEL_WIDTH,
-                        Math.max(MIN_LABEL_WIDTH, targetRowWidth * 30 / 100));
+                Math.min(MAX_LABEL_WIDTH, Math.max(MIN_LABEL_WIDTH, targetRowWidth * 30 / 100));
         int dimensionWidth =
                 Math.min(
                         MAX_DIMENSION_WIDTH,
@@ -292,8 +289,10 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         for (ResourceLocation member : members) {
             Block block = BuiltInRegistries.BLOCK.get(member);
             if (block != null) {
-                int rank = previewOrder == null ? OreUnifier.modPriorityRank(block)
-                        : previewOrder.indexOf(member.getNamespace());
+                int rank =
+                        previewOrder == null
+                                ? OreUnifier.modPriorityRank(block)
+                                : previewOrder.indexOf(member.getNamespace());
                 best = Math.min(best, rank < 0 ? Integer.MAX_VALUE / 2 : rank);
             }
         }
@@ -519,25 +518,15 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
 
     private static void renderSquareToggle(
             GuiGraphics graphics, int x, int y, boolean selected, boolean hovered) {
-        renderSquareToggle(graphics, x, y, selected, hovered, false);
-    }
-
-    private static void renderSquareToggle(
-            GuiGraphics graphics,
-            int x,
-            int y,
-            boolean selected,
-            boolean hovered,
-            boolean disabled) {
         int size = ENABLED_TOGGLE_SIZE;
         int borderWidth = 2;
-        int border = disabled ? 0xFF666666 : hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
+        int border = hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
         graphics.fill(x, y, x + size, y + borderWidth, border);
         graphics.fill(x, y + size - borderWidth, x + size, y + size, border);
         graphics.fill(x, y + borderWidth, x + borderWidth, y + size - borderWidth, border);
         graphics.fill(
                 x + size - borderWidth, y + borderWidth, x + size, y + size - borderWidth, border);
-        if (selected && !disabled) {
+        if (selected) {
             graphics.fill(x + 4, y + 4, x + size - 4, y + size - 4, 0x80E0E0E0);
         }
     }
@@ -555,30 +544,25 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         graphics.renderOutline(x, y, width, height, 0xFFE0E0E0);
         for (OreDepositTier tier : OreDepositTier.values()) {
             int optionY = y + VEIN_MENU_PADDING + tier.index() * VEIN_MENU_OPTION_HEIGHT;
-            boolean allowed = row.isVeinSizeAllowed(tier);
             boolean hovered =
-                    allowed
-                            && mouseX >= x
+                    mouseX >= x
                             && mouseX < x + width
                             && mouseY >= optionY
                             && mouseY < optionY + VEIN_MENU_OPTION_HEIGHT;
             if (hovered) {
                 graphics.fill(
-                        x + 1, optionY, x + width - 1, optionY + VEIN_MENU_OPTION_HEIGHT, 0x60404040);
+                        x + 1,
+                        optionY,
+                        x + width - 1,
+                        optionY + VEIN_MENU_OPTION_HEIGHT,
+                        0x60404040);
             }
             boolean enabled = row.isVeinSizeEnabled(tier);
-            renderSquareToggle(graphics, x + 3, optionY + 2, enabled, hovered, !allowed);
+            renderSquareToggle(graphics, x + 3, optionY + 2, enabled, hovered);
             Component label =
                     Component.translatable(
-                            "gui.ores_and_drills.ore_settings.vein_size."
-                                    + tier.serializedName());
-            drawScrollingLabel(
-                    graphics,
-                    label,
-                    x + 21,
-                    optionY + 5,
-                    width - 25,
-                    allowed ? 0xFFFFFFFF : 0xFF777777);
+                            "gui.ores_and_drills.ore_settings.vein_size." + tier.serializedName());
+            drawScrollingLabel(graphics, label, x + 21, optionY + 5, width - 25, 0xFFFFFFFF);
         }
         graphics.pose().popPose();
     }
@@ -750,13 +734,11 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
     private List<HeaderCell> headerCells(int rowLeft) {
         return List.of(
                 new HeaderCell(
-                        Component.translatable(
-                                "gui.ores_and_drills.ore_settings.column_ore"),
+                        Component.translatable("gui.ores_and_drills.ore_settings.column_ore"),
                         labelColumnX(rowLeft),
                         labelWidth),
                 new HeaderCell(
-                        Component.translatable(
-                                "gui.ores_and_drills.ore_settings.column_dimension"),
+                        Component.translatable("gui.ores_and_drills.ore_settings.column_dimension"),
                         dimensionColumnX(rowLeft),
                         dimensionWidth),
                 new HeaderCell(
@@ -765,18 +747,15 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                         veinSizeColumnX(rowLeft),
                         veinSizeWidth),
                 new HeaderCell(
-                        Component.translatable(
-                                "gui.ores_and_drills.ore_settings.column_frequency"),
+                        Component.translatable("gui.ores_and_drills.ore_settings.column_frequency"),
                         frequencyColumnX(rowLeft),
                         sliderWidth),
                 new HeaderCell(
-                        Component.translatable(
-                                "gui.ores_and_drills.ore_settings.column_size"),
+                        Component.translatable("gui.ores_and_drills.ore_settings.column_size"),
                         sizeColumnX(rowLeft),
                         sliderWidth),
                 new HeaderCell(
-                        Component.translatable(
-                                "gui.ores_and_drills.ore_settings.column_richness"),
+                        Component.translatable("gui.ores_and_drills.ore_settings.column_richness"),
                         richnessColumnX(rowLeft),
                         sliderWidth));
     }
@@ -857,9 +836,9 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         for (ModGroup group : groups) {
             for (OreRow row : group.rows) {
                 for (ResourceLocation member : row.members) {
-                    int allowed = OreVeinSizes.allowedMask(member);
-                    int mask = row.veinSizeMask(member) & allowed & OreVeinSizes.ALL;
-                    if (mask != allowed) {
+                    int defaultMask = OreVeinSizes.defaultMask(member);
+                    int mask = row.veinSizeMask(member) & OreVeinSizes.ALL;
+                    if (mask != defaultMask) {
                         result.add(member + "|" + mask);
                     }
                 }
@@ -952,7 +931,6 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         private final List<ResourceLocation> members;
         private final Map<ResourceLocation, Boolean> dimensionEnabled = new LinkedHashMap<>();
         private final Map<ResourceLocation, Integer> veinSizeMasks = new LinkedHashMap<>();
-        private final int allowedVeinSizeBits;
         private final SquareToggle enabledToggle;
         private final MultiplierSlider frequencySlider;
         private final MultiplierSlider sizeSlider;
@@ -977,17 +955,14 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                                                                 member, option.id()));
                 dimensionEnabled.put(option.id(), enabled);
             }
-            int allowedVeinBits = OreVeinSizes.ALL;
             for (ResourceLocation member : members) {
-                int allowed = OreVeinSizes.allowedMask(member);
-                allowedVeinBits &= allowed;
                 int mask =
                         pendingVeinSizes != null
-                                ? pendingVeinSizes.getOrDefault(member, allowed)
+                                ? pendingVeinSizes.getOrDefault(
+                                        member, OreVeinSizes.defaultMask(member))
                                 : OreVeinSizes.configuredMask(member);
-                veinSizeMasks.put(member, mask & allowed & OreVeinSizes.ALL);
+                veinSizeMasks.put(member, mask & OreVeinSizes.ALL);
             }
-            this.allowedVeinSizeBits = allowedVeinBits & OreVeinSizes.ALL;
             this.enabledToggle = new SquareToggle(0, 0, data.enabled());
             int widgetWidth = sliderWidth - SLIDER_INSET * 2 - 1;
             this.frequencySlider =
@@ -1122,8 +1097,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         }
 
         private int veinSizeMask(ResourceLocation member) {
-            return veinSizeMasks.getOrDefault(member, OreVeinSizes.allowedMask(member))
-                    & OreVeinSizes.allowedMask(member)
+            return veinSizeMasks.getOrDefault(member, OreVeinSizes.defaultMask(member))
                     & OreVeinSizes.ALL;
         }
 
@@ -1132,11 +1106,7 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             for (int memberMask : veinSizeMasks.values()) {
                 mask &= memberMask;
             }
-            return mask & allowedVeinSizeBits;
-        }
-
-        private boolean isVeinSizeAllowed(OreDepositTier tier) {
-            return (allowedVeinSizeBits & (1 << tier.index())) != 0;
+            return mask & OreVeinSizes.ALL;
         }
 
         private boolean isVeinSizeEnabled(OreDepositTier tier) {
@@ -1145,13 +1115,11 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
 
         private void toggleVeinSize(OreDepositTier tier) {
             int bit = 1 << tier.index();
-            if ((allowedVeinSizeBits & bit) == 0) return;
             boolean enabled = (visibleVeinSizeMask() & bit) == 0;
             for (Map.Entry<ResourceLocation, Integer> entry : veinSizeMasks.entrySet()) {
-                int allowed = OreVeinSizes.allowedMask(entry.getKey());
-                int mask = entry.getValue() & allowed;
+                int mask = entry.getValue() & OreVeinSizes.ALL;
                 mask = enabled ? mask | bit : mask & ~bit;
-                entry.setValue(mask & allowed & OreVeinSizes.ALL);
+                entry.setValue(mask & OreVeinSizes.ALL);
             }
         }
 
@@ -1169,9 +1137,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
             for (OreDepositTier tier : OreDepositTier.values()) {
                 int bit = 1 << tier.index();
                 int boxX = startX + tier.index() * (box + gap);
-                boolean allowed = (allowedVeinSizeBits & bit) != 0;
-                boolean enabled = allowed && (mask & bit) != 0;
-                renderMiniSquareToggle(guiGraphics, boxX, startY, box, enabled, allowed);
+                boolean enabled = (mask & bit) != 0;
+                renderMiniSquareToggle(guiGraphics, boxX, startY, box, enabled);
                 boxesWidth = boxX + box - startX;
             }
             String arrow = openVeinSizeRow == this ? "▾" : "▸";
@@ -1182,14 +1149,11 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                             columnX + veinSizeWidth - 4.0F - arrowWidth * scale,
                             startX + boxesWidth + 4.0F);
             float arrowY =
-                    top
-                            + height / 2.0F
-                            - Minecraft.getInstance().font.lineHeight * scale / 2.0F;
+                    top + height / 2.0F - Minecraft.getInstance().font.lineHeight * scale / 2.0F;
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(arrowX, arrowY, 0.0F);
             guiGraphics.pose().scale(scale, scale, 1.0F);
-            guiGraphics.drawString(
-                    Minecraft.getInstance().font, arrow, 0, 0, 0xFFFFFFFF, false);
+            guiGraphics.drawString(Minecraft.getInstance().font, arrow, 0, 0, 0xFFFFFFFF, false);
             guiGraphics.pose().popPose();
         }
 
@@ -1197,8 +1161,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
                 GuiGraphics guiGraphics, int columnX, int top, int height, int mask) {
             Font font = Minecraft.getInstance().font;
             int enabled = Integer.bitCount(mask);
-            int allowed = Integer.bitCount(allowedVeinSizeBits);
-            Component count = Component.literal(enabled + "/" + allowed);
+            int total = OreDepositTier.values().length;
+            Component count = Component.literal(enabled + "/" + total);
             int textX = columnX + 3;
             int textY = top + (height - font.lineHeight) / 2;
             int color = enabled == 0 ? 0xFFA0A0A0 : 0xFFFFFFFF;
@@ -1218,8 +1182,8 @@ public final class OreOverrideList extends ContainerObjectSelectionList<OreOverr
         }
 
         private static void renderMiniSquareToggle(
-                GuiGraphics graphics, int x, int y, int size, boolean selected, boolean allowed) {
-            int border = allowed ? 0xFFE0E0E0 : 0xFF666666;
+                GuiGraphics graphics, int x, int y, int size, boolean selected) {
+            int border = 0xFFE0E0E0;
             int borderWidth = 2;
             graphics.fill(x, y, x + size, y + borderWidth, border);
             graphics.fill(x, y + size - borderWidth, x + size, y + size, border);

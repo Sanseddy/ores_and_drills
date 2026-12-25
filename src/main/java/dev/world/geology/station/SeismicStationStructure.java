@@ -74,8 +74,8 @@ public final class SeismicStationStructure {
     }
 
     /**
-     * The whole body must be free (vanilla checks the controller cell) and stand on nine sturdy blocks: the
-     * striker needs firm ground to couple its impact into.
+     * The whole body must be free (vanilla checks the controller cell) and stand on nine sturdy
+     * blocks: the striker needs firm ground to couple its impact into.
      */
     public boolean canPlace(Level level, BlockPos origin) {
         for (int x = 0; x < SIZE; x++) {

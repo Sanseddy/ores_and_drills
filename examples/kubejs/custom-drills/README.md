@@ -9,6 +9,15 @@ The recipe book unlocks them on getting a drill head or reinforced drill head, r
 
 Copy a `drill(...)` call in the script and give it a unique ID to define a
 new machine. See [the full guide](../../../docs/en/drill-modules-and-profiles.md).
+New optional profiles demonstrate multi-slot/direct
+[components, fluid power, Create kinetic drives and typed integrations](../../../docs/en/custom-drill-power-and-components.md),
+and `ores_and_drills:render_type_demo` shows `solid`, `cutout`, `cutout_mipped`
+and `translucent` render types with base and component overrides.
+`ores_and_drills_addon_examples.js` contains optional KubeJS Mekanism, KubeThaum,
+Modern Industrialization and KubeJS EnderIO recipes/conduits; every section checks
+`Platform.isLoaded`, so the same folder works without those mods. With Thaumaturge,
+`ores_and_drills:essentia_demo` shows real Thaumaturge tubes feeding `essentia_in`
+(filtered to ignis) and draining `essentia_out` into jars.
 
 The example also includes steam resources and a custom drill appearance. Server-side
 collision geometry is under `kubejs/data`; client models and animation are under

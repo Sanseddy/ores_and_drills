@@ -49,6 +49,7 @@ public final class OreDepositSettingsScreen extends Screen {
 
     /** Unsaved edits kept while the mod priorities screen is open; returning rebuilds every row. */
     private PendingEdits pending;
+
     private Optional<List<String>> localPriorities;
 
     private record PendingEdits(
@@ -63,8 +64,10 @@ public final class OreDepositSettingsScreen extends Screen {
     public OreDepositSettingsScreen(Screen parent) {
         super(Component.translatable("gui.ores_and_drills.ore_settings.title"));
         this.parent = parent;
-        localPriorities = parent instanceof WorldPriorityDraft draft
-                ? draft.oresAndDrills$localPriorities() : Optional.empty();
+        localPriorities =
+                parent instanceof WorldPriorityDraft draft
+                        ? draft.oresAndDrills$localPriorities()
+                        : Optional.empty();
     }
 
     @Override
@@ -73,23 +76,45 @@ public final class OreDepositSettingsScreen extends Screen {
         int buttonY = this.height - 28;
         Component mode = Component.translatable(KEY + "vanilla_like");
         int checkboxWidth = Math.max(24, this.width - 2 * CORNER_MARGIN);
-        Checkbox vanillaLikeCheckbox = Checkbox.builder(
-                        Component.literal(ConfigDiagnostics.clip(this.font, mode, checkboxWidth - 24)),
-                        this.font)
-                .selected(vanillaLikeGeneration)
-                .onValueChange((checkbox, value) -> vanillaLikeGeneration = value)
-                .tooltip(Tooltip.create(mode.copy().append("\n").append(Component.translatable(KEY + "vanilla_like.tooltip"))))
-                .build();
+        Checkbox vanillaLikeCheckbox =
+                Checkbox.builder(
+                                Component.literal(
+                                        ConfigDiagnostics.clip(
+                                                this.font, mode, checkboxWidth - 24)),
+                                this.font)
+                        .selected(vanillaLikeGeneration)
+                        .onValueChange((checkbox, value) -> vanillaLikeGeneration = value)
+                        .tooltip(
+                                Tooltip.create(
+                                        mode.copy()
+                                                .append("\n")
+                                                .append(
+                                                        Component.translatable(
+                                                                KEY + "vanilla_like.tooltip"))))
+                        .build();
         int fitButtons = 3 * ConfigDiagnostics.footerWidth(width, 3) + 10;
         boolean wrapControls = fitButtons + 8 + vanillaLikeCheckbox.getWidth() > width - 16;
-        int checkY = wrapControls ? buttonY - vanillaLikeCheckbox.getHeight() - 6
-                : buttonY + (20 - vanillaLikeCheckbox.getHeight()) / 2;
+        int checkY =
+                wrapControls
+                        ? buttonY - vanillaLikeCheckbox.getHeight() - 6
+                        : buttonY + (20 - vanillaLikeCheckbox.getHeight()) / 2;
         int buttonWidth = ConfigDiagnostics.footerWidth(width, 3);
-        int rowX = wrapControls ? ConfigDiagnostics.footerX(width, 3, 0)
-                : Math.max(CORNER_MARGIN, Math.min(ConfigDiagnostics.footerX(width, 3, 0),
-                        width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth() - 8 - fitButtons));
+        int rowX =
+                wrapControls
+                        ? ConfigDiagnostics.footerX(width, 3, 0)
+                        : Math.max(
+                                CORNER_MARGIN,
+                                Math.min(
+                                        ConfigDiagnostics.footerX(width, 3, 0),
+                                        width
+                                                - CORNER_MARGIN
+                                                - vanillaLikeCheckbox.getWidth()
+                                                - 8
+                                                - fitButtons));
         vanillaLikeCheckbox.setPosition(
-                wrapControls ? CORNER_MARGIN : width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth(),
+                wrapControls
+                        ? CORNER_MARGIN
+                        : width - CORNER_MARGIN - vanillaLikeCheckbox.getWidth(),
                 checkY);
         int footerTop = wrapControls ? checkY : buttonY;
         int listHeight = Math.max(1, footerTop - listY - 8);
@@ -125,7 +150,8 @@ public final class OreDepositSettingsScreen extends Screen {
         oreOverrideList.setScrollAmount(scroll);
         addRenderableWidget(
                 Button.builder(
-                                Component.translatable("gui.ores_and_drills.mod_priorities.world_button"),
+                                Component.translatable(
+                                        "gui.ores_and_drills.mod_priorities.world_button"),
                                 button -> openModPriorities())
                         .bounds(rowX, buttonY, buttonWidth, 20)
                         .build());
@@ -146,9 +172,11 @@ public final class OreDepositSettingsScreen extends Screen {
 
     private void openModPriorities() {
         capturePending();
-        this.minecraft.setScreen(ModPrioritiesScreen.forWorld(this,
-                localPriorities.orElseGet(OreUnifier::templatePriorities),
-                order -> localPriorities = Optional.of(List.copyOf(order))));
+        this.minecraft.setScreen(
+                ModPrioritiesScreen.forWorld(
+                        this,
+                        localPriorities.orElseGet(OreUnifier::templatePriorities),
+                        order -> localPriorities = Optional.of(List.copyOf(order))));
     }
 
     @Override
@@ -224,16 +252,18 @@ public final class OreDepositSettingsScreen extends Screen {
     /** A priority change can replace the displayed block ID without changing its material. */
     private static PendingEdits rebindDraft(PendingEdits draft, List<Block> canonicalOres) {
         Map<String, OreOverrides.OreOverride> overridesByMaterial = new LinkedHashMap<>();
-        draft.overrides().forEach((id, edit) ->
-                overridesByMaterial.putIfAbsent(oreMaterial(id), edit));
+        draft.overrides()
+                .forEach((id, edit) -> overridesByMaterial.putIfAbsent(oreMaterial(id), edit));
         Set<String> disabledMaterials = new LinkedHashSet<>();
         draft.disabled().forEach(id -> disabledMaterials.add(oreMaterial(id)));
         Map<String, Set<String>> dimensionsByMaterial = new LinkedHashMap<>();
         for (String entry : draft.dimensionDisabled()) {
             int split = entry.indexOf('|');
-            ResourceLocation id = split < 0 ? null : ResourceLocation.tryParse(entry.substring(0, split));
+            ResourceLocation id =
+                    split < 0 ? null : ResourceLocation.tryParse(entry.substring(0, split));
             if (id != null) {
-                dimensionsByMaterial.computeIfAbsent(oreMaterial(id), key -> new LinkedHashSet<>())
+                dimensionsByMaterial
+                        .computeIfAbsent(oreMaterial(id), key -> new LinkedHashSet<>())
                         .add(entry.substring(split + 1));
             }
         }
@@ -249,7 +279,7 @@ public final class OreDepositSettingsScreen extends Screen {
             } catch (NumberFormatException ignored) {
                 continue;
             }
-            mask &= OreVeinSizes.allowedMask(id) & OreVeinSizes.ALL;
+            mask &= OreVeinSizes.ALL;
             veinSizesByMaterial.merge(oreMaterial(id), mask, (left, right) -> left & right);
         }
         Map<ResourceLocation, OreOverrides.OreOverride> overrides = new LinkedHashMap<>();
@@ -268,9 +298,8 @@ public final class OreDepositSettingsScreen extends Screen {
             }
             Integer materialMask = veinSizesByMaterial.get(material);
             if (materialMask != null) {
-                int allowed = OreVeinSizes.allowedMask(id);
-                int mask = materialMask & allowed & OreVeinSizes.ALL;
-                if (mask != allowed) veinSizes.add(id + "|" + mask);
+                int mask = materialMask & OreVeinSizes.ALL;
+                if (mask != OreVeinSizes.defaultMask(id)) veinSizes.add(id + "|" + mask);
             }
         }
         return new PendingEdits(disabled, overrides, dimensions, List.copyOf(veinSizes));

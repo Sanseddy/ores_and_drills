@@ -7,9 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.world.geology.DepositBodies;
 import dev.world.geology.NaturalGeology;
-import dev.world.geology.SeismicMath;
 import dev.world.geology.RockProperties;
 import dev.world.geology.ScannerUpgrade;
+import dev.world.geology.SeismicMath;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.DoubleFunction;
@@ -23,20 +23,34 @@ class OreIdentificationTest {
     void fieldCandidatesFollowMeasuredHaloRatherThanFixedPrevalence() {
         OreSignature iron = VanillaOres.signature("iron");
         OreSignature coal = VanillaOres.signature("coal");
-        List<OreSignature> table = List.of(
-                new OreSignature(iron.traits(), iron.mineral(), 0.5D),
-                new OreSignature(coal.traits(), coal.mineral(), 0.5D));
+        List<OreSignature> table =
+                List.of(
+                        new OreSignature(iron.traits(), iron.mineral(), 0.5D),
+                        new OreSignature(coal.traits(), coal.mineral(), 0.5D));
         double y = 8.0D;
         RockProperties host = HOST.apply(y);
         for (OreSignature material : table) {
             RockProperties halo = DepositBodies.alteredRock(host, material.mineral(), 0.20D);
-            var observation = new OreIdentification.Observation(
-                    SeismicMath.reflectionCoefficient(host, halo), Math.log(host.quality() / halo.quality()), y, true);
-            var result = OreIdentification.identifyField(observation, table, HOST, SETTING,
-                    OreIdentification.Precision.field(4, 20.0D, 4.0D), 3.0D);
+            var observation =
+                    new OreIdentification.Observation(
+                            SeismicMath.reflectionCoefficient(host, halo),
+                            Math.log(host.quality() / halo.quality()),
+                            y,
+                            true);
+            var result =
+                    OreIdentification.identifyField(
+                            observation,
+                            table,
+                            HOST,
+                            SETTING,
+                            OreIdentification.Precision.field(4, 20.0D, 4.0D),
+                            3.0D);
             OreSignature other = material == table.getFirst() ? table.getLast() : table.getFirst();
-            assertTrue(result.probabilityOf(material.oreId()) > result.probabilityOf(other.oreId()),
-                    () -> "Different echoes should favour different minerals: " + result.candidates());
+            assertTrue(
+                    result.probabilityOf(material.oreId()) > result.probabilityOf(other.oreId()),
+                    () ->
+                            "Different echoes should favour different minerals: "
+                                    + result.candidates());
         }
     }
 
@@ -52,8 +66,12 @@ class OreIdentificationTest {
         double y = ore.traits().maxY() + 40.0D;
         double[] echo = OreIdentification.expectedOre(HOST.apply(y), ore.mineral());
         var measured = new OreIdentification.Observation(echo[0], echo[1], y, true);
-        var exact = OreIdentification.identifyField(measured, List.of(ore), HOST, SETTING, narrow, 2.0D);
-        var uncertain = OreIdentification.identifyField(measured, List.of(ore), HOST, SETTING, narrow, 32.0D);
+        var exact =
+                OreIdentification.identifyField(
+                        measured, List.of(ore), HOST, SETTING, narrow, 2.0D);
+        var uncertain =
+                OreIdentification.identifyField(
+                        measured, List.of(ore), HOST, SETTING, narrow, 32.0D);
         assertTrue(uncertain.probabilityOf(ore.oreId()) > exact.probabilityOf(ore.oreId()));
     }
 

@@ -18,12 +18,17 @@ import net.minecraft.world.level.material.FluidState;
 public interface DryMachineHousing extends LiquidBlockContainer {
     @Override
     default boolean canPlaceLiquid(
-            @Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+            @Nullable Player player,
+            BlockGetter level,
+            BlockPos pos,
+            BlockState state,
+            Fluid fluid) {
         return false;
     }
 
     @Override
-    default boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
+    default boolean placeLiquid(
+            LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
         return false;
     }
 }

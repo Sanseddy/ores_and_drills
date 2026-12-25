@@ -1,12 +1,12 @@
 package dev.compat.xaero;
 
+import dev.client.map.MapFeature;
 import dev.client.map.OreMapMarkers;
 import dev.client.map.OreMapPainter;
 import dev.client.map.OreMapPatch;
-import dev.client.map.MapFeature;
-import dev.client.map.SeismicMapPoint;
 import dev.client.map.OreMapTooltip;
 import dev.client.map.OreMapTransform;
+import dev.client.map.SeismicMapPoint;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -63,9 +63,11 @@ public final class XaeroWorldMapOreLayer
 
     /** Factorio-style tooltip for the tile under the cursor, drawn after Xaero's own UI. */
     public static void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        if (System.nanoTime() - hoveredAt > HOVER_TIMEOUT_NANOS || !OreMapMarkers.isEnabled()) return;
+        if (System.nanoTime() - hoveredAt > HOVER_TIMEOUT_NANOS || !OreMapMarkers.isEnabled())
+            return;
         if (hoveredPoint != null) {
-            graphics.renderTooltip(Minecraft.getInstance().font, hoveredPoint.label(), mouseX, mouseY);
+            graphics.renderTooltip(
+                    Minecraft.getInstance().font, hoveredPoint.label(), mouseX, mouseY);
         } else if (hoveredPatch != null) {
             OreMapTooltip.renderMapLabel(graphics, hoveredPatch, mouseX, mouseY);
         }
@@ -102,7 +104,9 @@ public final class XaeroWorldMapOreLayer
         hoveredPatch = null;
         hoveredPoint = null;
         if (info.mapDimension != null) {
-            double nearest = (SeismicMapPoint.iconSize(info.scale) * 0.5D + 1.0D) / Math.max(0.001D, info.scale);
+            double nearest =
+                    (SeismicMapPoint.iconSize(info.scale) * 0.5D + 1.0D)
+                            / Math.max(0.001D, info.scale);
             for (SeismicMapPoint point : OreMapMarkers.machines(info.mapDimension.location())) {
                 double d = Math.hypot(point.mapX() - info.mouseX, point.mapZ() - info.mouseZ);
                 if (d < nearest) {
@@ -153,7 +157,11 @@ public final class XaeroWorldMapOreLayer
             MultiBufferSource.BufferSource buffers,
             MultiTextureRenderTypeRendererProvider rendererProvider) {
         if (patch instanceof SeismicMapPoint point) {
-            point.draw(graphics, (int) Math.round(partialX), (int) Math.round(partialY), 255,
+            point.draw(
+                    graphics,
+                    (int) Math.round(partialX),
+                    (int) Math.round(partialY),
+                    255,
                     SeismicMapPoint.iconSize(info.scale));
             return true;
         }
@@ -233,7 +241,10 @@ public final class XaeroWorldMapOreLayer
                 float partialTicks) {
             double x = (patch.center().getX() - cameraX) * scale + width / 2.0D;
             double z = (patch.center().getZ() - cameraZ) * scale + height / 2.0D;
-            double extent = patch instanceof SeismicMapPoint ? SeismicMapPoint.iconSize(scale) * 0.5D + 1.0D : patch.extent() * scale + 1.0D;
+            double extent =
+                    patch instanceof SeismicMapPoint
+                            ? SeismicMapPoint.iconSize(scale) * 0.5D + 1.0D
+                            : patch.extent() * scale + 1.0D;
             return x + extent >= 0.0D
                     && x - extent <= width
                     && z + extent >= 0.0D

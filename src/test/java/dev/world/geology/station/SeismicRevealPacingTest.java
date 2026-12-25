@@ -13,8 +13,8 @@ class SeismicRevealPacingTest {
             displayed = SeismicStationBlockEntity.nextReveal(displayed, 0.7D, 42, 42);
             assertEquals(tick * 0.7D, displayed, 1.0E-9D);
         }
-        assertEquals(Double.MAX_VALUE,
-                SeismicStationBlockEntity.nextReveal(displayed, 0.7D, 42, 42));
+        assertEquals(
+                Double.MAX_VALUE, SeismicStationBlockEntity.nextReveal(displayed, 0.7D, 42, 42));
     }
 
     @Test
@@ -34,7 +34,9 @@ class SeismicRevealPacingTest {
             assertTrue(committed - distance < 0.006D);
             last = distance;
         }
-        assertEquals(8192.0D, SeismicStationMenu.decodeFront(
-                (short) SeismicStationMenu.encodeFront(8192, 8192), 8192));
+        assertEquals(
+                8192.0D,
+                SeismicStationMenu.decodeFront(
+                        (short) SeismicStationMenu.encodeFront(8192, 8192), 8192));
     }
 }

@@ -51,8 +51,10 @@ final class OreTextureSynthesis {
                 aligned += Math.abs(x - center) > Math.abs(y - center) ? dx : dy;
             }
         }
-        double balance = (double) Math.abs(horizontal - vertical) / Math.max(1L, horizontal + vertical);
-        if (aligned > (horizontal + vertical) * 0.72D) return new Motif(Double.NaN, 0.45D, true, 1.0D);
+        double balance =
+                (double) Math.abs(horizontal - vertical) / Math.max(1L, horizontal + vertical);
+        if (aligned > (horizontal + vertical) * 0.72D)
+            return new Motif(Double.NaN, 0.45D, true, 1.0D);
         if (vertical > horizontal * 1.16D) return new Motif(0.0D, 0.64D, false, balance);
         if (horizontal > vertical * 1.16D) return new Motif(Math.PI / 2.0D, 0.64D, false, balance);
         return new Motif(Double.NaN, 0.28D, false, balance);

@@ -1,10 +1,10 @@
 package dev.world.level.levelgen;
 
-import dev.config.OreVeinSizes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.OresAndDrillsMod;
+import dev.config.OreVeinSizes;
 import dev.registry.ModBlockTags;
 import dev.registry.ModWorldgen;
 import java.util.ArrayList;

@@ -1,4 +1,3 @@
-
 package dev.client.ore.speck;
 
 import dev.world.level.levelgen.OreVisualStages;
@@ -22,10 +21,13 @@ final class OreExposure {
     private final int[] pixelOrder;
 
     OreExposure(ArgbImage original, long seed, int variant) {
-        this.texture = OreTextureSynthesis.synthesizeSurface(original, seed ^ 0xD6E8FEB86659FD93L, variant);
-        this.pixelOrder = Arrays.stream(growthOrder(original, seed, variant))
-                .filter(index -> ArgbImage.alpha(original.pixels()[index]) >= 128)
-                .toArray();
+        this.texture =
+                OreTextureSynthesis.synthesizeSurface(
+                        original, seed ^ 0xD6E8FEB86659FD93L, variant);
+        this.pixelOrder =
+                Arrays.stream(growthOrder(original, seed, variant))
+                        .filter(index -> ArgbImage.alpha(original.pixels()[index]) >= 128)
+                        .toArray();
     }
 
     /**
@@ -48,15 +50,18 @@ final class OreExposure {
             double guide = shape.guide(x, y);
             double broad = noise(fault, x, y);
             double fine = noise(roughness, 1.0D - y, x);
-            resistance[i] = Math.max(0.20D, 0.62D + Math.min(2.25D, guide * 6.8D)
-                    + 0.30D * broad + 0.17D * fine);
+            resistance[i] =
+                    Math.max(
+                            0.20D,
+                            0.62D + Math.min(2.25D, guide * 6.8D) + 0.30D * broad + 0.17D * fine);
         }
 
         int[] order = new int[resistance.length];
         double[] best = new double[order.length];
         Arrays.fill(best, Double.POSITIVE_INFINITY);
-        PriorityQueue<Visit> queue = new PriorityQueue<>(
-                Comparator.comparingDouble(Visit::distance).thenComparingInt(Visit::index));
+        PriorityQueue<Visit> queue =
+                new PriorityQueue<>(
+                        Comparator.comparingDouble(Visit::distance).thenComparingInt(Visit::index));
         for (int i = 0; i < shape.nuclei().size(); i++) {
             Point p = shape.nuclei().get(i);
             int x = Math.min(width - 1, (int) (p.x() * width));
@@ -96,8 +101,10 @@ final class OreExposure {
     ArgbImage render(int stage) {
         int clamped = OreVisualStages.clamp(stage);
         if (clamped == OreVisualStages.COUNT - 1) return texture;
-        int count = pixelOrder.length == 0 ? 0
-                : Math.max(1, (int) Math.round(COVERAGE[clamped] * pixelOrder.length));
+        int count =
+                pixelOrder.length == 0
+                        ? 0
+                        : Math.max(1, (int) Math.round(COVERAGE[clamped] * pixelOrder.length));
         int[] pixels = new int[texture.pixels().length];
         for (int i = 0; i < count; i++) {
             int position = pixelOrder[i];
@@ -109,7 +116,10 @@ final class OreExposure {
     private record Shape(List<Point> nuclei, List<Seam> seams) {
         static Shape of(int variant, Random random) {
             double angle = random.nextDouble() * 2.0D * Math.PI;
-            Point core = new Point(0.29D + 0.42D * random.nextDouble(), 0.29D + 0.42D * random.nextDouble());
+            Point core =
+                    new Point(
+                            0.29D + 0.42D * random.nextDouble(),
+                            0.29D + 0.42D * random.nextDouble());
             Point a = core.offset(angle, 0.34D);
             Point b = core.offset(angle + Math.PI + 0.30D, 0.33D);
             Point branch = core.offset(angle + 1.10D, 0.32D);
@@ -163,15 +173,20 @@ final class OreExposure {
                 }
                 case 7 -> { // Short parallel seams separated by a strip of host rock.
                     Point mid = new Point(0.5D, 0.5D);
-                    for (int sign : new int[]{-1, 1}) {
+                    for (int sign : new int[] {-1, 1}) {
                         Point row = mid.offset(angle + sign * Math.PI / 2.0D, 0.18D);
                         nuclei.add(row);
-                        seams.add(new Seam(row.offset(angle, 0.30D), row.offset(angle + Math.PI, 0.30D)));
+                        seams.add(
+                                new Seam(
+                                        row.offset(angle, 0.30D),
+                                        row.offset(angle + Math.PI, 0.30D)));
                     }
                 }
                 case 8 -> { // A fan anchored at one corner.
-                    Point corner = new Point(Math.cos(angle) > 0.0D ? 0.93D : 0.07D,
-                            Math.sin(angle) > 0.0D ? 0.93D : 0.07D);
+                    Point corner =
+                            new Point(
+                                    Math.cos(angle) > 0.0D ? 0.93D : 0.07D,
+                                    Math.sin(angle) > 0.0D ? 0.93D : 0.07D);
                     double inward = Math.atan2(0.5D - corner.y(), 0.5D - corner.x());
                     nuclei.add(corner);
                     Point fork = corner.offset(inward, 0.24D);
@@ -183,15 +198,21 @@ final class OreExposure {
                     Point junction = new Point(0.5D, 0.5D);
                     nuclei.add(junction);
                     for (int i = 0; i < 4; i++) {
-                        seams.add(new Seam(junction, junction.offset(angle + i * Math.PI / 2.0D,
-                                0.24D + random.nextDouble() * 0.21D)));
+                        seams.add(
+                                new Seam(
+                                        junction,
+                                        junction.offset(
+                                                angle + i * Math.PI / 2.0D,
+                                                0.24D + random.nextDouble() * 0.21D)));
                     }
                 }
                 case 10 -> { // A face of scattered chips; keep the centre clear at low fill.
                     Point middle = new Point(0.5D, 0.5D);
                     for (int i = 0; i < 5; i++) {
-                        nuclei.add(middle.offset(angle + i * 2.0D * Math.PI / 5.0D,
-                                0.30D + random.nextDouble() * 0.10D));
+                        nuclei.add(
+                                middle.offset(
+                                        angle + i * 2.0D * Math.PI / 5.0D,
+                                        0.30D + random.nextDouble() * 0.10D));
                     }
                 }
                 default -> { // A bent ribbon with mineral at both ends and the centre.
@@ -213,9 +234,9 @@ final class OreExposure {
         }
 
         /**
-         * Break the host border from the first stage. Grow short diagonal inlets from
-         * two independently offset sides, without favoring the entire perimeter.
-         * Use the real alpha footprint so that cut models do not grow from empty space.
+         * Break the host border from the first stage. Grow short diagonal inlets from two
+         * independently offset sides, without favoring the entire perimeter. Use the real alpha
+         * footprint so that cut models do not grow from empty space.
          */
         Shape openAtEdges(ArgbImage face, Random random) {
             int w = face.width();
@@ -232,29 +253,44 @@ final class OreExposure {
             List<Point> sources = new ArrayList<>();
             List<Seam> paths = new ArrayList<>(seams);
             int firstSide = random.nextInt(4);
-            int secondSide = (firstSide + (random.nextDouble() < 0.70D ? 2 : 1 + 2 * random.nextInt(2))) % 4;
-            for (int side : new int[]{firstSide, secondSide}) {
+            int secondSide =
+                    (firstSide + (random.nextDouble() < 0.70D ? 2 : 1 + 2 * random.nextInt(2))) % 4;
+            for (int side : new int[] {firstSide, secondSide}) {
                 double offset = 0.15D + 0.70D * random.nextDouble();
-                double x = switch (side) {
-                    case 0 -> (left + 0.5D) / w;
-                    case 1 -> (right + 0.5D + (left - right) * offset) / w;
-                    case 2 -> (right + 0.5D) / w;
-                    default -> (left + 0.5D + (right - left) * offset) / w;
-                };
-                double y = switch (side) {
-                    case 0 -> (top + 0.5D + (bottom - top) * offset) / h;
-                    case 1 -> (top + 0.5D) / h;
-                    case 2 -> (bottom + 0.5D + (top - bottom) * offset) / h;
-                    default -> (bottom + 0.5D) / h;
-                };
+                double x =
+                        switch (side) {
+                            case 0 -> (left + 0.5D) / w;
+                            case 1 -> (right + 0.5D + (left - right) * offset) / w;
+                            case 2 -> (right + 0.5D) / w;
+                            default -> (left + 0.5D + (right - left) * offset) / w;
+                        };
+                double y =
+                        switch (side) {
+                            case 0 -> (top + 0.5D + (bottom - top) * offset) / h;
+                            case 1 -> (top + 0.5D) / h;
+                            case 2 -> (bottom + 0.5D + (top - bottom) * offset) / h;
+                            default -> (bottom + 0.5D) / h;
+                        };
                 Point mouth = nearestOpaque(face, x, y);
                 if (sources.contains(mouth)) continue;
                 if (sources.isEmpty() || nuclei.size() > 1) sources.add(mouth);
-                Point target = nuclei.stream().min(Comparator.comparingDouble(
-                        p -> Math.hypot(p.x() - mouth.x(), p.y() - mouth.y()))).orElseThrow();
-                Point bend = new Point(lerp(mouth.x(), target.x(), 0.64D), lerp(mouth.y(), target.y(), 0.64D))
-                        .offset(Math.atan2(target.y() - mouth.y(), target.x() - mouth.x())
-                                + (random.nextBoolean() ? 1 : -1) * Math.PI / 2.0D, 0.10D);
+                Point target =
+                        nuclei.stream()
+                                .min(
+                                        Comparator.comparingDouble(
+                                                p ->
+                                                        Math.hypot(
+                                                                p.x() - mouth.x(),
+                                                                p.y() - mouth.y())))
+                                .orElseThrow();
+                Point bend =
+                        new Point(
+                                        lerp(mouth.x(), target.x(), 0.64D),
+                                        lerp(mouth.y(), target.y(), 0.64D))
+                                .offset(
+                                        Math.atan2(target.y() - mouth.y(), target.x() - mouth.x())
+                                                + (random.nextBoolean() ? 1 : -1) * Math.PI / 2.0D,
+                                        0.10D);
                 paths.add(new Seam(mouth, bend));
                 paths.add(new Seam(bend, target));
             }
@@ -299,7 +335,8 @@ final class OreExposure {
 
     private record Point(double x, double y) {
         Point offset(double angle, double distance) {
-            return new Point(clamp(x + Math.cos(angle) * distance), clamp(y + Math.sin(angle) * distance));
+            return new Point(
+                    clamp(x + Math.cos(angle) * distance), clamp(y + Math.sin(angle) * distance));
         }
 
         private static double clamp(double value) {
@@ -312,8 +349,13 @@ final class OreExposure {
             double dx = to.x() - from.x();
             double dy = to.y() - from.y();
             double lengthSquared = dx * dx + dy * dy;
-            double projection = lengthSquared == 0.0D ? 0.0D
-                    : Math.clamp(((x - from.x()) * dx + (y - from.y()) * dy) / lengthSquared, 0.0D, 1.0D);
+            double projection =
+                    lengthSquared == 0.0D
+                            ? 0.0D
+                            : Math.clamp(
+                                    ((x - from.x()) * dx + (y - from.y()) * dy) / lengthSquared,
+                                    0.0D,
+                                    1.0D);
             return Math.hypot(x - from.x() - dx * projection, y - from.y() - dy * projection);
         }
     }
@@ -332,12 +374,19 @@ final class OreExposure {
         double u = smooth(gx - ix);
         double v = smooth(gy - iy);
         int i = iy * GRID + ix;
-        return lerp(lerp(values[i], values[i + 1], u), lerp(values[i + GRID], values[i + GRID + 1], u), v);
+        return lerp(
+                lerp(values[i], values[i + 1], u),
+                lerp(values[i + GRID], values[i + GRID + 1], u),
+                v);
     }
 
-    private static double smooth(double value) { return value * value * (3.0D - 2.0D * value); }
+    private static double smooth(double value) {
+        return value * value * (3.0D - 2.0D * value);
+    }
 
-    private static double lerp(double a, double b, double t) { return a + (b - a) * t; }
+    private static double lerp(double a, double b, double t) {
+        return a + (b - a) * t;
+    }
 
     private record Visit(int index, double distance) {}
 }

@@ -87,37 +87,46 @@ public final class DrillHitboxModel {
             }
         }
 
-        Matrix4f modelTransform = new Matrix4f()
-                .translate(0.5F, 0.0F, 0.5F - (float) modelForwardOffset)
-                .rotateY((float) Math.PI);
-        return compile(root, size, height, mainOffsetX, mainOffsetY, mainOffsetZ,
-                modelTransform, null);
+        Matrix4f modelTransform =
+                new Matrix4f()
+                        .translate(0.5F, 0.0F, 0.5F - (float) modelForwardOffset)
+                        .rotateY((float) Math.PI);
+        return compile(
+                root, size, height, mainOffsetX, mainOffsetY, mainOffsetZ, modelTransform, null);
     }
 
     /** Compile server-supplied static Bedrock geometry using the stock drill voxelizer. */
     public static VoxelShape[][][] compileCustom(JsonObject root, int width, int depth, int height)
             throws IOException {
         int size = Math.max(width, depth);
-        Matrix4f modelTransform = new Matrix4f()
-                .translate(width / 2.0F, 0.0F, depth / 2.0F)
-                .rotateY((float) Math.PI);
+        Matrix4f modelTransform =
+                new Matrix4f().translate(width / 2.0F, 0.0F, depth / 2.0F).rotateY((float) Math.PI);
         var source = compile(root, size, height, 0, 0, size - 1, modelTransform, new int[] {8192});
         VoxelShape[][][] result = new VoxelShape[width][height][depth];
         boolean occupied = false;
-        for (int x = 0; x < width; x++) for (int y = 0; y < height; y++) {
-            for (int z = 0; z < depth; z++) {
-                VoxelShape shape = source.collisionShapes()[x][y][size - 1 - z];
-                result[x][y][z] = shape;
-                occupied |= !shape.isEmpty();
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++) {
+                for (int z = 0; z < depth; z++) {
+                    VoxelShape shape = source.collisionShapes()[x][y][size - 1 - z];
+                    result[x][y][z] = shape;
+                    occupied |= !shape.isEmpty();
+                }
             }
-        }
-        if (!occupied) throw new IOException("Model collision has no geometry inside the drill body");
+        if (!occupied)
+            throw new IOException("Model collision has no geometry inside the drill body");
         return result;
     }
 
-    private static LoadedHitboxes compile(JsonObject root, int size, int height,
-            int mainOffsetX, int mainOffsetY, int mainOffsetZ,
-            Matrix4f modelTransform, int[] customBudget) throws IOException {
+    private static LoadedHitboxes compile(
+            JsonObject root,
+            int size,
+            int height,
+            int mainOffsetX,
+            int mainOffsetY,
+            int mainOffsetZ,
+            Matrix4f modelTransform,
+            int[] customBudget)
+            throws IOException {
         JsonArray geometries = requiredArray(root, "minecraft:geometry");
         if (geometries.isEmpty()) {
             throw new IOException("Geometry has no models");
@@ -172,7 +181,8 @@ public final class DrillHitboxModel {
                         height,
                         mainOffsetX,
                         mainOffsetY,
-                        mainOffsetZ, customBudget);
+                        mainOffsetZ,
+                        customBudget);
             }
         }
 
@@ -183,10 +193,11 @@ public final class DrillHitboxModel {
                 for (int offsetZ = 0; offsetZ < size; offsetZ++) {
                     result[offsetX][offsetY][offsetZ] =
                             cells[offsetX][offsetY][offsetZ].buildShape();
-                    if (exactBuilders != null) exactCells[offsetX][offsetY][offsetZ] =
-                            result[offsetX][offsetY][offsetZ].isEmpty()
-                                    ? DrillModelCell.EMPTY
-                                    : exactBuilders[offsetX][offsetY][offsetZ].build();
+                    if (exactBuilders != null)
+                        exactCells[offsetX][offsetY][offsetZ] =
+                                result[offsetX][offsetY][offsetZ].isEmpty()
+                                        ? DrillModelCell.EMPTY
+                                        : exactBuilders[offsetX][offsetY][offsetZ].build();
                 }
             }
         }
@@ -313,7 +324,9 @@ public final class DrillHitboxModel {
             int height,
             int mainOffsetX,
             int mainOffsetY,
-            int mainOffsetZ, int[] customBudget) throws IOException {
+            int mainOffsetZ,
+            int[] customBudget)
+            throws IOException {
         Vector3f rawOrigin = cube.origin();
         Vector3f rawSize = cube.size();
         float inflate = cube.inflate() / PIXELS_PER_BLOCK;
@@ -326,20 +339,21 @@ public final class DrillHitboxModel {
         float minZ = rawOrigin.z / PIXELS_PER_BLOCK - inflate;
         float maxZ = (rawOrigin.z + rawSize.z) / PIXELS_PER_BLOCK + inflate;
 
-        if (exactBuilders != null) addExactCube(
-                transform,
-                minX,
-                minY,
-                minZ,
-                maxX,
-                maxY,
-                maxZ,
-                exactBuilders,
-                size,
-                height,
-                mainOffsetX,
-                mainOffsetY,
-                mainOffsetZ);
+        if (exactBuilders != null)
+            addExactCube(
+                    transform,
+                    minX,
+                    minY,
+                    minZ,
+                    maxX,
+                    maxY,
+                    maxZ,
+                    exactBuilders,
+                    size,
+                    height,
+                    mainOffsetX,
+                    mainOffsetY,
+                    mainOffsetZ);
 
         // Bedrock models allow cubes with a zero-sized axis. They still render and can be selected,
         // but a VoxelShape needs volume to collide with entities. Give only those flat cubes one
@@ -359,9 +373,13 @@ public final class DrillHitboxModel {
         int divisionsY = subdivisions(minY, maxY, transform);
         int divisionsZ = subdivisions(minZ, maxZ, transform);
         if (customBudget != null) {
-            if (!transform.isFinite() || !Double.isFinite(minX) || !Double.isFinite(maxX)
-                    || !Double.isFinite(minY) || !Double.isFinite(maxY)
-                    || !Double.isFinite(minZ) || !Double.isFinite(maxZ)
+            if (!transform.isFinite()
+                    || !Double.isFinite(minX)
+                    || !Double.isFinite(maxX)
+                    || !Double.isFinite(minY)
+                    || !Double.isFinite(maxY)
+                    || !Double.isFinite(minZ)
+                    || !Double.isFinite(maxZ)
                     || (customBudget[0] -= divisionsX * divisionsY * divisionsZ) < 0) {
                 throw new IOException("Custom collision geometry exceeds its voxelization budget");
             }

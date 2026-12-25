@@ -19,6 +19,11 @@ sourceSets.main.resources {
     srcDir 'src/generated/resources'
 }
 
+// Keep the full license text inside the distributed JAR.
+tasks.named('processResources') {
+    from 'LICENSE'
+}
+
 repositories {
     mavenCentral()
     maven {
@@ -60,6 +65,26 @@ repositories {
         content {
             includeGroup 'software.bernie.geckolib'
         }
+    }
+    maven {
+        name = 'Create'
+        url = 'https://maven.createmod.net'
+        content {
+            includeGroup 'com.simibubi.create'
+            includeGroup 'net.createmod.ponder'
+            includeGroup 'net.createmod.catnip'
+            includeGroup 'dev.engine-room.flywheel'
+        }
+    }
+    maven {
+        name = 'ModMaven'
+        url = 'https://modmaven.dev'
+        content { includeGroup 'mekanism' }
+    }
+    maven {
+        name = 'CurseMaven'
+        url = 'https://cursemaven.com'
+        content { includeGroup 'curse.maven' }
     }
 }
 
@@ -132,6 +157,13 @@ dependencies {
     compileOnly('maven.modrinth:sable:2.0.3+mc1.21.1') { transitive = false }
     // Sable's sub-level classes implement its companion API; javac needs it to resolve them.
     compileOnly('dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:1.6.0') { transitive = false }
+    // Optional Create 6.0 kinetic network integration; compat classes load only after a ModList check.
+    compileOnly('com.simibubi.create:create-1.21.1:6.0.10-281:slim') { transitive = false }
+    compileOnly('net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1') { transitive = false }
+    compileOnly('dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:1.0.6') { transitive = false }
+    // Optional Mekanism and Thaumaturge APIs; compat classes load only after ModList checks.
+    compileOnly('mekanism:Mekanism:1.21.1-10.7.19.85') { transitive = false }
+    compileOnly('curse.maven:thaumaturge-1628024:9452543') { transitive = false }
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -158,6 +190,13 @@ if (providers.gradleProperty('compactGameTests').isPresent()) {
         compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
+    if (providers.gradleProperty('gameTestMods').isPresent()) {
+        def extraMods = providers.gradleProperty('gameTestMods').get()
+                .split(',').collect { fileTree(it) { include '*.jar' } }
+        dependencies {
+            gameTestRuntimeOnly files(extraMods)
+        }
+    }
     neoForge.mods.named(project.mod_id) {
         sourceSet gameTests
     }
@@ -180,6 +219,8 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            mod_author             : mod_author,
+            mod_credits            : mod_credits,
             geckolib_version       : geckolib_version
     ]
     inputs.properties replaceProperties

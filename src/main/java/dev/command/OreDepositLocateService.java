@@ -102,8 +102,7 @@ public final class OreDepositLocateService {
                         && job.best.confirmed()
                         && job.best.candidate().tier().index()
                                 >= dev.world.level.levelgen.OreDepositFeature.TIER_MEDIUM
-                        && DepositLocator.sizeAllows(
-                                job.key.ore(), job.best.candidate().tier())
+                        && DepositLocator.sizeAllows(job.key.ore(), job.best.candidate().tier())
                         && dev.config.OreVeinSizes.allows(
                                 job.best.candidate().oreId(),
                                 job.best.candidate().tier().index())) {

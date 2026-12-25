@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 public final class ConfigDiagnostics {
     private static final int EDGE = 8;
     private static final int GAP = 5;
+
     private ConfigDiagnostics() {}
 
     public static Component label(String key, String fallback, Object... args) {
@@ -21,15 +22,15 @@ public final class ConfigDiagnostics {
 
     public static int footerX(int width, int count, int index) {
         int buttonWidth = footerWidth(width, count);
-        return (width - count * buttonWidth - (count - 1) * GAP) / 2
-                + index * (buttonWidth + GAP);
+        return (width - count * buttonWidth - (count - 1) * GAP) / 2 + index * (buttonWidth + GAP);
     }
 
     public static String clip(Font font, Component label, int pixels) {
         String text = label.getString();
         if (font.width(text) <= pixels) return text;
         String suffix = "…";
-        return pixels < font.width(suffix) ? ""
+        return pixels < font.width(suffix)
+                ? ""
                 : font.plainSubstrByWidth(text, pixels - font.width(suffix)) + suffix;
     }
 
@@ -39,7 +40,14 @@ public final class ConfigDiagnostics {
     }
 
     public static void centered(
-            GuiGraphics graphics, Font font, Component text, int width, int margin, int y, int color) {
-        graphics.drawCenteredString(font, clip(font, text, width - margin * 2), width / 2, y, color);
+            GuiGraphics graphics,
+            Font font,
+            Component text,
+            int width,
+            int margin,
+            int y,
+            int color) {
+        graphics.drawCenteredString(
+                font, clip(font, text, width - margin * 2), width / 2, y, color);
     }
 }

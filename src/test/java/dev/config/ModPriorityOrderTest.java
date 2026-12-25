@@ -2,6 +2,7 @@ package dev.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -9,8 +10,10 @@ import org.junit.jupiter.api.Test;
 class ModPriorityOrderTest {
     @Test
     void userTemplateTakesPrecedenceAndFallbackOnlyAddsMissingMods() {
-        assertEquals(List.of("create", "thermal", "mekanism"),
-                ModPriorityOrder.snapshot(List.of("create", "", " thermal "),
+        assertEquals(
+                List.of("create", "thermal", "mekanism"),
+                ModPriorityOrder.snapshot(
+                        List.of("create", "", " thermal "),
                         List.of("thermal", "mekanism", "create")));
     }
 

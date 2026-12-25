@@ -133,8 +133,14 @@ public final class OreScanner {
     public record RectangularTarget(Target target, BlockState block, BlockState source) {}
 
     public static List<RectangularTarget> scanRectangular(
-            ServerLevel level, BlockPos origin, Direction front, int width, int length,
-            int margin, int depth, MiningDrillTier tier) {
+            ServerLevel level,
+            BlockPos origin,
+            Direction front,
+            int width,
+            int length,
+            int margin,
+            int depth,
+            MiningDrillTier tier) {
         List<RectangularTarget> targets = new ArrayList<>();
         List<Target> inspected = new ArrayList<>(1);
         var chunks = new Long2ObjectOpenHashMap<LevelChunk>();
@@ -142,17 +148,18 @@ public final class OreScanner {
         var chunkSource = level.getChunkSource();
         for (int x = -margin; x < width + margin; x++) {
             for (int z = -margin; z < length + margin; z++) {
-                BlockPos column = origin.relative(front.getClockWise(), x)
-                        .relative(front.getOpposite(), z);
+                BlockPos column =
+                        origin.relative(front.getClockWise(), x).relative(front.getOpposite(), z);
                 long key = ChunkPos.asLong(column);
                 if (!chunks.containsKey(key)) {
-                    chunks.put(key, chunkSource.getChunkNow(column.getX() >> 4, column.getZ() >> 4));
+                    chunks.put(
+                            key, chunkSource.getChunkNow(column.getX() >> 4, column.getZ() >> 4));
                 }
                 LevelChunk chunk = chunks.get(key);
                 if (chunk == null) continue;
                 // Integer doubled centre distances also treat even dimensions symmetrically.
-                int radius = Math.max(Math.abs(2 * x - (width - 1)),
-                        Math.abs(2 * z - (length - 1)));
+                int radius =
+                        Math.max(Math.abs(2 * x - (width - 1)), Math.abs(2 * z - (length - 1)));
                 for (int d = 0; d < depth; d++) {
                     BlockPos p = column.below(d + 1);
                     if (level.isOutsideBuildHeight(p) || !level.getWorldBorder().isWithinBounds(p))
@@ -161,8 +168,11 @@ public final class OreScanner {
                     BlockState state = chunk.getBlockState(p);
                     scanBlock(level, p, state, Math.max(radius, d * 2), tier, recipes, inspected);
                     if (!inspected.isEmpty()) {
-                        targets.add(new RectangularTarget(inspected.getFirst(), state,
-                                harvestCheckState(level, p, state)));
+                        targets.add(
+                                new RectangularTarget(
+                                        inspected.getFirst(),
+                                        state,
+                                        harvestCheckState(level, p, state)));
                     }
                 }
             }

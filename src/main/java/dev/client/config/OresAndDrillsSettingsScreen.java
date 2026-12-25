@@ -125,19 +125,33 @@ public final class OresAndDrillsSettingsScreen extends Screen {
                                     resetSpacingText();
                                     rebuildWidgets();
                                 })
-                        .bounds(ConfigDiagnostics.footerX(width, 3, 0), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
+                        .bounds(
+                                ConfigDiagnostics.footerX(width, 3, 0),
+                                buttonY,
+                                ConfigDiagnostics.footerWidth(width, 3),
+                                20)
                         .build());
-        done = addRenderableWidget(
-                Button.builder(
-                                Component.translatable("gui.ores_and_drills.ore_settings.done"),
-                                button -> onDone())
-                        .bounds(ConfigDiagnostics.footerX(width, 3, 1), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
-                        .build());
+        done =
+                addRenderableWidget(
+                        Button.builder(
+                                        Component.translatable(
+                                                "gui.ores_and_drills.ore_settings.done"),
+                                        button -> onDone())
+                                .bounds(
+                                        ConfigDiagnostics.footerX(width, 3, 1),
+                                        buttonY,
+                                        ConfigDiagnostics.footerWidth(width, 3),
+                                        20)
+                                .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(ConfigDiagnostics.footerX(width, 3, 2), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
+                        .bounds(
+                                ConfigDiagnostics.footerX(width, 3, 2),
+                                buttonY,
+                                ConfigDiagnostics.footerWidth(width, 3),
+                                20)
                         .build());
         refreshSaveState();
     }
@@ -150,7 +164,8 @@ public final class OresAndDrillsSettingsScreen extends Screen {
     private boolean draftValid() {
         int min = OreDepositConfig.MIN_LARGE_DEPOSIT_SPACING_LIMIT;
         int max = OreDepositConfig.MAX_LARGE_DEPOSIT_SPACING_LIMIT;
-        return validInteger(minSpacingText, min, max) && validInteger(maxSpacingText, min, max)
+        return validInteger(minSpacingText, min, max)
+                && validInteger(maxSpacingText, min, max)
                 && presetId(values.preset) != null;
     }
 
@@ -165,10 +180,20 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         list.section("deposits");
         list.setting(
                 "min_spacing",
-                integerBox(minSpacingText, min, max, text -> minSpacingText = text, value -> values.minSpacing = value));
+                integerBox(
+                        minSpacingText,
+                        min,
+                        max,
+                        text -> minSpacingText = text,
+                        value -> values.minSpacing = value));
         list.setting(
                 "max_spacing",
-                integerBox(maxSpacingText, min, max, text -> maxSpacingText = text, value -> values.maxSpacing = value));
+                integerBox(
+                        maxSpacingText,
+                        min,
+                        max,
+                        text -> maxSpacingText = text,
+                        value -> values.maxSpacing = value));
         list.setting(
                 "small_placement",
                 CycleButton.<OreDepositConfig.SmallDepositPlacement>builder(
@@ -269,13 +294,14 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         box.setFilter(text -> text.chars().allMatch(Character::isDigit));
         box.setValue(initial);
         box.setTextColor(validInteger(initial, min, max) ? 0xE0E0E0 : 0xFF5555);
-        box.setResponder(text -> {
-            boolean valid = validInteger(text, min, max);
-            box.setTextColor(valid ? 0xE0E0E0 : 0xFF5555);
-            onDraft.accept(text);
-            if (valid) onValid.accept(Integer.parseInt(text));
-            refreshSaveState();
-        });
+        box.setResponder(
+                text -> {
+                    boolean valid = validInteger(text, min, max);
+                    box.setTextColor(valid ? 0xE0E0E0 : 0xFF5555);
+                    onDraft.accept(text);
+                    if (valid) onValid.accept(Integer.parseInt(text));
+                    refreshSaveState();
+                });
         return box;
     }
 
@@ -311,8 +337,7 @@ public final class OresAndDrillsSettingsScreen extends Screen {
         box.setResponder(
                 text -> {
                     values.preset = text.trim();
-                    box.setTextColor(
-                            presetId(values.preset) != null ? 0xE0E0E0 : 0xFF5555);
+                    box.setTextColor(presetId(values.preset) != null ? 0xE0E0E0 : 0xFF5555);
                     refreshSaveState();
                 });
         return box;

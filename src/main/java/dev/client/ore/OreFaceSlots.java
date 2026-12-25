@@ -7,7 +7,12 @@ import java.util.List;
 import net.minecraft.core.Direction;
 
 /** Maps material faces to the regular atlas banks, plus a bounded spill bank for solid ores. */
-record OreFaceSlots(List<Integer> faceGroups, List<Boolean> proceduralGroups, int spillStart, int spillCount, int connectedGroups) {
+record OreFaceSlots(
+        List<Integer> faceGroups,
+        List<Boolean> proceduralGroups,
+        int spillStart,
+        int spillCount,
+        int connectedGroups) {
     static final int SOLID_VARIANTS = 12;
     static final int SPILL_CAPACITY = 256;
 
@@ -64,11 +69,14 @@ record OreFaceSlots(List<Integer> faceGroups, List<Boolean> proceduralGroups, in
         if (!usesSolidBank()) return this;
         int needed = Math.max(0, proceduralGroups.size() * SOLID_VARIANTS - 2 * regularSlots);
         int count = Math.min(needed, available);
-        return count == 0 ? this : new OreFaceSlots(faceGroups, proceduralGroups, start, count, connectedGroups);
+        return count == 0
+                ? this
+                : new OreFaceSlots(faceGroups, proceduralGroups, start, count, connectedGroups);
     }
 
     OreFaceSlots withConnectedGroups(int groups) {
-        return groups == connectedGroups ? this
+        return groups == connectedGroups
+                ? this
                 : new OreFaceSlots(faceGroups, proceduralGroups, spillStart, spillCount, groups);
     }
 
@@ -94,14 +102,16 @@ record OreFaceSlots(List<Integer> faceGroups, List<Boolean> proceduralGroups, in
         int packed = 0;
         // Only needed for models that emit unculled quads of multiple directions.
         for (Direction face : Direction.values()) {
-            if (connected(face.ordinal())) packed |= connectedVariant(x, y, z, face) << (4 * face.ordinal());
+            if (connected(face.ordinal()))
+                packed |= connectedVariant(x, y, z, face) << (4 * face.ordinal());
         }
         return packed;
     }
 
     int layoutCount(int regularSlots) {
-        return usesSolidBank() ? Math.min(proceduralGroups.size() * SOLID_VARIANTS,
-                2 * regularSlots + spillCount) : regularSlots;
+        return usesSolidBank()
+                ? Math.min(proceduralGroups.size() * SOLID_VARIANTS, 2 * regularSlots + spillCount)
+                : regularSlots;
     }
 
     int variant(int faceIndex, int positionVariant, int totalVariants) {

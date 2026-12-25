@@ -1,18 +1,18 @@
 package dev.client.geology;
 
-import dev.client.map.OreMapMarkers;
-import dev.client.map.SeismicMapPoint;
 import dev.client.geology.layout.ColumnLayout;
 import dev.client.geology.layout.Rect;
 import dev.client.geology.layout.StationLayout;
-import dev.client.geology.layout.VerticalScrollbar;
 import dev.client.geology.layout.TextFit;
+import dev.client.geology.layout.VerticalScrollbar;
 import dev.client.geology.lidar.ClientLidarMap;
 import dev.client.geology.lidar.LidarClientCache;
 import dev.client.geology.lidar.LidarObjectActions;
 import dev.client.geology.lidar.LidarQuality;
 import dev.client.geology.lidar.LidarRenderer;
 import dev.client.geology.lidar.LidarView;
+import dev.client.map.OreMapMarkers;
+import dev.client.map.SeismicMapPoint;
 import dev.network.SeismicFocusPayload;
 import dev.network.SeismicStationRequestPayload;
 import dev.network.SeismicSurveyListPayload;
@@ -57,9 +57,9 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Station console in the style of vanilla containers. The left side is the interactive LiDAR view:
  * the point cloud the survey builds while it runs, refined by every later survey. The right side
- * holds four tabs вЂ” the survey itself (one detail slider with its estimates, start, progress), the
- * selected structure (details, copy coordinates, map waypoint), the survey log and the equipment.
- * Everything shown comes from what the server revealed and interpreted.
+ * holds four tabs вЂ” the survey itself (one detail slider with its estimates, start, progress),
+ * the selected structure (details, copy coordinates, map waypoint), the survey log and the
+ * equipment. Everything shown comes from what the server revealed and interpreted.
  */
 public final class SeismicStationScreen extends AbstractContainerScreen<SeismicStationMenu> {
     private static final int BUTTON_HEIGHT = 20;
@@ -182,8 +182,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                         text("stop"),
                         text("stop.hint"),
                         () -> click(SeismicStationMenu.BUTTON_CANCEL));
-        modeButton =
-                button(Component.empty(), text("display.hint"), this::cycleDisplayMode);
+        modeButton = button(Component.empty(), text("display.hint"), this::cycleDisplayMode);
         resetViewButton = button(text("view.reset"), text("view.reset.hint"), view::resetCamera);
         centerButton =
                 button(text("view.center"), text("view.center.hint"), this::centerOnSelection);
@@ -409,6 +408,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     private LidarObject selected() {
         return map().object(selectedObject);
     }
+
     private void onDataChanged() {
         SeismicSurveyListPayload list = list();
         if (list == null || list.surveys().isEmpty()) {
@@ -610,12 +610,15 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
         if (available.size() == focusOptions.size() && available.containsAll(focusOptions)) {
             return;
         }
-        focusOptions = available.stream()
-                .sorted(Comparator.comparing(
-                                (String ore) -> SurveyText.blockName(ore).getString(),
-                                String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(Comparator.naturalOrder()))
-                .toList();
+        focusOptions =
+                available.stream()
+                        .sorted(
+                                Comparator.comparing(
+                                                (String ore) ->
+                                                        SurveyText.blockName(ore).getString(),
+                                                String.CASE_INSENSITIVE_ORDER)
+                                        .thenComparing(Comparator.naturalOrder()))
+                        .toList();
         orePopup.updateOptions(focusOptions);
     }
 
@@ -627,21 +630,27 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             orePopup.close();
         }
         Set<String> active = activeFocusOres();
-        Component name = switch (active.size()) {
-            case 0 -> text("focus.all");
-            case 1 -> SurveyText.blockName(active.iterator().next());
-            default -> text("focus.count", active.size());
-        };
+        Component name =
+                switch (active.size()) {
+                    case 0 -> text("focus.all");
+                    case 1 -> SurveyText.blockName(active.iterator().next());
+                    default -> text("focus.count", active.size());
+                };
         focusButton.setMessage(text("focus", name));
-        String hint = !available ? "focus.locked"
-                : focusOptions.isEmpty() ? "focus.no_ores"
-                : active.size() < focusOres.size() ? "focus.saved_unavailable"
-                : "focus.hint";
+        String hint =
+                !available
+                        ? "focus.locked"
+                        : focusOptions.isEmpty()
+                                ? "focus.no_ores"
+                                : active.size() < focusOres.size()
+                                        ? "focus.saved_unavailable"
+                                        : "focus.hint";
         if (!hint.equals(focusHintKey)) {
             focusHintKey = hint;
             focusButton.setTooltip(Tooltip.create(text(hint)));
         }
     }
+
     private Rect focusPopupBounds() {
         return orePopup.bounds(
                 focusButton.getX(),
@@ -748,19 +757,32 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                         maximumRadius(preset.mode()),
                         level);
         int startup = dev.world.geology.station.SeismicStationBlockEntity.START_TICKS;
-        long cost = SurveyPreset.energyCost(startup, ticks, menu.value(
-                preset.mode() == SurveyMode.REGIONAL
-                        ? SeismicStationMenu.DATA_REGIONAL_COST
-                        : SeismicStationMenu.DATA_DETAILED_COST));
+        long cost =
+                SurveyPreset.energyCost(
+                        startup,
+                        ticks,
+                        menu.value(
+                                preset.mode() == SurveyMode.REGIONAL
+                                        ? SeismicStationMenu.DATA_REGIONAL_COST
+                                        : SeismicStationMenu.DATA_DETAILED_COST));
         String activeSeconds = SurveyText.number(((long) ticks + startup) / 20.0D, 1);
         double cell = preset.cellSize(level);
         List<Line> lines = new ArrayList<>();
-        lines.add(Line.of(text(preset.mode() == SurveyMode.REGIONAL
-                ? "estimate.program_regional" : "estimate.program_detailed"), VanillaUi.TEXT_ACCENT));
+        lines.add(
+                Line.of(
+                        text(
+                                preset.mode() == SurveyMode.REGIONAL
+                                        ? "estimate.program_regional"
+                                        : "estimate.program_detailed"),
+                        VanillaUi.TEXT_ACCENT));
         lines.add(Line.of(text("estimate.radius", preset.radius()), VanillaUi.TEXT));
         lines.add(Line.of(text("estimate.cell", SurveyText.number(cell, 1)), VanillaUi.TEXT));
-        lines.add(Line.of(text("estimate.sensitivity",
-                Math.round(100.0D / SurveyPreset.areaNoiseFactor(preset.radius()))), VanillaUi.TEXT));
+        lines.add(
+                Line.of(
+                        text(
+                                "estimate.sensitivity",
+                                Math.round(100.0D / SurveyPreset.areaNoiseFactor(preset.radius()))),
+                        VanillaUi.TEXT));
         lines.add(
                 Line.of(
                         text(
@@ -788,7 +810,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             lines.add(
                     Line.of(
                             analysis > 0
-                                    ? text("estimate.duration_caves", activeSeconds, SurveyText.number(analysis / 20.0D, 1))
+                                    ? text(
+                                            "estimate.duration_caves",
+                                            activeSeconds,
+                                            SurveyText.number(analysis / 20.0D, 1))
                                     : text("estimate.duration", activeSeconds),
                             VanillaUi.TEXT));
         } else {
@@ -839,7 +864,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                 Line.of(
                         text(
                                 "front.pulse",
-                                (int) front(SeismicStationMenu.DATA_FRONT, SeismicStationMenu.DATA_RADIUS),
+                                (int)
+                                        front(
+                                                SeismicStationMenu.DATA_FRONT,
+                                                SeismicStationMenu.DATA_RADIUS),
                                 menu.value(SeismicStationMenu.DATA_RADIUS)),
                         VanillaUi.TEXT));
         int caves = menu.value(SeismicStationMenu.DATA_CAVE_RADIUS);
@@ -848,7 +876,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                     Line.of(
                             text(
                                     "front.caves",
-                                    (int) front(SeismicStationMenu.DATA_CAVE_FRONT, SeismicStationMenu.DATA_CAVE_RADIUS),
+                                    (int)
+                                            front(
+                                                    SeismicStationMenu.DATA_CAVE_FRONT,
+                                                    SeismicStationMenu.DATA_CAVE_RADIUS),
                                     caves),
                             VanillaUi.TEXT));
         }
@@ -983,7 +1014,8 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                                             ? SurveyText.blockName(reportFocus.iterator().next())
                                             : text("focus.count", reportFocus.size())),
                             VanillaUi.TEXT_ACCENT));
-            if (report.targets().stream().flatMap(target -> target.candidates().stream())
+            if (report.targets().stream()
+                    .flatMap(target -> target.candidates().stream())
                     .noneMatch(candidate -> reportFocus.contains(candidate.oreId()))) {
                 lines.add(Line.of(text("focus.none"), VanillaUi.TEXT_DIM));
             }
@@ -991,9 +1023,7 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             for (SeismicSurveyMapPayload.Target target : report.targets()) {
                 var lead =
                         target.candidates().stream()
-                                .filter(
-                                        candidate ->
-                                                reportFocus.contains(candidate.oreId()))
+                                .filter(candidate -> reportFocus.contains(candidate.oreId()))
                                 .max(
                                         Comparator.comparingDouble(
                                                 SeismicSurveyMapPayload.Candidate::probability))
@@ -1166,21 +1196,29 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
 
     private void renderView(GuiGraphics graphics, Rect rect) {
         ClientLidarMap map = map();
-        double radius = SeismicScanPresentation.frameRadius(
-                menu.value(SeismicStationMenu.DATA_RADIUS),
-                site().getX() + 0.5D, site().getZ() + 0.5D, map.coverage());
+        double radius =
+                SeismicScanPresentation.frameRadius(
+                        menu.value(SeismicStationMenu.DATA_RADIUS),
+                        site().getX() + 0.5D,
+                        site().getZ() + 0.5D,
+                        map.coverage());
         double top = site().getY() + 24.0D;
         // The current survey's first deep returns exist before its coverage record arrives.
-        double bottom = minecraft != null && minecraft.level != null
-                ? Math.min(site().getY() - 1.0D, minecraft.level.getMinBuildHeight() + 5.0D)
-                : site().getY() - 64.0D;
+        double bottom =
+                minecraft != null && minecraft.level != null
+                        ? Math.min(site().getY() - 1.0D, minecraft.level.getMinBuildHeight() + 5.0D)
+                        : site().getY() - 64.0D;
         view.scene(radius, top, bottom);
         StationState state = stationState();
         LidarView.Fronts fronts =
                 state.surveying()
                         ? new LidarView.Fronts(
-                                front(SeismicStationMenu.DATA_FRONT, SeismicStationMenu.DATA_RADIUS),
-                                front(SeismicStationMenu.DATA_CAVE_FRONT, SeismicStationMenu.DATA_CAVE_RADIUS),
+                                front(
+                                        SeismicStationMenu.DATA_FRONT,
+                                        SeismicStationMenu.DATA_RADIUS),
+                                front(
+                                        SeismicStationMenu.DATA_CAVE_FRONT,
+                                        SeismicStationMenu.DATA_CAVE_RADIUS),
                                 menu.value(SeismicStationMenu.DATA_RADIUS),
                                 menu.value(SeismicStationMenu.DATA_CAVE_RADIUS))
                         : LidarView.Fronts.NONE;
@@ -1197,9 +1235,11 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
                 pointRevision());
         boolean empty = map.objects().isEmpty() && map.sampleCount() == 0;
         if (empty) {
-            Component hint = text(
-                    state.surveying() || !view.pointsReady() ? "view.waiting"
-                            : !map.coverage().isEmpty() ? "view.no_echoes" : "view.empty");
+            Component hint =
+                    text(
+                            state.surveying() || !view.pointsReady()
+                                    ? "view.waiting"
+                                    : !map.coverage().isEmpty() ? "view.no_echoes" : "view.empty");
             List<String> parts = TextFit.wrap(hint.getString(), rect.width() - 16, measure);
             int lineHeight = font.lineHeight + 2;
             int y = rect.centerY() - parts.size() * lineHeight / 2;
@@ -1212,9 +1252,12 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     }
 
     private List<LidarView.Mark> marks() {
-        return marks(SeismicScanPresentation.frameRadius(
-                menu.value(SeismicStationMenu.DATA_RADIUS), site().getX() + 0.5D,
-                site().getZ() + 0.5D, map().coverage()));
+        return marks(
+                SeismicScanPresentation.frameRadius(
+                        menu.value(SeismicStationMenu.DATA_RADIUS),
+                        site().getX() + 0.5D,
+                        site().getZ() + 0.5D,
+                        map().coverage()));
     }
 
     /** Physical equipment is only charted once the player has seen it. */
@@ -1227,15 +1270,24 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             double dx = point.mapX() - site().getX() - 0.5D;
             double dz = point.mapZ() - site().getZ() - 0.5D;
             if (dx * dx + dz * dz <= radius * radius) {
-                marks.add(new LidarView.Mark(point.mapX(), point.center().getY() + 0.5D,
-                        point.mapZ(), 0xFF000000 | point.kind().rgb(), 4, true));
+                marks.add(
+                        new LidarView.Mark(
+                                point.mapX(),
+                                point.center().getY() + 0.5D,
+                                point.mapZ(),
+                                0xFF000000 | point.kind().rgb(),
+                                4,
+                                true));
             }
         }
         SeismicSurveyListPayload list = list();
         if (list == null) return marks;
         for (SeismicSurveyListPayload.Hole hole : list.boreholes()) {
-            if (seen.stream().noneMatch(p -> p.kind() == SeismicMapPoint.Kind.DIRECTIONAL
-                    && p.center().equals(hole.top()))) continue;
+            if (seen.stream()
+                    .noneMatch(
+                            p ->
+                                    p.kind() == SeismicMapPoint.Kind.DIRECTIONAL
+                                            && p.center().equals(hole.top()))) continue;
             for (int y = hole.top().getY(); y >= hole.bottomY(); y -= 3) {
                 boolean ore =
                         hole.ore().isPresent() && y <= hole.oreTopY() && y >= hole.oreBottomY();
@@ -1346,8 +1398,10 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
         if (sidebarMaxScroll > 0 && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             VerticalScrollbar bar = sidebarBar();
             if (bar.track().contains(mouseX, mouseY)) {
-                sidebarDragOffset = bar.thumb().contains(mouseX, mouseY)
-                        ? mouseY - bar.thumb().y() : bar.thumb().height() / 2.0D;
+                sidebarDragOffset =
+                        bar.thumb().contains(mouseX, mouseY)
+                                ? mouseY - bar.thumb().y()
+                                : bar.thumb().height() / 2.0D;
                 sidebarScroll = bar.scrollAt(mouseY - sidebarDragOffset);
                 applyLayout();
                 return true;
@@ -1694,7 +1748,12 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             second.visible = visible;
             if (stacked(rect.width())) {
                 first.setRectangle(rect.width(), BUTTON_HEIGHT, rect.x(), rect.y());
-                Rect lower = new Rect(rect.x(), rect.y() + BUTTON_HEIGHT + GAP, rect.width(), BUTTON_HEIGHT);
+                Rect lower =
+                        new Rect(
+                                rect.x(),
+                                rect.y() + BUTTON_HEIGHT + GAP,
+                                rect.width(),
+                                BUTTON_HEIGHT);
                 second.setRectangle(lower.width(), lower.height(), lower.x(), lower.y());
                 first.visible = visible && sidebarContent.overlaps(rect.withHeight(BUTTON_HEIGHT));
                 second.visible = visible && sidebarContent.overlaps(lower);
@@ -1767,7 +1826,13 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
     /** Increasing the slider trades coverage for finer sampled map cells. */
     private final class PresetSlider extends AbstractSliderButton {
         private PresetSlider() {
-            super(0, 0, 10, BUTTON_HEIGHT, Component.empty(), SurveyPreset.sliderPosition(lastPreset));
+            super(
+                    0,
+                    0,
+                    10,
+                    BUTTON_HEIGHT,
+                    Component.empty(),
+                    SurveyPreset.sliderPosition(lastPreset));
             updateMessage();
         }
 
@@ -1788,8 +1853,12 @@ public final class SeismicStationScreen extends AbstractContainerScreen<SeismicS
             List<SurveyPreset> presets = presets();
             SurveyPreset preset = presets.get(Math.min(index(), presets.size() - 1));
             setMessage(text("preset.slider", text("preset.name." + index())));
-            setTooltip(Tooltip.create(text("preset.hint", preset.radius(),
-                    SurveyText.number(preset.cellSize(level()), 1))));
+            setTooltip(
+                    Tooltip.create(
+                            text(
+                                    "preset.hint",
+                                    preset.radius(),
+                                    SurveyText.number(preset.cellSize(level()), 1))));
         }
 
         @Override

@@ -1,8 +1,8 @@
 package dev.world.level.levelgen;
 
-import dev.config.OreVeinSizes;
 import dev.OresAndDrillsMod;
 import dev.config.OreDepositConfig;
+import dev.config.OreVeinSizes;
 import dev.registry.ModBlockTags;
 import java.util.ArrayList;
 import java.util.Comparator;

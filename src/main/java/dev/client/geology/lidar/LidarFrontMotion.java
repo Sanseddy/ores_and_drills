@@ -17,8 +17,8 @@ final class LidarFrontMotion {
         if (now < since || committed < target) {
             reset(now);
         }
-        double current = from + (target - from)
-                * Math.clamp((now - since) / BLEND_TICKS, 0.0F, 1.0F);
+        double current =
+                from + (target - from) * Math.clamp((now - since) / BLEND_TICKS, 0.0F, 1.0F);
         if (committed != target) {
             from = current;
             target = committed;

@@ -1,12 +1,12 @@
 package dev.client;
 
 import dev.OresAndDrillsMod;
-import dev.client.drill.DrillDiagnostics;
 import dev.client.drill.CustomDrillInfoOptions;
 import dev.client.drill.CustomDrillInfoPanel;
-import dev.drill.custom.CustomDrillDebugMenu;
+import dev.client.drill.DrillDiagnostics;
 import dev.client.geology.VanillaUi;
 import dev.client.geology.layout.Rect;
+import dev.drill.custom.CustomDrillDebugMenu;
 import dev.network.FluidTankClickPayload;
 import dev.world.block.entity.AbstractDrillBlockEntity;
 import dev.world.inventory.AbstractEnergyDrillMenu;
@@ -18,8 +18,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
@@ -286,22 +286,37 @@ public abstract class AbstractEnergyDrillScreen
             // If a narrow window cannot fit the panel on the right, reserve its width here,
             // once during layout, instead of shifting the inventory when the tab opens.
             leftPos = Math.max(0, Math.min(leftPos, width - mainWidth - MODULE_PANEL_WIDTH));
-            modulesButton = addRenderableWidget(new ModuleIconButton(
-                    leftPos + mainWidth - MODULE_BUTTON_FROM_RIGHT, topPos + MODULE_BUTTON_Y));
+            modulesButton =
+                    addRenderableWidget(
+                            new ModuleIconButton(
+                                    leftPos + mainWidth - MODULE_BUTTON_FROM_RIGHT,
+                                    topPos + MODULE_BUTTON_Y));
             updateModulesButton();
         }
-        diagnosticHint = addRenderableOnly(DrillDiagnostics.atInventoryLabel(
-                leftPos + mainWidth, topPos + playerInventoryLabelY, this::diagnostics));
+        diagnosticHint =
+                addRenderableOnly(
+                        DrillDiagnostics.atInventoryLabel(
+                                leftPos + mainWidth,
+                                topPos + playerInventoryLabelY,
+                                title,
+                                this::diagnostics));
         infoPanel = null;
         infoMouseButton = -1;
         if (menu instanceof CustomDrillDebugMenu) {
-            addRenderableWidget(Button.builder(CustomDrillInfoPanel.label("button"),
-                    button -> infoPanel = new CustomDrillInfoPanel(font, width, height))
-                    .bounds(leftPos + mainWidth - 68, topPos + playerInventoryLabelY - 5, 48, 14)
-                    .build());
+            addRenderableWidget(
+                    Button.builder(
+                                    CustomDrillInfoPanel.label("button"),
+                                    button ->
+                                            infoPanel =
+                                                    new CustomDrillInfoPanel(font, width, height))
+                            .bounds(
+                                    leftPos + mainWidth - 68,
+                                    topPos + playerInventoryLabelY - 5,
+                                    48,
+                                    14)
+                            .build());
         }
     }
-
 
     private Component moduleButtonText() {
         return menu.areModulesOpen()
@@ -317,8 +332,14 @@ public abstract class AbstractEnergyDrillScreen
 
     private final class ModuleIconButton extends Button {
         ModuleIconButton(int x, int y) {
-            super(x, y, MODULE_BUTTON_WIDTH, MODULE_BUTTON_HEIGHT, moduleButtonText(),
-                    button -> toggleModules(), DEFAULT_NARRATION);
+            super(
+                    x,
+                    y,
+                    MODULE_BUTTON_WIDTH,
+                    MODULE_BUTTON_HEIGHT,
+                    moduleButtonText(),
+                    button -> toggleModules(),
+                    DEFAULT_NARRATION);
         }
 
         @Override
@@ -330,7 +351,11 @@ public abstract class AbstractEnergyDrillScreen
             boolean open = menu.areModulesOpen();
             boolean highlight = isHoveredOrFocused();
             graphics.fill(x, y, x + w, y + h, highlight ? 0xFFE7E7E7 : 0xFF333333);
-            graphics.fill(x + 1, y + 1, x + w - 1, y + h - 1,
+            graphics.fill(
+                    x + 1,
+                    y + 1,
+                    x + w - 1,
+                    y + h - 1,
                     open ? 0xFF496254 : highlight ? 0xFF777777 : 0xFF5A5A5A);
             graphics.fill(x + 1, y + 1, x + w - 2, y + 2, 0xFFAAAAAA);
             int center = x + w / 2;
@@ -341,7 +366,8 @@ public abstract class AbstractEnergyDrillScreen
                 for (int offset = 0; offset < 4; offset++) {
                     int py = peak + offset;
                     graphics.fill(center - offset, py, center - offset + 1, py + 1, color);
-                    if (offset > 0) graphics.fill(center + offset, py, center + offset + 1, py + 1, color);
+                    if (offset > 0)
+                        graphics.fill(center + offset, py, center + offset + 1, py + 1, color);
                 }
             }
         }
@@ -349,8 +375,10 @@ public abstract class AbstractEnergyDrillScreen
 
     private void toggleModules() {
         if (minecraft == null || minecraft.player == null || minecraft.gameMode == null) return;
-        int button = menu.areModulesOpen() ? AbstractEnergyDrillMenu.CLOSE_MODULE_PANEL
-                : AbstractEnergyDrillMenu.OPEN_MODULE_PANEL;
+        int button =
+                menu.areModulesOpen()
+                        ? AbstractEnergyDrillMenu.CLOSE_MODULE_PANEL
+                        : AbstractEnergyDrillMenu.OPEN_MODULE_PANEL;
         if (menu.clickMenuButton(minecraft.player, button)) {
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
             updateModulesButton();
@@ -360,8 +388,12 @@ public abstract class AbstractEnergyDrillScreen
     /** EMI and JEI need only the open panel outside the main window. */
     public List<Rect2i> upgradeExclusionAreas() {
         if (!menu.areModulesOpen()) return List.of();
-        return List.of(new Rect2i(leftPos + mainWidth, topPos + MODULE_PANEL_Y,
-                MODULE_PANEL_WIDTH, MODULE_PANEL_HEIGHT));
+        return List.of(
+                new Rect2i(
+                        leftPos + mainWidth,
+                        topPos + MODULE_PANEL_Y,
+                        MODULE_PANEL_WIDTH,
+                        MODULE_PANEL_HEIGHT));
     }
 
     @Override
@@ -428,8 +460,10 @@ public abstract class AbstractEnergyDrillScreen
     protected boolean hasClickedOutside(
             double mouseX, double mouseY, int guiLeft, int guiTop, int button) {
         for (Rect2i area : upgradeExclusionAreas()) {
-            if (mouseX >= area.getX() && mouseX < area.getX() + area.getWidth()
-                    && mouseY >= area.getY() && mouseY < area.getY() + area.getHeight()) return false;
+            if (mouseX >= area.getX()
+                    && mouseX < area.getX() + area.getWidth()
+                    && mouseY >= area.getY()
+                    && mouseY < area.getY() + area.getHeight()) return false;
         }
         return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, button);
     }
@@ -438,7 +472,8 @@ public abstract class AbstractEnergyDrillScreen
         for (int tank = 0; tank < 2; tank++) {
             int x = tank == 0 ? firstFluidTankX : secondFluidTankX;
             int y = tank == 0 ? firstFluidTankY : secondFluidTankY;
-            if (menu.getFluidCapacity(tank) > 0 && x >= 0
+            if (menu.getFluidCapacity(tank) > 0
+                    && x >= 0
                     && y >= 0
                     && mouseX >= leftPos + x
                     && mouseX < leftPos + x + fluidTankWidth
@@ -565,13 +600,25 @@ public abstract class AbstractEnergyDrillScreen
         graphics.drawString(font, heading, x + 7, y + 6, VanillaUi.TEXT, false);
         for (var slot : menu.slots) {
             if (menu.isModuleSlot(slot.index)) {
-                VanillaUi.inset(graphics, new Rect(leftPos + slot.x, topPos + slot.y, 16, 16), 0xFF8B8B8B);
+                VanillaUi.inset(
+                        graphics, new Rect(leftPos + slot.x, topPos + slot.y, 16, 16), 0xFF8B8B8B);
             }
         }
-        drawModuleStat(graphics, x, y + 37, DrillDiagnostics.label("modules_speed", "Speed"), menu.getModuleSpeedPercent());
-        drawModuleStat(graphics, x, y + 48, Component.literal("FE/t"), menu.getModuleEnergyPercent());
+        drawModuleStat(
+                graphics,
+                x,
+                y + 37,
+                DrillDiagnostics.label("modules_speed", "Speed"),
+                menu.getModuleSpeedPercent());
+        drawModuleStat(
+                graphics, x, y + 48, Component.literal("FE/t"), menu.getModuleEnergyPercent());
         if (menu.supportsProductivityModules()) {
-            drawModuleStat(graphics, x, y + 59, DrillDiagnostics.label("modules_yield", "Yield"), menu.getProductivityPercent());
+            drawModuleStat(
+                    graphics,
+                    x,
+                    y + 59,
+                    DrillDiagnostics.label("modules_yield", "Yield"),
+                    menu.getProductivityPercent());
         }
     }
 
@@ -591,33 +638,11 @@ public abstract class AbstractEnergyDrillScreen
         List<Component> special = menu.getUiDiagnostics();
         if (!special.isEmpty()) return special;
         List<Component> lines = new ArrayList<>();
+        lines.add(DrillDiagnostics.status(menu.getWorkStatusId(), false));
         if (menu.getModuleSlotCount() > 0) {
-            lines.add(
-                    DrillDiagnostics.label(
-                            "effects",
-                            "Speed %s%% | Energy %s%%",
-                            signed(menu.getModuleSpeedPercent()),
-                            signed(menu.getModuleEnergyPercent())));
+            lines.add(DrillDiagnostics.speed(menu.getMiningSpeed(), menu.getSpeedBonusPercent()));
         }
-        lines.add(
-                DrillDiagnostics.label(
-                        "productivity",
-                        "Productivity %s%% | Bar %s%%",
-                        signed(menu.getProductivityPercent()),
-                        menu.getProductivityProgressPercent()));
-        for (int tank = 0; tank < 2; tank++) {
-            if (menu.getFluidCapacity(tank) > 0) {
-                FluidStack fluid = menu.getFluidForRender(tank);
-                lines.add(
-                        DrillDiagnostics.label(
-                                "tank",
-                                "Tank %s: %s (%s/%s mB)",
-                                tank + 1,
-                                fluid.isEmpty() ? DrillDiagnostics.label("none", "empty") : fluid.getHoverName(),
-                                menu.getFluidAmount(tank),
-                                menu.getFluidCapacity(tank)));
-            }
-        }
+        lines.add(DrillDiagnostics.productivity(menu.getProductivityPercent()));
         return lines;
     }
 
@@ -630,7 +655,11 @@ public abstract class AbstractEnergyDrillScreen
             return;
         }
 
-        int frame = Math.clamp(menu.getAnimationFrame(), 0, AbstractDrillBlockEntity.GUI_ANIMATION_FRAME_COUNT - 1);
+        int frame =
+                Math.clamp(
+                        menu.getAnimationFrame(),
+                        0,
+                        AbstractDrillBlockEntity.GUI_ANIMATION_FRAME_COUNT - 1);
         guiGraphics.blit(
                 DRILL_ICON_TEXTURE,
                 leftPos + drillIconX,
@@ -782,8 +811,10 @@ public abstract class AbstractEnergyDrillScreen
             guiGraphics.renderTooltip(
                     font,
                     menu.supportsProductivityModules()
-                            ? DrillDiagnostics.label("module_slot", "Speed, efficiency or productivity module")
-                            : DrillDiagnostics.label("module_slot_basic", "Speed or efficiency module"),
+                            ? DrillDiagnostics.label(
+                                    "module_slot", "Speed, efficiency or productivity module")
+                            : DrillDiagnostics.label(
+                                    "module_slot_basic", "Speed or efficiency module"),
                     mouseX,
                     mouseY);
             return true;
@@ -803,14 +834,6 @@ public abstract class AbstractEnergyDrillScreen
                                         PRODUCTIVITY_TOOLTIP_KEY + ".rate",
                                         menu.getProductivityPercent()))
                         .withStyle(ChatFormatting.GRAY));
-        int pendingBonus = menu.getPendingBonusCycles();
-        if (pendingBonus > 0) {
-            lines.add(
-                    plainTooltip(
-                                    Component.translatable(
-                                            PRODUCTIVITY_TOOLTIP_KEY + ".pending", pendingBonus))
-                            .withStyle(ChatFormatting.LIGHT_PURPLE));
-        }
         return lines;
     }
 
@@ -840,7 +863,8 @@ public abstract class AbstractEnergyDrillScreen
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        int titleWidth = modulesButton == null ? mainWidth - 16 : mainWidth - MODULE_BUTTON_FROM_RIGHT - 11;
+        int titleWidth =
+                modulesButton == null ? mainWidth - 16 : mainWidth - MODULE_BUTTON_FROM_RIGHT - 11;
         DrillDiagnostics.drawTitle(guiGraphics, font, title, titleWidth);
         guiGraphics.drawString(
                 font, playerInventoryTitle, 8, playerInventoryLabelY, 0x404040, false);

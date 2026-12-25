@@ -106,10 +106,12 @@ public final class LidarViewerScreen extends Screen {
         int y = side.y();
         modeButton =
                 addRenderableWidget(
-                        Button.builder(modeText(), b -> {
-                                    mode = mode.next();
-                                    refreshActions();
-                                })
+                        Button.builder(
+                                        modeText(),
+                                        b -> {
+                                            mode = mode.next();
+                                            refreshActions();
+                                        })
                                 .bounds(side.x(), y, side.width(), 20)
                                 .tooltip(Tooltip.create(SurveyText.text("display.hint")))
                                 .build());
@@ -195,8 +197,10 @@ public final class LidarViewerScreen extends Screen {
                 index = i;
             }
         }
-        index = index < 0 ? (direction < 0 ? objects.size() - 1 : 0)
-                : Math.floorMod(index + direction, objects.size());
+        index =
+                index < 0
+                        ? (direction < 0 ? objects.size() - 1 : 0)
+                        : Math.floorMod(index + direction, objects.size());
         selected = objects.get(index).id();
         selectionEpoch = map().epoch();
         detailsScroll = 0;
@@ -241,8 +245,8 @@ public final class LidarViewerScreen extends Screen {
     }
 
     private Component modeText() {
-        return SurveyText.text("display",
-                SurveyText.text("display." + mode.name().toLowerCase(Locale.ROOT)));
+        return SurveyText.text(
+                "display", SurveyText.text("display." + mode.name().toLowerCase(Locale.ROOT)));
     }
 
     private void refreshActions() {
@@ -263,14 +267,24 @@ public final class LidarViewerScreen extends Screen {
         Rect panel = panel();
         VanillaUi.panel(graphics, panel);
         graphics.drawString(
-                font, TextFit.ellipsize(title.getString(), Math.max(0, panel.width() - 32), measure),
-                panel.x() + 7, panel.y() + 6, VanillaUi.TEXT, false);
+                font,
+                TextFit.ellipsize(title.getString(), Math.max(0, panel.width() - 32), measure),
+                panel.x() + 7,
+                panel.y() + 6,
+                VanillaUi.TEXT,
+                false);
         Rect rect = viewRect();
         VanillaUi.inset(graphics, rect, 0xFF06090E);
         Scene current = scene.get();
         view.scene(current.radius(), current.top(), current.bottom());
         view.render(
-                graphics, font, rect, map(), mode, LidarView.Fronts.NONE, marks.get(),
+                graphics,
+                font,
+                rect,
+                map(),
+                mode,
+                LidarView.Fronts.NONE,
+                marks.get(),
                 object() == null ? -1 : selected);
         renderDetails(graphics, current);
         Component status =

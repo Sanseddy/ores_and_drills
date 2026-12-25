@@ -31,7 +31,9 @@ public final class DrillWaterGameTests {
             if (!cells.contains(cell.below()))
                 world.setBlock(cell.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
         }
-        world.setBlock(origin, drill.defaultBlockState().setValue(AbstractDrillBlock.FACING, facing),
+        world.setBlock(
+                origin,
+                drill.defaultBlockState().setValue(AbstractDrillBlock.FACING, facing),
                 Block.UPDATE_ALL);
         structure.placeParts(world, origin, facing);
         helper.assertTrue(structure.isComplete(world, origin, facing), "Fixture incomplete");
@@ -46,16 +48,25 @@ public final class DrillWaterGameTests {
                 sources.add(source);
             }
         }
-        helper.runAfterDelay(20, () -> {
-            helper.assertTrue(structure.isComplete(world, origin, facing), "Water dismantled the drill");
-            for (BlockPos cell : cells)
-                helper.assertTrue(world.getFluidState(cell).isEmpty(), "Dry housing flooded at " + cell);
-            for (BlockPos source : sources)
-                world.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            BlockPos part = cells.stream().filter(p -> !p.equals(origin)).findFirst().orElseThrow();
-            world.destroyBlock(part, false);
-            helper.assertTrue(world.getBlockState(origin).isAir(), "Intentional disassembly no longer works");
-            helper.succeed();
-        });
+        helper.runAfterDelay(
+                20,
+                () -> {
+                    helper.assertTrue(
+                            structure.isComplete(world, origin, facing),
+                            "Water dismantled the drill");
+                    for (BlockPos cell : cells)
+                        helper.assertTrue(
+                                world.getFluidState(cell).isEmpty(),
+                                "Dry housing flooded at " + cell);
+                    for (BlockPos source : sources)
+                        world.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    BlockPos part =
+                            cells.stream().filter(p -> !p.equals(origin)).findFirst().orElseThrow();
+                    world.destroyBlock(part, false);
+                    helper.assertTrue(
+                            world.getBlockState(origin).isAir(),
+                            "Intentional disassembly no longer works");
+                    helper.succeed();
+                });
     }
 }

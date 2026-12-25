@@ -57,6 +57,7 @@ public final class OresAndDrillsMod {
         dev.registry.ModRecipes.SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(dev.drill.custom.CustomDrillRegistration::registerCapabilities);
+        dev.drill.custom.CustomDrillKinetics.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(dev.drill.custom.CustomDrillProfiles::registerReload);
         NeoForge.EVENT_BUS.addListener(dev.drill.custom.CustomDrillProfiles::clearOnStop);
         modEventBus.addListener(ModCapabilities::register);

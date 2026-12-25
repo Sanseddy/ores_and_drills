@@ -43,7 +43,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One controller for the eight-cell body. Legacy single blocks remain valid in old worlds. */
 public final class ExplorationDrillBlock extends AbstractDrillBlock {
-    public static final MapCodec<ExplorationDrillBlock> CODEC = simpleCodec(ExplorationDrillBlock::new);
+    public static final MapCodec<ExplorationDrillBlock> CODEC =
+            simpleCodec(ExplorationDrillBlock::new);
     public static final BooleanProperty BODY = BooleanProperty.create("body");
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
     public static final IntegerProperty LEVEL =
@@ -86,29 +87,38 @@ public final class ExplorationDrillBlock extends AbstractDrillBlock {
         Integer level = context.getItemInHand().get(ModDataComponents.SCANNER_LEVEL);
         Integer analyzer = context.getItemInHand().get(ModDataComponents.ANALYZER_LEVEL);
         BlockState state = super.getStateForPlacement(context);
-        return state == null ? null : state.setValue(BODY, true)
-                .setValue(LEVEL, level == null ? 0 : ScannerUpgrade.clamp(level))
-                .setValue(ANALYZER, analyzer == null ? 0 : CaveAnalyzer.clamp(analyzer));
+        return state == null
+                ? null
+                : state.setValue(BODY, true)
+                        .setValue(LEVEL, level == null ? 0 : ScannerUpgrade.clamp(level))
+                        .setValue(ANALYZER, analyzer == null ? 0 : CaveAnalyzer.clamp(analyzer));
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(
+            Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         // The kit commits the entire structure in BlockItem.placeBlock before vanilla consumes it.
     }
 
     @Override
-    public boolean hasStructure(BlockState state) { return state.getValue(BODY); }
+    public boolean hasStructure(BlockState state) {
+        return state.getValue(BODY);
+    }
 
     @Override
-    protected boolean isPlacingStructure(Level level) { return ExplorationDrillPlacement.isPlacing(level); }
+    protected boolean isPlacingStructure(Level level) {
+        return ExplorationDrillPlacement.isPlacing(level);
+    }
 
     @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape getShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return hasStructure(state) ? super.getShape(state, level, pos, ctx) : SHAPE;
     }
 
     @Override
-    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+    protected VoxelShape getCollisionShape(
+            BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return hasStructure(state) ? super.getCollisionShape(state, level, pos, ctx) : SHAPE;
     }
 
@@ -118,10 +128,13 @@ public final class ExplorationDrillBlock extends AbstractDrillBlock {
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
 
     static InteractionResult openMenu(Level level, BlockPos pos, Player player) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
+        if (!level.isClientSide
+                && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof ExplorationDrillBlockEntity drill
                 && usable(level, pos, drill.getBlockState())) {
             ExplorationDrillMenu.open(serverPlayer, drill);
@@ -140,15 +153,28 @@ public final class ExplorationDrillBlock extends AbstractDrillBlock {
         return structure.isComplete(level, pos, rear);
     }
 
-    static ItemInteractionResult installModule(ItemStack stack, Level level, BlockPos origin, Player player) {
-        return UpgradeModuleItem.install(stack, level, origin, player,
+    static ItemInteractionResult installModule(
+            ItemStack stack, Level level, BlockPos origin, Player player) {
+        return UpgradeModuleItem.install(
+                stack,
+                level,
+                origin,
+                player,
                 level.getBlockEntity(origin) instanceof ExplorationDrillBlockEntity drill
-                        && usable(level, origin, drill.getBlockState()) ? drill : null);
+                                && usable(level, origin, drill.getBlockState())
+                        ? drill
+                        : null);
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
-            BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack,
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            InteractionHand hand,
+            BlockHitResult hit) {
         return installModule(stack, level, pos, player);
     }
 
@@ -179,8 +205,9 @@ public final class ExplorationDrillBlock extends AbstractDrillBlock {
         tooltip.add(
                 Component.translatable("tooltip.ores_and_drills.exploration_drill.desc")
                         .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.ores_and_drills.exploration_drill.body")
-                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(
+                Component.translatable("tooltip.ores_and_drills.exploration_drill.body")
+                        .withStyle(ChatFormatting.GRAY));
         Integer level = stack.get(ModDataComponents.SCANNER_LEVEL);
         tooltip.add(
                 Component.translatable(

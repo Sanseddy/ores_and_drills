@@ -17,7 +17,8 @@ final class SeismicSurfaceWave {
 
     void render(SeismicStationBlockEntity station) {
         long impact = station.surfaceWaveAt();
-        if (impact == Long.MIN_VALUE || !(station.getLevel() instanceof ClientLevel level)
+        if (impact == Long.MIN_VALUE
+                || !(station.getLevel() instanceof ClientLevel level)
                 || consumed.getOrDefault(station, Long.MIN_VALUE) == impact) {
             return;
         }
@@ -37,14 +38,16 @@ final class SeismicSurfaceWave {
         if (ground.isAir()) {
             return;
         }
-        int count = switch (client.options.particles().get()) {
-            case ALL -> 48;
-            case DECREASED -> 30;
-            case MINIMAL -> 16;
-        };
+        int count =
+                switch (client.options.particles().get()) {
+                    case ALL -> 48;
+                    case DECREASED -> 30;
+                    case MINIMAL -> 16;
+                };
         for (int i = 0; i < count; i++) {
             double angle = (i + 0.18D * (i % 3)) * (2.0D * Math.PI / count);
-            client.particleEngine.add(new Debris(level, center, surface, ground, angle, (int) elapsed));
+            client.particleEngine.add(
+                    new Debris(level, center, surface, ground, angle, (int) elapsed));
         }
     }
 
@@ -60,10 +63,23 @@ final class SeismicSurfaceWave {
         private final double dx;
         private final double dz;
 
-        Debris(ClientLevel level, BlockPos center, BlockPos surface, BlockState ground,
-                double angle, int elapsed) {
-            super(level, center.getX() + 0.5D, center.getY() + 0.08D, center.getZ() + 0.5D,
-                    0.0D, 0.0D, 0.0D, ground, surface);
+        Debris(
+                ClientLevel level,
+                BlockPos center,
+                BlockPos surface,
+                BlockState ground,
+                double angle,
+                int elapsed) {
+            super(
+                    level,
+                    center.getX() + 0.5D,
+                    center.getY() + 0.08D,
+                    center.getZ() + 0.5D,
+                    0.0D,
+                    0.0D,
+                    0.0D,
+                    ground,
+                    surface);
             centerX = center.getX() + 0.5D;
             centerZ = center.getZ() + 0.5D;
             groundY = center.getY() + 0.08D;

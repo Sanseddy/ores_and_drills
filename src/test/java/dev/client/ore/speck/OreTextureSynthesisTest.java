@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class OreTextureSynthesisTest {
     @Test
     void nestedContoursBecomeDistinctGrainsWithoutChangingThePaletteHistogram() {
-        for (int size : new int[]{16, 32}) {
+        for (int size : new int[] {16, 32}) {
             int[] pixels = new int[size * size];
             int[] palette = {0xFF403020, 0xFFA09080, 0xFF605040};
             for (int y = 0; y < size; y++) {
@@ -30,7 +30,9 @@ class OreTextureSynthesisTest {
             for (int variant = 0; variant < copies.length; variant++) {
                 ArgbImage result = OreTextureSynthesis.synthesize(source, 87L, variant);
                 copies[variant] = result.pixels();
-                assertArrayEquals(result.pixels(), OreTextureSynthesis.synthesize(source, 87L, variant).pixels());
+                assertArrayEquals(
+                        result.pixels(),
+                        OreTextureSynthesis.synthesize(source, 87L, variant).pixels());
                 int[] histogram = result.pixels().clone();
                 Arrays.sort(histogram);
                 assertArrayEquals(expected, histogram);
@@ -40,7 +42,8 @@ class OreTextureSynthesisTest {
                     for (int i = 0; i < pixels.length; i++) {
                         if (copies[other][i] != result.pixels()[i]) difference++;
                     }
-                    assertTrue(difference >= pixels.length * 0.30D, "Reused almost identical grain");
+                    assertTrue(
+                            difference >= pixels.length * 0.30D, "Reused almost identical grain");
                 }
             }
         }

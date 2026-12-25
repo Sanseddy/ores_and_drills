@@ -1,0 +1,56 @@
+{
+  "name": "Render type runtime test",
+  "width": 2,
+  "depth": 2,
+  "height": 2,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 40,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "component_slots": {"head": 1, "module": 2},
+  "components": {
+    "glass_tip": {
+      "item": "minecraft:diamond",
+      "slot": "head",
+      "max_installed": 1,
+      "visual": {
+        "priority": 10,
+        "render_type": "translucent",
+        "texture": "minecraft:textures/block/glass.png"
+      },
+      "tooltip": "Glass tip"
+    },
+    "accent_module": {
+      "item": "minecraft:amethyst_shard",
+      "slot": "module",
+      "max_installed": 1,
+      "visual": {
+        "priority": 30,
+        "texture": "minecraft:textures/block/gold_block.png"
+      },
+      "tooltip": "Accent module"
+    },
+    "solid_module": {
+      "item": "minecraft:gold_ingot",
+      "slot": "module",
+      "max_installed": 1,
+      "visual": {
+        "priority": 20,
+        "render_type": "solid",
+        "texture": "minecraft:textures/block/iron_block.png"
+      },
+      "tooltip": "Solid module"
+    }
+  },
+  "appearance": {
+    "collision": "solid",
+    "render_type": "cutout_mipped",
+    "model": "ores_and_drills:geo/burner_mining_drill.geo.json",
+    "texture": "minecraft:textures/block/diamond_block.png",
+    "animations": "ores_and_drills:animations/custom_drill_empty.animation.json"
+  }
+}

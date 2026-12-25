@@ -20,7 +20,8 @@ public final class CustomDrillInfoOptions {
         builder.push("diagnostic_rows");
         VALUES = new ModConfigSpec.BooleanValue[ROWS.length];
         for (InfoRow row : ROWS) {
-            VALUES[row.ordinal()] = builder.define(row.name().toLowerCase(java.util.Locale.ROOT), true);
+            VALUES[row.ordinal()] =
+                    builder.define(row.name().toLowerCase(java.util.Locale.ROOT), true);
         }
         builder.pop();
         SPEC = builder.build();

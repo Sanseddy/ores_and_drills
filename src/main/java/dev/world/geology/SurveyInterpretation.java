@@ -39,7 +39,8 @@ public final class SurveyInterpretation {
             Set<Long> deposits,
             List<OreSignature> table,
             String focusOre) {
-        Set<String> focusOres = ScannerUpgrade.namesOres(input.level()) ? OreFocus.decode(focusOre) : Set.of();
+        Set<String> focusOres =
+                ScannerUpgrade.namesOres(input.level()) ? OreFocus.decode(focusOre) : Set.of();
         boolean focused = !focusOres.isEmpty();
         boolean regional = input.mode() == SurveyMode.REGIONAL;
         int targetLimit = regional ? MAXIMUM_REGIONAL_TARGETS : SurveyAnomalies.MAXIMUM_ANOMALIES;
@@ -97,9 +98,12 @@ public final class SurveyInterpretation {
             double measuredY = pick.depth();
             double[] truth = truth(body, source, anomaly);
             OreIdentification.Precision precision =
-                    OreIdentification.Precision.field(level, anomaly.intensity(), input.pixelSize());
-            double depthSigma = Math.hypot(input.binHeight() / Math.sqrt(12.0D),
-                    Math.max(1.0D, input.datumY() - measuredY) * depthError);
+                    OreIdentification.Precision.field(
+                            level, anomaly.intensity(), input.pixelSize());
+            double depthSigma =
+                    Math.hypot(
+                            input.binHeight() / Math.sqrt(12.0D),
+                            Math.max(1.0D, input.datumY() - measuredY) * depthError);
             OreIdentification.Observation observation =
                     OreIdentification.measure(
                             truth,
@@ -121,12 +125,15 @@ public final class SurveyInterpretation {
             if (!ScannerUpgrade.namesOres(level)) {
                 result = result.byCategory();
             }
-            List<OreIdentification.Candidate> baseline = regional
-                    ? regionalCandidates(result)
-                    : result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates();
-            List<OreIdentification.Candidate> priority = focused
-                    ? priorityCandidates(result, focusOres, regional && !pick.weak(), candidateLimit)
-                    : List.of();
+            List<OreIdentification.Candidate> baseline =
+                    regional
+                            ? regionalCandidates(result)
+                            : result.top(MAXIMUM_CANDIDATES, MINIMUM_PROBABILITY).candidates();
+            List<OreIdentification.Candidate> priority =
+                    focused
+                            ? priorityCandidates(
+                                    result, focusOres, regional && !pick.weak(), candidateLimit)
+                            : List.of();
             // The normal report is still produced, even if its ore is not on the priority list.
             // A weaker coherent echo or an extra target can only enter with a credible match.
             if (!ordinary && priority.isEmpty()) continue;
@@ -137,17 +144,25 @@ public final class SurveyInterpretation {
             for (OreIdentification.Candidate candidate : shortlist) {
                 candidates.add(SurveyTarget.Candidate.of(candidate));
             }
-            (ordinary ? targets : extra).add(
-                    geometry(
-                            input,
-                            anomaly,
-                            pick.coherent() ? null : body,
-                            key,
-                            depthKnown ? measuredY : Double.NaN,
-                            depthError,
-                            velocityError,
-                            candidates,
-                            result.oreProbability()));
+            // A coherent echo hidden under a stronger unrelated map echo is only a measured
+            // footprint; when its map pixel belongs to the same deposit, resolve its geometry.
+            SubsurfaceBody shape = body;
+            if (pick.coherent() && body != null) {
+                int mapped = output.sources()[pick.pixel()];
+                if (mapped < 0 || input.bodies().get(mapped).key() != key) shape = null;
+            }
+            (ordinary ? targets : extra)
+                    .add(
+                            geometry(
+                                    input,
+                                    anomaly,
+                                    shape,
+                                    key,
+                                    depthKnown ? measuredY : Double.NaN,
+                                    depthError,
+                                    velocityError,
+                                    candidates,
+                                    result.oreProbability()));
         }
         if (focused) {
             targets.addAll(extra);
@@ -164,14 +179,22 @@ public final class SurveyInterpretation {
             OreIdentification.Result result, Set<String> ores, boolean regional, int limit) {
         double bestEvidence = bestOreEvidence(result);
         return result.candidates().stream()
-                .filter(candidate -> candidate.ore() != null && ores.contains(candidate.oreId())
-                        && (credibleFocus(result, candidate, bestEvidence)
-                                || regional && credibleRegional(result, candidate, bestEvidence)))
-                .limit(limit).toList();
+                .filter(
+                        candidate ->
+                                candidate.ore() != null
+                                        && ores.contains(candidate.oreId())
+                                        && (credibleFocus(result, candidate, bestEvidence)
+                                                || regional
+                                                        && credibleRegional(
+                                                                result, candidate, bestEvidence)))
+                .limit(limit)
+                .toList();
     }
 
     private static List<OreIdentification.Candidate> combineCandidates(
-            List<OreIdentification.Candidate> ordinary, List<OreIdentification.Candidate> priority, int limit) {
+            List<OreIdentification.Candidate> ordinary,
+            List<OreIdentification.Candidate> priority,
+            int limit) {
         if (priority.isEmpty()) return ordinary;
         List<OreIdentification.Candidate> shortlist = new ArrayList<>();
         // A faint priority match must not erase the strongest ordinary explanation.
@@ -182,7 +205,8 @@ public final class SurveyInterpretation {
                 if (!shortlist.contains(candidate)) shortlist.add(candidate);
             }
         }
-        shortlist.sort(Comparator.comparingDouble(OreIdentification.Candidate::probability).reversed());
+        shortlist.sort(
+                Comparator.comparingDouble(OreIdentification.Candidate::probability).reversed());
         return shortlist;
     }
 
@@ -214,8 +238,7 @@ public final class SurveyInterpretation {
                 && evidence >= result.oreProbability();
     }
 
-    private static boolean depositPick(
-            Pick pick, SurveyInput input, Set<Long> deposits) {
+    private static boolean depositPick(Pick pick, SurveyInput input, Set<Long> deposits) {
         return pick.source() >= 0 && deposits.contains(input.bodies().get(pick.source()).key());
     }
 
@@ -229,12 +252,12 @@ public final class SurveyInterpretation {
 
     /** A weak echo needs a complete patch of like-signed samples at the same measured depth. */
     static boolean hasCoherentPatch(float[] volume, int resolution, int bins, int pixel, int bin) {
-        return hasCoherentPatch(volume, resolution, bins, pixel, bin,
-                SeismicForwardModel.MINIMUM_COHERENT_ECHO);
+        return hasCoherentPatch(
+                volume, resolution, bins, pixel, bin, SeismicForwardModel.MINIMUM_COHERENT_ECHO);
     }
 
-    static boolean hasCoherentPatch(float[] volume, int resolution, int bins, int pixel, int bin,
-                                    float threshold) {
+    static boolean hasCoherentPatch(
+            float[] volume, int resolution, int bins, int pixel, int bin, float threshold) {
         float peak = volume[pixel * bins + bin];
         float sign = Math.signum(peak);
         if (!(peak * sign >= threshold)) return false;
@@ -260,7 +283,9 @@ public final class SurveyInterpretation {
     private static final int[] PATCH_OFFSETS = {-1, 1};
 
     private static List<Pick> coherentPicks(
-            SurveyInput input, SeismicForwardModel.Output output, Set<Long> deposits,
+            SurveyInput input,
+            SeismicForwardModel.Output output,
+            Set<Long> deposits,
             boolean includeWeak) {
         int[] sources = output.depthSources();
         if (sources.length == 0 || deposits.isEmpty()) return List.of();
@@ -283,12 +308,23 @@ public final class SurveyInterpretation {
             if (source < 0 || !mineral[source]) continue;
             int previous = best[source];
             boolean ordinary = hasCoherentPatch(volume, resolution, bins, cell / bins, cell % bins);
-            if (!ordinary && !(includeWeak && hasCoherentPatch(volume, resolution, bins,
-                    cell / bins, cell % bins, SeismicForwardModel.PRIORITY_COHERENT_ECHO))) continue;
-            boolean previousOrdinary = previous >= 0
-                    && hasCoherentPatch(volume, resolution, bins, previous / bins, previous % bins);
-            if (previous < 0 || ordinary && !previousOrdinary
-                    || ordinary == previousOrdinary && Math.abs(volume[cell]) > Math.abs(volume[previous])) {
+            if (!ordinary
+                    && !(includeWeak
+                            && hasCoherentPatch(
+                                    volume,
+                                    resolution,
+                                    bins,
+                                    cell / bins,
+                                    cell % bins,
+                                    SeismicForwardModel.PRIORITY_COHERENT_ECHO))) continue;
+            boolean previousOrdinary =
+                    previous >= 0
+                            && hasCoherentPatch(
+                                    volume, resolution, bins, previous / bins, previous % bins);
+            if (previous < 0
+                    || ordinary && !previousOrdinary
+                    || ordinary == previousOrdinary
+                            && Math.abs(volume[cell]) > Math.abs(volume[previous])) {
                 best[source] = cell;
             }
         }
@@ -331,8 +367,9 @@ public final class SurveyInterpretation {
             boolean weak = !hasCoherentPatch(volume, resolution, bins, pixel, bin);
             result.add(new Pick(anomaly, pixel, source, depth, true, weak));
         }
-        result.sort(Comparator.comparing(Pick::weak)
-                .thenComparingDouble(pick -> -pick.anomaly().intensity()));
+        result.sort(
+                Comparator.comparing(Pick::weak)
+                        .thenComparingDouble(pick -> -pick.anomaly().intensity()));
         return result;
     }
 

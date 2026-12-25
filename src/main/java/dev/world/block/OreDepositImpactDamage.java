@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
-import java.util.function.LongUnaryOperator;
 import java.util.function.Function;
+import java.util.function.LongUnaryOperator;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,8 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * A verified wall contact can chip the nearby outline of a physical ore vein without dropping
- * items. The opposite edge, the inner layers and ore outside the body are not affected.
- * A stronger sample of the same crash spends only its additional share in the first contact area.
+ * items. The opposite edge, the inner layers and ore outside the body are not affected. A stronger
+ * sample of the same crash spends only its additional share in the first contact area.
  */
 public final class OreDepositImpactDamage {
     /** Long enough that a crash and the bounces right after it usually count as one impact. */
@@ -99,10 +99,17 @@ public final class OreDepositImpactDamage {
         LongOpenHashSet footprint = new LongOpenHashSet();
         LongIterator shape = vein.shape().iterator();
         while (shape.hasNext()) footprint.add(column(shape.nextLong()));
-        int[] depths = OreDepositImpactMath.edgeDepths(
-                footprint.toLongArray(), footprint::contains, columns, HORIZONTAL_NEIGHBOURS);
-        OreDepositData.depleteVeinByImpact(level, vein, OreDepositImpactMath.erodeOutline(
-                share, remaining, initial, depths, weights, rolls));
+        int[] depths =
+                OreDepositImpactMath.edgeDepths(
+                        footprint.toLongArray(),
+                        footprint::contains,
+                        columns,
+                        HORIZONTAL_NEIGHBOURS);
+        OreDepositData.depleteVeinByImpact(
+                level,
+                vein,
+                OreDepositImpactMath.erodeOutline(
+                        share, remaining, initial, depths, weights, rolls));
     }
 
     private static double contactWeight(BlockPos pos, LongOpenHashSet contacts) {
@@ -126,7 +133,8 @@ public final class OreDepositImpactDamage {
             for (int y = 1 - radius; y < radius; y++) {
                 for (int z = 1 - radius; z < radius; z++) {
                     int squared = x * x + y * y + z * z;
-                    if (squared < best && contacts.contains(BlockPos.offset(pos.asLong(), x, y, z))) {
+                    if (squared < best
+                            && contacts.contains(BlockPos.offset(pos.asLong(), x, y, z))) {
                         best = squared;
                     }
                 }

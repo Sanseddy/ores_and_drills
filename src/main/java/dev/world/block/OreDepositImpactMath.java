@@ -13,6 +13,7 @@ import java.util.function.LongUnaryOperator;
 public final class OreDepositImpactMath {
     /** Effective braking speed, in blocks per second. */
     public static final double LIGHT_IMPACT_SPEED = 3.0D;
+
     public static final double MEDIUM_IMPACT_SPEED = 6.0D;
     public static final double HEAVY_IMPACT_SPEED = 10.0D;
     public static final double MAX_DAMAGE_SPEED = 18.0D;
@@ -34,9 +35,9 @@ public final class OreDepositImpactMath {
     private OreDepositImpactMath() {}
 
     /**
-     * Estimate the speed stopped along the braking axis, rather than counting all tangential
-     * motion as a hit. Unchanged kinetic speed (turning) and acceleration are not crashes.
-     * A rebound may stop an incoming component, but cannot spend more than that component.
+     * Estimate the speed stopped along the braking axis, rather than counting all tangential motion
+     * as a hit. Unchanged kinetic speed (turning) and acceleration are not crashes. A rebound may
+     * stop an incoming component, but cannot spend more than that component.
      */
     public static double brakingSpeed(
             double x, double y, double z, double nextX, double nextY, double nextZ) {
@@ -70,7 +71,8 @@ public final class OreDepositImpactMath {
             return HEAVY_IMPACT_LOSS + t * (MAX_IMPACT_LOSS - HEAVY_IMPACT_LOSS);
         }
         if (speedLost >= MEDIUM_IMPACT_SPEED) {
-            double t = (speedLost - MEDIUM_IMPACT_SPEED) / (HEAVY_IMPACT_SPEED - MEDIUM_IMPACT_SPEED);
+            double t =
+                    (speedLost - MEDIUM_IMPACT_SPEED) / (HEAVY_IMPACT_SPEED - MEDIUM_IMPACT_SPEED);
             return MEDIUM_IMPACT_LOSS + t * (HEAVY_IMPACT_LOSS - MEDIUM_IMPACT_LOSS);
         }
         double t = (speedLost - LIGHT_IMPACT_SPEED) / (MEDIUM_IMPACT_SPEED - LIGHT_IMPACT_SPEED);

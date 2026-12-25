@@ -66,12 +66,19 @@ public final class ModMenuTypes {
                             () -> IMenuTypeExtension.create(ExplorationDrillMenu::new));
 
     public static final DeferredHolder<MenuType<?>, MenuType<CustomDrillDebugMenu>>
-            CUSTOM_DRILL_DEBUG = MENU_TYPES.register(
-                    "custom_drill_debug", () -> IMenuTypeExtension.create(CustomDrillDebugMenu::new));
+            CUSTOM_DRILL_DEBUG =
+                    MENU_TYPES.register(
+                            "custom_drill_debug",
+                            () -> IMenuTypeExtension.create(CustomDrillDebugMenu::new));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<dev.drill.custom.CustomDrillLayoutMenu>>
-            CUSTOM_DRILL_LAYOUT = MENU_TYPES.register("custom_drill_layout",
-                    () -> IMenuTypeExtension.create(dev.drill.custom.CustomDrillLayoutMenu::new));
+    public static final DeferredHolder<
+                    MenuType<?>, MenuType<dev.drill.custom.CustomDrillLayoutMenu>>
+            CUSTOM_DRILL_LAYOUT =
+                    MENU_TYPES.register(
+                            "custom_drill_layout",
+                            () ->
+                                    IMenuTypeExtension.create(
+                                            dev.drill.custom.CustomDrillLayoutMenu::new));
 
     private ModMenuTypes() {}
 }

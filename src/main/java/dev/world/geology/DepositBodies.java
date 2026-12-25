@@ -84,7 +84,8 @@ public final class DepositBodies {
     }
 
     /** Fractured, partially mineralised host around a lens. */
-    public static RockProperties alteredRock(RockProperties host, RockProperties mineral, double grade) {
+    public static RockProperties alteredRock(
+            RockProperties host, RockProperties mineral, double grade) {
         RockProperties mixed = host.mixedWith(mineral, grade);
         return mixed.withQuality(mixed.quality() * 0.45D);
     }

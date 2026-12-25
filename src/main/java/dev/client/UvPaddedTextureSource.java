@@ -24,15 +24,30 @@ public record UvPaddedTextureSource(
         ResourceLocation resource, int width, int height, int tileSize, List<List<Integer>> used)
         implements SpriteSource {
     private static final Logger LOGGER = LogUtils.getLogger();
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID, "uv_padded");
-    private static final MapCodec<UvPaddedTextureSource> CODEC = RecordCodecBuilder.mapCodec(instance ->
-            instance.group(
-                    ResourceLocation.CODEC.fieldOf("resource").forGetter(UvPaddedTextureSource::resource),
-                    Codec.intRange(1, 1024).fieldOf("width").forGetter(UvPaddedTextureSource::width),
-                    Codec.intRange(1, 1024).fieldOf("height").forGetter(UvPaddedTextureSource::height),
-                    Codec.intRange(1, 64).fieldOf("tile_size").forGetter(UvPaddedTextureSource::tileSize),
-                    Codec.INT.listOf().listOf().fieldOf("used").forGetter(UvPaddedTextureSource::used))
-                    .apply(instance, UvPaddedTextureSource::new));
+    public static final ResourceLocation ID =
+            ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID, "uv_padded");
+    private static final MapCodec<UvPaddedTextureSource> CODEC =
+            RecordCodecBuilder.mapCodec(
+                    instance ->
+                            instance.group(
+                                            ResourceLocation.CODEC
+                                                    .fieldOf("resource")
+                                                    .forGetter(UvPaddedTextureSource::resource),
+                                            Codec.intRange(1, 1024)
+                                                    .fieldOf("width")
+                                                    .forGetter(UvPaddedTextureSource::width),
+                                            Codec.intRange(1, 1024)
+                                                    .fieldOf("height")
+                                                    .forGetter(UvPaddedTextureSource::height),
+                                            Codec.intRange(1, 64)
+                                                    .fieldOf("tile_size")
+                                                    .forGetter(UvPaddedTextureSource::tileSize),
+                                            Codec.INT
+                                                    .listOf()
+                                                    .listOf()
+                                                    .fieldOf("used")
+                                                    .forGetter(UvPaddedTextureSource::used))
+                                    .apply(instance, UvPaddedTextureSource::new));
     public static final SpriteSourceType TYPE = new SpriteSourceType(CODEC);
 
     @Override
@@ -42,8 +57,9 @@ public record UvPaddedTextureSource(
 
     @Override
     public void run(ResourceManager resources, Output output) {
-        resources.getResource(TEXTURE_ID_CONVERTER.idToFile(resource)).ifPresent(
-                image -> output.add(resource, loader -> load(image)));
+        resources
+                .getResource(TEXTURE_ID_CONVERTER.idToFile(resource))
+                .ifPresent(image -> output.add(resource, loader -> load(image)));
     }
 
     private SpriteContents load(Resource source) {
@@ -51,8 +67,11 @@ public record UvPaddedTextureSource(
             NativeImage image = NativeImage.read(stream);
             try {
                 pad(image);
-                return new SpriteContents(resource, new FrameSize(image.getWidth(), image.getHeight()),
-                        image, ResourceMetadata.EMPTY);
+                return new SpriteContents(
+                        resource,
+                        new FrameSize(image.getWidth(), image.getHeight()),
+                        image,
+                        ResourceMetadata.EMPTY);
             } catch (RuntimeException failure) {
                 image.close();
                 throw failure;
@@ -67,8 +86,13 @@ public record UvPaddedTextureSource(
         int w = image.getWidth();
         int h = image.getHeight();
         int scale = w / width;
-        if (scale < 1 || scale > 4 || w != scale * width || h != scale * height
-                || w > 1024 || h > 1024 || used.size() > 4096) {
+        if (scale < 1
+                || scale > 4
+                || w != scale * width
+                || h != scale * height
+                || w > 1024
+                || h > 1024
+                || used.size() > 4096) {
             return; // A resource pack can supply a pre-padded atlas of its own.
         }
         boolean[] mask = new boolean[w * h];
@@ -105,9 +129,11 @@ public record UvPaddedTextureSource(
             int i = queue[head];
             int x = i % width, y = i / width;
             if (x > 0 && x % tileSize != 0) tail = visit(nearest, queue, tail, i, i - 1);
-            if (x + 1 < width && (x + 1) % tileSize != 0) tail = visit(nearest, queue, tail, i, i + 1);
+            if (x + 1 < width && (x + 1) % tileSize != 0)
+                tail = visit(nearest, queue, tail, i, i + 1);
             if (y > 0 && y % tileSize != 0) tail = visit(nearest, queue, tail, i, i - width);
-            if (y + 1 < height && (y + 1) % tileSize != 0) tail = visit(nearest, queue, tail, i, i + width);
+            if (y + 1 < height && (y + 1) % tileSize != 0)
+                tail = visit(nearest, queue, tail, i, i + width);
         }
         return nearest;
     }

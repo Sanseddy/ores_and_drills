@@ -7,11 +7,14 @@ import dev.registry.ModBlocks;
 import dev.world.block.AbstractDrillBlock;
 import dev.world.block.DrillStructure;
 import dev.world.block.MiningDrillTier;
+import dev.world.block.entity.drill.DrillAnimationClock;
+import dev.world.block.entity.drill.DrillAnimationController;
 import dev.world.block.entity.drill.DrillBit;
 import dev.world.block.entity.drill.DrillClientEffects;
 import dev.world.block.entity.drill.MiningFront;
 import dev.world.block.entity.drill.OreScanner;
 import dev.world.block.entity.drill.PreviewGrid;
+import dev.world.block.entity.drill.ProductivityBonus;
 import dev.world.block.entity.drill.ResultSlot;
 import dev.world.level.levelgen.OreDepositData;
 import java.util.ArrayList;
@@ -50,15 +53,10 @@ import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public abstract class AbstractDrillBlockEntity extends BlockEntity
         implements GeoBlockEntity, DrillStatusProvider {
-    protected static final RawAnimation DRILL_WORK = RawAnimation.begin().thenLoop("drill_work");
-
     public static final int GUI_ANIMATION_FRAME_TIME = 2;
     public static final int GUI_ANIMATION_FRAME_COUNT = 5;
 
@@ -145,6 +143,30 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         return tier.progressPerTick();
     }
 
+    /**
+     * Work paid by one working tick, in 1/100 mining-progress units, before speed-module fractional
+     * carry. Productivity grows in proportion to this exact amount.
+     */
+    protected int progressStepNumerator() {
+        return tier.progressPerTick() * 100;
+    }
+
+    /** Progress one working tick would add, without consuming the tick's fractional carry. */
+    protected int peekAdvanceProgressStep() {
+        return tier.progressPerTick();
+    }
+
+    /** Productivity meter owned by this drill, or {@code null} for drills without one. */
+    @Nullable
+    protected ProductivityBonus productivityBonus() {
+        return null;
+    }
+
+    /** Current effective productivity percentage, including installed modules. */
+    protected int effectiveProductivityPercent() {
+        return 0;
+    }
+
     public IItemHandler getItemHandler() {
         return itemHandler;
     }
@@ -174,16 +196,7 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(
-                new AnimationController<>(
-                        this,
-                        "controller",
-                        0,
-                        animationState -> {
-                            animationState.getController().setAnimationSpeed(active ? 2.0D : 0.0D);
-                            animationState.setAndContinue(DRILL_WORK);
-                            return PlayState.CONTINUE;
-                        }));
+        controllers.add(new DrillAnimationController(this));
     }
 
     @Override
@@ -202,8 +215,9 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
                 tag.contains("MiningCycleDuration", Tag.TAG_INT)
                         ? tag.getInt("MiningCycleDuration")
                         : legacyMiningCycleDuration();
-        miningProgress = restoreMiningProgress(
-                tag.getInt("MiningProgress"), previousDuration, tier.miningDuration());
+        miningProgress =
+                restoreMiningProgress(
+                        tag.getInt("MiningProgress"), previousDuration, tier.miningDuration());
         guiAnimationTick = tag.getInt("GuiAnimationTick");
         miningFaceTurn = tag.getInt("MiningFaceTurn");
         active = tag.getBoolean("Active");
@@ -287,6 +301,18 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         return miningParticleBlock;
     }
 
+    /**
+     * Purely visual rotational load from the ore currently under the bit; never used by mining,
+     * drops or power accounting.
+     */
+    public double animationOreResistance() {
+        Block ore = miningParticleBlock;
+        if (ore == null) {
+            return DrillAnimationClock.defaultOreResistance();
+        }
+        return DrillAnimationClock.resistanceFromHardness(ore.defaultDestroyTime());
+    }
+
     protected static void tickClientEffects(AbstractDrillBlockEntity be) {
         DrillClientEffects.tick(be);
     }
@@ -325,7 +351,12 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
     }
 
     public enum WorkStatus {
-        CHECKING, NO_TARGET, REQUIREMENTS, OUTPUT, POWER, MINING;
+        CHECKING,
+        NO_TARGET,
+        REQUIREMENTS,
+        OUTPUT,
+        POWER,
+        MINING;
 
         private static final WorkStatus[] ALL = values();
 
@@ -435,17 +466,95 @@ public abstract class AbstractDrillBlockEntity extends BlockEntity
         return hasEligibleTarget ? WorkStatus.OUTPUT : WorkStatus.REQUIREMENTS;
     }
 
+    /**
+     * The target the current cycle would mine first: the same face order and eligibility rules used
+     * when the cycle completes. It determines the result of live productivity payouts.
+     */
+    @Nullable
+    private OreScanner.Target currentCycleTarget(Level level, List<OreScanner.Target> mineable) {
+        if (mineable.isEmpty()) return null;
+        for (OreScanner.Target target : cycleOrder(mineable)) {
+            if (target.remainingInVein() <= 0) continue;
+            if (!canMineTarget(target)) continue;
+            if (!outputSlot.canAccept(cycleOutput(maxExpectedDrop(target)))) continue;
+            return target;
+        }
+        return null;
+    }
+
+    private ItemStack bonusOutput(OreScanner.Target target) {
+        return cycleOutput(target.result());
+    }
+
+    /**
+     * Checks that one paid working tick may happen. Besides the caller's usual power/target/output
+     * checks, a tick that would fill the productivity bar must have room for its bonus result
+     * before any progress or power is spent, so a blocked output neither loses nor duplicates it.
+     */
+    protected boolean canAdvanceMiningTick(Level level, List<OreScanner.Target> mineable) {
+        ProductivityBonus meter = productivityBonus();
+        if (meter == null) return true;
+        int percent = effectiveProductivityPercent();
+        if (percent <= 0) return true;
+        OreScanner.Target target = currentCycleTarget(level, mineable);
+        if (target == null) return false;
+        int duration = getMiningDuration();
+        int payouts = meter.previewAccrual(percent, progressStepNumerator(), duration);
+        if (payouts <= 0) return true;
+        ItemStack bonus = bonusOutput(target);
+        if (bonus.isEmpty()) return false;
+        long required = (long) bonus.getCount() * payouts;
+        if ((long) miningProgress + peekAdvanceProgressStep() >= duration) {
+            required += maxExpectedDrop(target).getCount();
+        }
+        if (required <= 0 || required > Integer.MAX_VALUE) return required <= 0;
+        return outputSlot.canAccept(bonus.copyWithCount((int) required));
+    }
+
+    /**
+     * Grows the server productivity meter from this tick's paid progress and immediately inserts
+     * any earned bonus result of the current target. The caller checked capacity beforehand.
+     */
+    private boolean accrueProductivity(
+            Level level, List<OreScanner.Target> mineable, int stepNumerator) {
+        ProductivityBonus meter = productivityBonus();
+        if (meter == null) return false;
+        int percent = effectiveProductivityPercent();
+        if (percent <= 0 || stepNumerator <= 0) return false;
+        int duration = getMiningDuration();
+        int preview = meter.previewAccrual(percent, stepNumerator, duration);
+        if (preview <= 0) {
+            meter.accrue(percent, stepNumerator, duration);
+            return false;
+        }
+        OreScanner.Target target = currentCycleTarget(level, mineable);
+        if (target == null) return false;
+        ItemStack bonus = bonusOutput(target);
+        if (bonus.isEmpty()) return false;
+        int payouts = meter.accrue(percent, stepNumerator, duration);
+        if (payouts <= 0) return false;
+        long total = (long) bonus.getCount() * payouts;
+        if (total <= 0 || total > Integer.MAX_VALUE) return false;
+        outputSlot.insert(bonus.copyWithCount((int) total));
+        return true;
+    }
+
     protected static boolean advanceMining(
             AbstractDrillBlockEntity be,
             Level level,
             boolean poweredAndMining,
             List<OreScanner.Target> mineable) {
         if (poweredAndMining) {
+            if (!be.canAdvanceMiningTick(level, mineable)) {
+                return false;
+            }
             if (be.miningProgress == 0 && level instanceof ServerLevel serverLevel) {
                 be.refreshMiningParticleBlock(serverLevel, mineable);
             }
+            int stepNumerator = be.progressStepNumerator();
             be.miningProgress += be.advanceProgressStep();
             be.guiAnimationTick++;
+            be.accrueProductivity(level, mineable, stepNumerator);
             if (be.miningProgress >= be.tier.miningDuration()) {
                 if (!canOutputTargets(be, mineable)) {
                     be.miningProgress = Math.max(0, be.tier.miningDuration() - 1);

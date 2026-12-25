@@ -15,10 +15,25 @@ public record SeismicMapPoint(Key key, Kind kind) implements MapFeature {
 
     public record Key(UUID player, ResourceLocation dimension, BlockPos center) {}
 
-    @Override public ResourceLocation dimension() { return key.dimension(); }
-    @Override public BlockPos center() { return key.center(); }
-    @Override public double mapX() { return center().getX() + 0.5D; }
-    @Override public double mapZ() { return center().getZ() + 0.5D; }
+    @Override
+    public ResourceLocation dimension() {
+        return key.dimension();
+    }
+
+    @Override
+    public BlockPos center() {
+        return key.center();
+    }
+
+    @Override
+    public double mapX() {
+        return center().getX() + 0.5D;
+    }
+
+    @Override
+    public double mapZ() {
+        return center().getZ() + 0.5D;
+    }
 
     public Component label() {
         return Component.translatable("block.ores_and_drills." + kind.blockId);
@@ -70,7 +85,9 @@ public record SeismicMapPoint(Key key, Kind kind) implements MapFeature {
             this.rgb = rgb;
         }
 
-        public int rgb() { return rgb; }
+        public int rgb() {
+            return rgb;
+        }
 
         public boolean matches(BlockState state) {
             return switch (this) {

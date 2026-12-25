@@ -53,11 +53,16 @@ public final class ModPrioritiesScreen extends Screen {
     /** Edits only the world being created; Reset copies the current common template. */
     public static ModPrioritiesScreen forWorld(
             Screen parent, List<String> priorities, Consumer<List<String>> onSave) {
-        return new ModPrioritiesScreen(parent, priorities, onSave, OreUnifier::templatePriorities, true);
+        return new ModPrioritiesScreen(
+                parent, priorities, onSave, OreUnifier::templatePriorities, true);
     }
 
-    private ModPrioritiesScreen(Screen parent, List<? extends String> priorities,
-            Consumer<List<String>> onSave, Supplier<List<? extends String>> resetOrder, boolean local) {
+    private ModPrioritiesScreen(
+            Screen parent,
+            List<? extends String> priorities,
+            Consumer<List<String>> onSave,
+            Supplier<List<? extends String>> resetOrder,
+            boolean local) {
         super(Component.translatable(KEY + (local ? "world_title" : "template_title")));
         this.parent = parent;
         this.onSave = onSave;
@@ -177,8 +182,14 @@ public final class ModPrioritiesScreen extends Screen {
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(0.0F, 0.0F, 300.0F);
         ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, MARGIN - 6);
-        ConfigDiagnostics.centered(guiGraphics, this.font, Component.translatable(KEY + (local ? "world_scope" : "template_scope")),
-                this.width, 8, MARGIN + 10, 0xA0A0A0);
+        ConfigDiagnostics.centered(
+                guiGraphics,
+                this.font,
+                Component.translatable(KEY + (local ? "world_scope" : "template_scope")),
+                this.width,
+                8,
+                MARGIN + 10,
+                0xA0A0A0);
         if (order.isEmpty()) {
             guiGraphics.drawCenteredString(
                     this.font,
@@ -188,8 +199,14 @@ public final class ModPrioritiesScreen extends Screen {
                     0x808080);
         }
         if (!local && OreUnifier.hasAlmostUnifiedPriorities()) {
-            ConfigDiagnostics.centered(guiGraphics, this.font, Component.translatable(KEY + "almost_unified"),
-                    this.width, 8, this.height - 42, 0xFFD080);
+            ConfigDiagnostics.centered(
+                    guiGraphics,
+                    this.font,
+                    Component.translatable(KEY + "almost_unified"),
+                    this.width,
+                    8,
+                    this.height - 42,
+                    0xFFD080);
         }
         guiGraphics.pose().popPose();
     }

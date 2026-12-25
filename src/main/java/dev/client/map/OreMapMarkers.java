@@ -9,7 +9,6 @@ import com.google.gson.JsonParser;
 import dev.OresAndDrillsMod;
 import dev.network.DiscoveredOreDepositPayload;
 import dev.registry.ModBlocks;
-import net.minecraft.client.multiplayer.ClientLevel;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -23,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -89,7 +89,10 @@ public final class OreMapMarkers {
     }
 
     /** Resolves visible parts to one point per machine, without charting it yet. */
-    static SeismicMapPoint unseenMachine(UUID player, ClientLevel level, BlockPos hit,
+    static SeismicMapPoint unseenMachine(
+            UUID player,
+            ClientLevel level,
+            BlockPos hit,
             net.minecraft.world.level.block.state.BlockState state) {
         BlockPos center = hit;
         SeismicMapPoint.Kind kind;
@@ -137,7 +140,9 @@ public final class OreMapMarkers {
     public static boolean visible(SeismicMapPoint point) {
         ensureWorld();
         var player = Minecraft.getInstance().player;
-        return enabled && player != null && point.key().player().equals(player.getUUID())
+        return enabled
+                && player != null
+                && point.key().player().equals(player.getUUID())
                 && point.equals(MACHINES.get(point.key()));
     }
 
@@ -152,9 +157,14 @@ public final class OreMapMarkers {
         if (mc.level == null || mc.player == null || mc.level.getGameTime() % 20L != 0L) return;
         UUID viewer = mc.player.getUUID();
         var dimension = mc.level.dimension().location();
-        if (MACHINES.values().removeIf(p -> p.key().player().equals(viewer)
-                && p.dimension().equals(dimension) && p.center().closerThan(mc.player.blockPosition(), 64)
-                && mc.level.hasChunkAt(p.center()) && !p.kind().matches(mc.level.getBlockState(p.center())))) {
+        if (MACHINES.values()
+                .removeIf(
+                        p ->
+                                p.key().player().equals(viewer)
+                                        && p.dimension().equals(dimension)
+                                        && p.center().closerThan(mc.player.blockPosition(), 64)
+                                        && mc.level.hasChunkAt(p.center())
+                                        && !p.kind().matches(mc.level.getBlockState(p.center())))) {
             revision++;
             scheduleSave();
         }
@@ -369,15 +379,20 @@ public final class OreMapMarkers {
                 for (JsonElement element : machines) {
                     try {
                         JsonObject value = element.getAsJsonObject();
-                        var dimension = ResourceLocation.tryParse(value.get("dimension").getAsString());
+                        var dimension =
+                                ResourceLocation.tryParse(value.get("dimension").getAsString());
                         if (dimension == null) continue;
                         var pos = BlockPos.of(value.get("pos").getAsLong());
-                        var key = new SeismicMapPoint.Key(
-                                UUID.fromString(value.get("player").getAsString()), dimension, pos);
+                        var key =
+                                new SeismicMapPoint.Key(
+                                        UUID.fromString(value.get("player").getAsString()),
+                                        dimension,
+                                        pos);
                         var kind = SeismicMapPoint.Kind.valueOf(value.get("kind").getAsString());
                         MACHINES.put(key, new SeismicMapPoint(key, kind));
                     } catch (RuntimeException invalidEntry) {
-                        OresAndDrillsMod.LOGGER.debug("Ignoring invalid seismic map point", invalidEntry);
+                        OresAndDrillsMod.LOGGER.debug(
+                                "Ignoring invalid seismic map point", invalidEntry);
                     }
                 }
             }

@@ -59,16 +59,40 @@ public final class DrillStructure {
             double modelForwardOffset,
             String geometryResource,
             MiningDrillTier tier) {
-        this(size, height, mainOffsetX, mainOffsetY, mainOffsetZ, mainBlock, partBlock, partCloneItem,
-                offsetXProperty, offsetYProperty, offsetZProperty, modelForwardOffset, geometryResource, tier, true);
+        this(
+                size,
+                height,
+                mainOffsetX,
+                mainOffsetY,
+                mainOffsetZ,
+                mainBlock,
+                partBlock,
+                partCloneItem,
+                offsetXProperty,
+                offsetYProperty,
+                offsetZProperty,
+                modelForwardOffset,
+                geometryResource,
+                tier,
+                true);
     }
 
     public DrillStructure(
-            int size, int height, int mainOffsetX, int mainOffsetY, int mainOffsetZ,
-            Supplier<? extends Block> mainBlock, Supplier<? extends Block> partBlock,
-            Supplier<? extends Item> partCloneItem, IntegerProperty offsetXProperty,
-            IntegerProperty offsetYProperty, IntegerProperty offsetZProperty,
-            double modelForwardOffset, String geometryResource, MiningDrillTier tier, boolean requireOre) {
+            int size,
+            int height,
+            int mainOffsetX,
+            int mainOffsetY,
+            int mainOffsetZ,
+            Supplier<? extends Block> mainBlock,
+            Supplier<? extends Block> partBlock,
+            Supplier<? extends Item> partCloneItem,
+            IntegerProperty offsetXProperty,
+            IntegerProperty offsetYProperty,
+            IntegerProperty offsetZProperty,
+            double modelForwardOffset,
+            String geometryResource,
+            MiningDrillTier tier,
+            boolean requireOre) {
         this.requireOre = requireOre;
         this.size = size;
         this.tier = tier;
@@ -154,13 +178,15 @@ public final class DrillStructure {
             for (int offsetY = 0; offsetY < height; offsetY++) {
                 for (int offsetZ = 0; offsetZ < size; offsetZ++) {
                     BlockPos target = offset(origin, facing, offsetX, offsetY, offsetZ);
-                    if (!requireOre && (!level.isInWorldBounds(target)
-                            || !level.getWorldBorder().isWithinBounds(target)
-                            || !level.hasChunkAt(target))) return false;
+                    if (!requireOre
+                            && (!level.isInWorldBounds(target)
+                                    || !level.getWorldBorder().isWithinBounds(target)
+                                    || !level.hasChunkAt(target))) return false;
                     BlockState state = level.getBlockState(target);
 
-                    if (!target.equals(origin) && (!state.canBeReplaced()
-                            || (!requireOre && state.hasBlockEntity()))) {
+                    if (!target.equals(origin)
+                            && (!state.canBeReplaced()
+                                    || (!requireOre && state.hasBlockEntity()))) {
                         return false;
                     }
                 }

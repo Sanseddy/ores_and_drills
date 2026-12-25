@@ -28,6 +28,7 @@
 ## Кастомные буры через KubeJS
 
 > [Расширенный конструктор: пар, свои модели, коллизия, GUI и JEI](kubejs-drill-designer.md).
+> [Компоненты, автономное питание и опциональные интеграции](custom-drill-power-and-components.md).
 
 Нужны Minecraft 1.21.1, NeoForge, сам мод и KubeJS 7.2. Шаблон проверен против API
 `kubejs-neoforge-2101.7.2-build.368` из dev-инстанса проекта. Штатные буры и

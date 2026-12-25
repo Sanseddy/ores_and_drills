@@ -10,11 +10,20 @@ import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-/** Every template has the five original recipe anchors; authors may reposition but cannot omit them. */
+/**
+ * Every template has the five original recipe anchors; authors may reposition but cannot omit them.
+ */
 record CustomDrillJeiLayout(
-        Point ore, Point result, Point fluid, Point drill, Point notes, List<Label> labels,
-        @Nullable ResourceLocation background, int textColor,
-        @Nullable ResourceLocation category, String categoryTitle) {
+        Point ore,
+        Point result,
+        Point fluid,
+        Point drill,
+        Point notes,
+        List<Label> labels,
+        @Nullable ResourceLocation background,
+        int textColor,
+        @Nullable ResourceLocation category,
+        String categoryTitle) {
     static final int WIDTH = 176;
     static final int HEIGHT = 156;
     static final int FLUID_W = 14;
@@ -29,16 +38,24 @@ record CustomDrillJeiLayout(
     private static final Set<String> ANCHORS = Set.of("ore", "result", "fluid", "drill", "notes");
 
     record Point(int x, int y) {}
+
     record Label(String text, Point at, int width) {}
 
     private record Area(Point at, int w, int h) {
         boolean inside() {
-            return w > 0 && h > 0 && at.x >= 0 && at.y >= 0 && at.x <= WIDTH - w && at.y <= HEIGHT - h;
+            return w > 0
+                    && h > 0
+                    && at.x >= 0
+                    && at.y >= 0
+                    && at.x <= WIDTH - w
+                    && at.y <= HEIGHT - h;
         }
 
         boolean overlaps(Area other) {
-            return at.x < other.at.x + other.w && at.x + w > other.at.x
-                    && at.y < other.at.y + other.h && at.y + h > other.at.y;
+            return at.x < other.at.x + other.w
+                    && at.x + w > other.at.x
+                    && at.y < other.at.y + other.h
+                    && at.y + h > other.at.y;
         }
     }
 
@@ -49,25 +66,33 @@ record CustomDrillJeiLayout(
         if (declaration.has("category")) {
             try {
                 JsonObject requested = declaration.getAsJsonObject("category");
-                ResourceLocation id = ResourceLocation.tryParse(requiredString(requested, "id", 100));
+                ResourceLocation id =
+                        ResourceLocation.tryParse(requiredString(requested, "id", 100));
                 title = requiredString(requested, "title", 80);
                 // Scope the actual JEI recipe UID beneath the mod's own namespace so an author's
                 // requested ID cannot replace vanilla or another plugin's recipe type.
                 if (id == null) throw new IllegalArgumentException("Invalid category id");
-                category = ResourceLocation.fromNamespaceAndPath(
-                        "ores_and_drills", "custom_drills/" + id.getNamespace() + "/" + id.getPath());
+                category =
+                        ResourceLocation.fromNamespaceAndPath(
+                                "ores_and_drills",
+                                "custom_drills/" + id.getNamespace() + "/" + id.getPath());
             } catch (RuntimeException e) {
-                dev.OresAndDrillsMod.LOGGER.warn("Custom drill {} ignores invalid JEI category: {}",
-                        entry.id(), e.getMessage());
+                dev.OresAndDrillsMod.LOGGER.warn(
+                        "Custom drill {} ignores invalid JEI category: {}",
+                        entry.id(),
+                        e.getMessage());
             }
         }
         try {
             ResourceLocation background = null;
             if (declaration.has("background")) {
-                background = ResourceLocation.tryParse(requiredString(declaration, "background", 180));
-                if (background == null || !background.getPath().startsWith("textures/")
+                background =
+                        ResourceLocation.tryParse(requiredString(declaration, "background", 180));
+                if (background == null
+                        || !background.getPath().startsWith("textures/")
                         || !background.getPath().endsWith(".png")) {
-                    throw new IllegalArgumentException("JEI background must be a resource under textures/*.png");
+                    throw new IllegalArgumentException(
+                            "JEI background must be a resource under textures/*.png");
                 }
             }
             int color = 0x404040;
@@ -77,8 +102,10 @@ record CustomDrillJeiLayout(
                     throw new IllegalArgumentException("JEI text_color must be #RRGGBB");
                 color = Integer.parseInt(hex.substring(1), 16);
             }
-            JsonObject layout = declaration.has("layout")
-                    ? declaration.getAsJsonObject("layout") : new JsonObject();
+            JsonObject layout =
+                    declaration.has("layout")
+                            ? declaration.getAsJsonObject("layout")
+                            : new JsonObject();
             if (!ANCHORS.containsAll(layout.keySet()))
                 throw new IllegalArgumentException("Unknown JEI layout anchor");
             Point ore = point(layout, "ore", ORE);
@@ -86,14 +113,19 @@ record CustomDrillJeiLayout(
             Point fluid = point(layout, "fluid", FLUID);
             Point drill = point(layout, "drill", DRILL);
             Point notes = point(layout, "notes", NOTES);
-            List<Area> areas = new ArrayList<>(List.of(
-                    new Area(ore, 16, 16), new Area(result, 16, 16),
-                    new Area(fluid, FLUID_W, FLUID_H), new Area(drill, 16, 16),
-                    new Area(notes, NOTES_W, NOTES_H)));
+            List<Area> areas =
+                    new ArrayList<>(
+                            List.of(
+                                    new Area(ore, 16, 16),
+                                    new Area(result, 16, 16),
+                                    new Area(fluid, FLUID_W, FLUID_H),
+                                    new Area(drill, 16, 16),
+                                    new Area(notes, NOTES_W, NOTES_H)));
             List<Label> labels = new ArrayList<>();
             if (declaration.has("labels")) {
                 var decorations = declaration.getAsJsonArray("labels");
-                if (decorations.size() > 6) throw new IllegalArgumentException("At most six JEI labels");
+                if (decorations.size() > 6)
+                    throw new IllegalArgumentException("At most six JEI labels");
                 for (JsonElement element : decorations) {
                     var item = element.getAsJsonObject();
                     Point at = new Point(integer(item.get("x")), integer(item.get("y")));
@@ -105,11 +137,21 @@ record CustomDrillJeiLayout(
             }
             validate(areas);
             return new CustomDrillJeiLayout(
-                    ore, result, fluid, drill, notes, List.copyOf(labels), background, color, category, title);
+                    ore,
+                    result,
+                    fluid,
+                    drill,
+                    notes,
+                    List.copyOf(labels),
+                    background,
+                    color,
+                    category,
+                    title);
         } catch (RuntimeException e) {
-            dev.OresAndDrillsMod.LOGGER.warn("Custom drill {} uses the default JEI layout: {}",
-                    entry.id(), e.getMessage());
-            return new CustomDrillJeiLayout(ORE, RESULT, FLUID, DRILL, NOTES, List.of(), null, 0x404040, category, title);
+            dev.OresAndDrillsMod.LOGGER.warn(
+                    "Custom drill {} uses the default JEI layout: {}", entry.id(), e.getMessage());
+            return new CustomDrillJeiLayout(
+                    ORE, RESULT, FLUID, DRILL, NOTES, List.of(), null, 0x404040, category, title);
         }
     }
 
@@ -121,7 +163,8 @@ record CustomDrillJeiLayout(
         var checked = new ArrayList<Area>();
         for (Area area : areas) {
             if (!area.inside() || checked.stream().anyMatch(area::overlaps))
-                throw new IllegalArgumentException("Required JEI slots must be in bounds and must not overlap");
+                throw new IllegalArgumentException(
+                        "Required JEI slots must be in bounds and must not overlap");
             checked.add(area);
         }
     }

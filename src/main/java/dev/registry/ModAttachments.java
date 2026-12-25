@@ -101,9 +101,14 @@ public final class ModAttachments {
                                             .build());
 
     /** A chunk decorated by this generator version, not pre-existing terrain at a world seam. */
-    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> INTACT_ORE_TERRAIN =
-            ATTACHMENTS.register("intact_ore_terrain", () -> AttachmentType.builder(() -> false)
-                    .serialize(com.mojang.serialization.Codec.BOOL).build());
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>>
+            INTACT_ORE_TERRAIN =
+                    ATTACHMENTS.register(
+                            "intact_ore_terrain",
+                            () ->
+                                    AttachmentType.builder(() -> false)
+                                            .serialize(com.mojang.serialization.Codec.BOOL)
+                                            .build());
 
     /**
      * Builds the initial attachment packet for a chunk sender that bypasses NeoForge's {@code

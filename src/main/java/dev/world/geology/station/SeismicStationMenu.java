@@ -289,7 +289,8 @@ public final class SeismicStationMenu extends AbstractContainerMenu implements L
                 case DATA_DETAILED_TICKS -> SeismicSurveyConfig.durationTicks(SurveyMode.DETAILED);
                 case DATA_ANALYZER -> station.analyzerLevel();
                 case DATA_FRONT -> encodeFront(station.displayedOreFront(), station.radius());
-                case DATA_CAVE_FRONT -> encodeFront(station.displayedCaveFront(), station.caveRadius());
+                case DATA_CAVE_FRONT ->
+                        encodeFront(station.displayedCaveFront(), station.caveRadius());
                 case DATA_POINT_REVISION_LOW -> (short) station.pointRevision();
                 case DATA_POINT_REVISION_HIGH -> (short) (station.pointRevision() >>> 16);
                 case DATA_CAVE_RADIUS -> station.caveRadius();

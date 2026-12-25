@@ -127,18 +127,22 @@ public final class ExplorationDrillMenu extends AbstractContainerMenu implements
     }
 
     /**
-     * Current or last borehole, or its preview before starting; differs from the block on a
-     * Sable body, whose block lies in a plot far from the ground it bores.
+     * Current or last borehole, or its preview before starting; differs from the block on a Sable
+     * body, whose block lies in a plot far from the ground it bores.
      */
     public BlockPos hole() {
-        return hasBorehole() ? new BlockPos(value(DATA_HOLE_X), value(DATA_HOLE_Y), value(DATA_HOLE_Z)) : hole;
+        return hasBorehole()
+                ? new BlockPos(value(DATA_HOLE_X), value(DATA_HOLE_Y), value(DATA_HOLE_Z))
+                : hole;
     }
 
     public boolean hasBorehole() {
         return value(DATA_HAS_HOLE) != 0;
     }
 
-    public Direction surveyRear() { return Direction.from2DDataValue(value(DATA_REAR)); }
+    public Direction surveyRear() {
+        return Direction.from2DDataValue(value(DATA_REAR));
+    }
 
     public ExplorationDrillDiagnostic diagnostic() {
         return ExplorationDrillDiagnostic.byId(value(DATA_REASON));
@@ -174,10 +178,13 @@ public final class ExplorationDrillMenu extends AbstractContainerMenu implements
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (inventory.player instanceof ServerPlayer player && player.containerMenu == this && stillValid(player)) {
+        if (inventory.player instanceof ServerPlayer player
+                && player.containerMenu == this
+                && stillValid(player)) {
             PrecisionSurveyReport current = report();
             if (current != null && current != lastSentReport) {
-                PacketDistributor.sendToPlayer(player, new ExplorationReportPayload(containerId, pos, current));
+                PacketDistributor.sendToPlayer(
+                        player, new ExplorationReportPayload(containerId, pos, current));
                 lastSentReport = current;
             }
         }
@@ -229,17 +236,22 @@ public final class ExplorationDrillMenu extends AbstractContainerMenu implements
 
     @Override
     public boolean stillValid(Player player) {
-        return access.evaluate((level, at) -> {
-            var state = level.getBlockState(at);
-            if (!ExplorationDrillBlock.usable(level, at, state)
-                    || data instanceof DrillData original && level.getBlockEntity(at) != original.drill()) {
-                return false;
-            }
-            return state.getValue(ExplorationDrillBlock.BODY)
-                    ? ModBlocks.EXPLORATION_STRUCTURE.isWithinInteractionDistance(player, at,
-                            state.getValue(ExplorationDrillBlock.FACING), 64.0D)
-                    : player.distanceToSqr(at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D) <= 64.0D;
-        }, true);
+        return access.evaluate(
+                (level, at) -> {
+                    var state = level.getBlockState(at);
+                    if (!ExplorationDrillBlock.usable(level, at, state)
+                            || data instanceof DrillData original
+                                    && level.getBlockEntity(at) != original.drill()) {
+                        return false;
+                    }
+                    return state.getValue(ExplorationDrillBlock.BODY)
+                            ? ModBlocks.EXPLORATION_STRUCTURE.isWithinInteractionDistance(
+                                    player, at, state.getValue(ExplorationDrillBlock.FACING), 64.0D)
+                            : player.distanceToSqr(
+                                            at.getX() + 0.5D, at.getY() + 0.5D, at.getZ() + 0.5D)
+                                    <= 64.0D;
+                },
+                true);
     }
 
     private record DrillData(ExplorationDrillBlockEntity drill) implements ContainerData {

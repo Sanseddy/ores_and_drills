@@ -38,7 +38,11 @@ public final class DrillModuleItem extends Item {
         }
     }
 
-    public enum GradeEffect { SPEED, ENERGY, PRODUCTIVITY }
+    public enum GradeEffect {
+        SPEED,
+        ENERGY,
+        PRODUCTIVITY
+    }
 
     private final Grade grade;
 
@@ -61,8 +65,9 @@ public final class DrillModuleItem extends Item {
     }
 
     public static boolean accepts(ItemStack stack, boolean supportsProductivity) {
-        return accepts(stack) && (supportsProductivity
-                || ((DrillModuleItem) stack.getItem()).grade.productivity == 0);
+        return accepts(stack)
+                && (supportsProductivity
+                        || ((DrillModuleItem) stack.getItem()).grade.productivity == 0);
     }
 
     /** Ignore all effects, including penalties, of a legacy module in an incompatible slot. */
@@ -73,11 +78,12 @@ public final class DrillModuleItem extends Item {
             ItemStack stack = inventory.getItem(slot);
             if (accepts(stack, supportsProductivity)
                     && stack.getItem() instanceof DrillModuleItem module) {
-                result += switch (effect) {
-                    case SPEED -> module.grade.speed;
-                    case ENERGY -> module.grade.energy;
-                    case PRODUCTIVITY -> module.grade.productivity;
-                };
+                result +=
+                        switch (effect) {
+                            case SPEED -> module.grade.speed;
+                            case ENERGY -> module.grade.energy;
+                            case PRODUCTIVITY -> module.grade.productivity;
+                        };
             }
         }
         return result;
@@ -90,9 +96,11 @@ public final class DrillModuleItem extends Item {
         addEffect(tooltip, "speed", grade.speed);
         addEffect(tooltip, "energy", grade.energy);
         addEffect(tooltip, "productivity", grade.productivity);
-        tooltip.add(Component.translatable(grade.productivity == 0
-                ? "tooltip.ores_and_drills.drill_module.electric_only"
-                : "tooltip.ores_and_drills.drill_module.productivity_only"));
+        tooltip.add(
+                Component.translatable(
+                        grade.productivity == 0
+                                ? "tooltip.ores_and_drills.drill_module.electric_only"
+                                : "tooltip.ores_and_drills.drill_module.productivity_only"));
     }
 
     private static void addEffect(List<Component> tooltip, String key, int percent) {

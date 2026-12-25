@@ -31,8 +31,10 @@ class OreMapViewportTest {
         assertFalse(OreMapDiscoveryClient.sampleInView(view, 990, 64, -400));
     }
 
-    private static Frustum view(float fov, float aspect, Matrix4f rotation, double x, double y, double z) {
-        var projection = new Matrix4f().perspective((float) Math.toRadians(fov), aspect, 0.05F, 128);
+    private static Frustum view(
+            float fov, float aspect, Matrix4f rotation, double x, double y, double z) {
+        var projection =
+                new Matrix4f().perspective((float) Math.toRadians(fov), aspect, 0.05F, 128);
         var out = new Frustum(rotation, projection);
         out.prepare(x, y, z);
         return out;

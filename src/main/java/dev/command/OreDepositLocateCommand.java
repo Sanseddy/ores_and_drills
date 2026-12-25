@@ -145,13 +145,9 @@ public final class OreDepositLocateCommand {
         java.util.List<OreDepositTier> tiers =
                 requestedTier
                         .map(java.util.List::of)
-                        .orElseGet(
-                                () -> java.util.Arrays.stream(OreDepositTier.values()).toList())
+                        .orElseGet(() -> java.util.Arrays.stream(OreDepositTier.values()).toList())
                         .stream()
-                        .filter(
-                                tier ->
-                                        DepositLocator.isLocatable(
-                                                level, requestedOre, tier))
+                        .filter(tier -> DepositLocator.isLocatable(level, requestedOre, tier))
                         .filter(tier -> DepositLocator.sizeAllows(requestedOre, tier))
                         .toList();
         OreDepositLocateService.SubmitResult submitted =

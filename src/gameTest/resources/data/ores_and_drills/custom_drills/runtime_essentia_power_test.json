@@ -1,0 +1,32 @@
+{
+  "name": "Essentia power test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 8,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "ess_in": {"type": "essentia_in", "side": "back", "x": 0, "y": 0, "z": 0, "capacity": 64, "filter": "thaumaturge:ignis"},
+    "ess_out": {"type": "essentia_out", "side": "left", "x": 0, "y": 0, "z": 0, "capacity": 1, "filter": "thaumaturge:ignis"},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "sources": [
+      {
+        "id": "essentia",
+        "type": "essentia",
+        "tank": "ess_in",
+        "essentia": "thaumaturge:ignis",
+        "amount": 2,
+        "unit": "cycle",
+        "minimum": 2,
+        "output": {"tank": "ess_out", "aspect": "thaumaturge:ignis", "amount": 1}
+      }
+    ]
+  }
+}

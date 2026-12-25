@@ -31,11 +31,7 @@ class SurveyInterpretationTest {
 
     private static List<SurveyTarget> interpret(
             SurveyInput input, SeismicForwardModel.Output output) {
-        return SurveyInterpretation.interpret(
-                input,
-                output,
-                Set.of(DEPOSIT),
-                VanillaOres.table());
+        return SurveyInterpretation.interpret(input, output, Set.of(DEPOSIT), VanillaOres.table());
     }
 
     private static SurveyInput survey(int level) {
@@ -203,8 +199,7 @@ class SurveyInterpretationTest {
                         null,
                         777L,
                         ScannerUpgrade.MAX_LEVEL);
-        var deposits =
-                Set.of(DEPOSIT);
+        var deposits = Set.of(DEPOSIT);
         int resolution = input.resolution();
         int pixels = resolution * resolution;
         int bins = input.bins();
@@ -275,17 +270,26 @@ class SurveyInterpretationTest {
         for (int sample : patch) volume[sample] = -2.95F;
         var normal = SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table());
         assertTrue(normal.stream().noneMatch(t -> t.key() == DEPOSIT));
-        var targeted = SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table(), diamond.oreId());
+        var targeted =
+                SurveyInterpretation.interpret(
+                        input, output, deposits, VanillaOres.table(), diamond.oreId());
         var weakLead = deposit(targeted);
         assertEquals(2.95D, weakLead.intensity(), 1e-6);
         assertTrue(weakLead.candidates().stream().anyMatch(c -> c.oreId().equals(diamond.oreId())));
-        assertTrue(targeted.stream().anyMatch(t -> t.intensity() > 5.0D), "Priority removed ordinary echoes");
+        assertTrue(
+                targeted.stream().anyMatch(t -> t.intensity() > 5.0D),
+                "Priority removed ordinary echoes");
         int leadIndex = targeted.indexOf(weakLead) + 1;
-        assertTrue(LidarExtraction.anomalies(input, output, targeted, true).stream()
-                .anyMatch(point -> point.sample().object() == leadIndex), "Weak lead has no mapped echo");
+        assertTrue(
+                LidarExtraction.anomalies(input, output, targeted, true).stream()
+                        .anyMatch(point -> point.sample().object() == leadIndex),
+                "Weak lead has no mapped echo");
         volume[patch[3]] *= -1.0F;
-        assertTrue(SurveyInterpretation.interpret(input, output, deposits, VanillaOres.table(), diamond.oreId())
-                .stream().noneMatch(t -> t.key() == DEPOSIT));
+        assertTrue(
+                SurveyInterpretation.interpret(
+                                input, output, deposits, VanillaOres.table(), diamond.oreId())
+                        .stream()
+                        .noneMatch(t -> t.key() == DEPOSIT));
         volume[cell] = -3.0860F;
         volume[cell + bins] = -3.0844F;
         volume[cell + resolution * bins] = -3.0814F;

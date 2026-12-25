@@ -95,12 +95,17 @@ public final class OreMapIntegrations {
         if (overButton) {
             graphics.renderComponentTooltip(
                     Minecraft.getInstance().font,
-                    List.of(Component.translatable(OreMapMarkers.isEnabled()
-                                    ? "gui.ores_and_drills.ore_map.hide"
-                                    : "gui.ores_and_drills.ore_map.show"),
-                            Component.translatable("gui.ores_and_drills.ore_map.diagnostics",
-                                    OreMapMarkers.trackedCount(), OreMapMarkers.revision())),
-                    mouseX, mouseY);
+                    List.of(
+                            Component.translatable(
+                                    OreMapMarkers.isEnabled()
+                                            ? "gui.ores_and_drills.ore_map.hide"
+                                            : "gui.ores_and_drills.ore_map.show"),
+                            Component.translatable(
+                                    "gui.ores_and_drills.ore_map.diagnostics",
+                                    OreMapMarkers.trackedCount(),
+                                    OreMapMarkers.revision())),
+                    mouseX,
+                    mouseY);
         }
     }
 

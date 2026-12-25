@@ -27,7 +27,8 @@ effects are omitted because the mod has no pollution mechanic.
 
 ## Custom drills through KubeJS
 
-> [Advanced designer: steam, models, collision, GUI and JEI](kubejs-drill-designer.md)
+> [Advanced designer: steam, models, collision, GUI and JEI](kubejs-drill-designer.md) ·
+> [Components, autonomous power and optional integrations](custom-drill-power-and-components.md)
 
 You need Minecraft 1.21.1, NeoForge, Ores and Drills and KubeJS 7.2. The example
 was checked against the development instance's `kubejs-neoforge-2101.7.2-build.368`

@@ -21,8 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.level.Level;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -37,8 +37,10 @@ public final class PrecisionSeismicEmitterRenderer
                     ResourceLocation.fromNamespaceAndPath(
                             OresAndDrillsMod.MOD_ID, "block/precision_seismic_emitter"));
 
-    public static final ModelResourceLocation PISTON_MODEL = ModelResourceLocation.standalone(
-            ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID, "block/precision_seismic_piston_extension"));
+    public static final ModelResourceLocation PISTON_MODEL =
+            ModelResourceLocation.standalone(
+                    ResourceLocation.fromNamespaceAndPath(
+                            OresAndDrillsMod.MOD_ID, "block/precision_seismic_piston_extension"));
 
     // Match JSON blockstate rotations using Minecraft's own negative-Y implementation.
     private static final Quaternionf NORTH = rotation(BlockModelRotation.X0_Y180);
@@ -52,7 +54,8 @@ public final class PrecisionSeismicEmitterRenderer
 
     private final ModelBlockRenderer models;
     // Entries exist only while striking or settling. Unloaded controllers are weak keys.
-    // NeoForge can call shouldRenderOffScreen from chunk compilation; only render accesses this map.
+    // NeoForge can call shouldRenderOffScreen from chunk compilation; only render accesses this
+    // map.
     private final Map<ExplorationDrillBlockEntity, Motion> moving = new WeakHashMap<>();
 
     public PrecisionSeismicEmitterRenderer(BlockEntityRendererProvider.Context context) {
@@ -93,7 +96,13 @@ public final class PrecisionSeismicEmitterRenderer
         double ticks = level.getGameTime() + (double) partialTick;
         Direction facing = state.getValue(ExplorationDrillBlock.FACING);
         Quaternionf rotation = facingRotation(facing);
-        double drop = depth(controller, state.getValue(ExplorationDrillBlock.ACTIVE), ticks, level, rotation);
+        double drop =
+                depth(
+                        controller,
+                        state.getValue(ExplorationDrillBlock.ACTIVE),
+                        ticks,
+                        level,
+                        rotation);
         pose.pushPose();
         try {
             // The authored model shares the 2x2 body's local origin, not its centroid.
@@ -110,15 +119,35 @@ public final class PrecisionSeismicEmitterRenderer
                     // Its upper end stays in the casing as the contact shoe moves down.
                     pose.translate(0, PISTON_MOUNT - drop, 0);
                     pose.scale(1.0F, (float) drop / EXTENSION_MODEL_HEIGHT, 1.0F);
-                    models.renderModel(pose.last(), vertices, null, piston, 1, 1, 1,
-                            packedLight, packedOverlay, ModelData.EMPTY, null);
+                    models.renderModel(
+                            pose.last(),
+                            vertices,
+                            null,
+                            piston,
+                            1,
+                            1,
+                            1,
+                            packedLight,
+                            packedOverlay,
+                            ModelData.EMPTY,
+                            null);
                 } finally {
                     pose.popPose();
                 }
             }
             pose.translate(0, -drop, 0);
-            models.renderModel(pose.last(), vertices, null, model, 1, 1, 1,
-                    packedLight, packedOverlay, ModelData.EMPTY, null);
+            models.renderModel(
+                    pose.last(),
+                    vertices,
+                    null,
+                    model,
+                    1,
+                    1,
+                    1,
+                    packedLight,
+                    packedOverlay,
+                    ModelData.EMPTY,
+                    null);
         } finally {
             pose.popPose();
         }
@@ -168,7 +197,9 @@ public final class PrecisionSeismicEmitterRenderer
                 BlockState state = level.getBlockState(floor);
                 var shape = state.getCollisionShape(level, floor);
                 double top = shape.max(Direction.Axis.Y, wx - floor.getX(), wz - floor.getZ());
-                if (Double.isFinite(top) && top >= 0.5D && (support == null || top - 1.0D > support.y())) {
+                if (Double.isFinite(top)
+                        && top >= 0.5D
+                        && (support == null || top - 1.0D > support.y())) {
                     support = new Ground(top - 1.0D, state);
                 }
             }
@@ -176,7 +207,8 @@ public final class PrecisionSeismicEmitterRenderer
         return support;
     }
 
-    private static void impactDust(Level level, BlockPos origin, Quaternionf rotation, Ground ground) {
+    private static void impactDust(
+            Level level, BlockPos origin, Quaternionf rotation, Ground ground) {
         var client = Minecraft.getInstance();
         var center = new Vector3f(0.5F, 0, 0.5F);
         if (rotation != null) center.rotate(rotation);
@@ -186,30 +218,37 @@ public final class PrecisionSeismicEmitterRenderer
         if (client.gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) > 1024.0D) {
             return;
         }
-        int count = switch (client.options.particles().get()) {
-            case ALL -> 18;
-            case DECREASED -> 10;
-            case MINIMAL -> 4;
-        };
+        int count =
+                switch (client.options.particles().get()) {
+                    case ALL -> 18;
+                    case DECREASED -> 10;
+                    case MINIMAL -> 4;
+                };
         var particle = new BlockParticleOption(ParticleTypes.BLOCK, ground.state());
         var random = level.random;
         for (int i = 0; i < count; i++) {
             double angle = (i + random.nextDouble() * 0.8D) * (2.0D * Math.PI / count);
             double dx = Math.cos(angle), dz = Math.sin(angle);
             double ring = 0.45D + random.nextDouble() * 0.20D;
-            var debris = client.particleEngine.createParticle(particle, x + dx * ring, y,
-                    z + dz * ring, 0, 0, 0);
+            var debris =
+                    client.particleEngine.createParticle(
+                            particle, x + dx * ring, y, z + dz * ring, 0, 0, 0);
             if (debris != null) {
                 double speed = 0.06D + random.nextDouble() * 0.11D;
-                debris.setParticleSpeed(dx * speed, 0.10D + random.nextDouble() * 0.08D, dz * speed);
+                debris.setParticleSpeed(
+                        dx * speed, 0.10D + random.nextDouble() * 0.08D, dz * speed);
                 debris.setLifetime(8 + random.nextInt(8));
                 debris.scale(0.82F);
             }
         }
     }
 
-    private double depth(ExplorationDrillBlockEntity controller, boolean active, double ticks,
-            Level level, Quaternionf rotation) {
+    private double depth(
+            ExplorationDrillBlockEntity controller,
+            boolean active,
+            double ticks,
+            Level level,
+            Quaternionf rotation) {
         Motion motion = moving.get(controller);
         if (motion != null && ticks < motion.sampled) {
             moving.remove(controller);
@@ -235,14 +274,18 @@ public final class PrecisionSeismicEmitterRenderer
             if (motion.stroke != start) {
                 motion.stroke = start;
                 motion.ground = findGround(level, controller.getBlockPos(), rotation);
-                motion.travel = PrecisionSeismicStroke.travelTo(motion.ground == null ? 0.0D : motion.ground.y());
+                motion.travel =
+                        PrecisionSeismicStroke.travelTo(
+                                motion.ground == null ? 0.0D : motion.ground.y());
                 motion.dustEmitted = false;
             }
             double blend = PrecisionSeismicStroke.ease(elapsed / 2.0);
-            motion.depth = motion.origin * (1.0 - blend)
-                    + motion.travel * PrecisionSeismicStroke.fraction(phase) * blend;
+            motion.depth =
+                    motion.origin * (1.0 - blend)
+                            + motion.travel * PrecisionSeismicStroke.fraction(phase) * blend;
             if (motion.ground != null) {
-                if (!motion.dustEmitted && phase >= PrecisionSeismicStroke.CONTACT
+                if (!motion.dustEmitted
+                        && phase >= PrecisionSeismicStroke.CONTACT
                         && phase < PrecisionSeismicStroke.CONTACT + 1.0D) {
                     impactDust(level, controller.getBlockPos(), rotation, motion.ground);
                     motion.dustEmitted = true;

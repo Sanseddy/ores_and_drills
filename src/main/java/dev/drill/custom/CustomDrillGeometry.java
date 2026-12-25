@@ -32,12 +32,12 @@ final class CustomDrillGeometry {
         int cx = (width - 1) / 2;
         int cz = (depth - 1) / 2;
         return switch (port) {
-            case 0 -> new Offset(cx, 0, 0);         // front
+            case 0 -> new Offset(cx, 0, 0); // front
             case 1 -> new Offset(cx, 0, depth - 1); // back
-            case 2 -> new Offset(0, 0, cz);         // left
-            case 3 -> new Offset(width - 1, 0, cz);// right
+            case 2 -> new Offset(0, 0, cz); // left
+            case 3 -> new Offset(width - 1, 0, cz); // right
             case 4 -> new Offset(cx, height - 1, cz); // top
-            case 5 -> new Offset(cx, 0, cz);        // bottom
+            case 5 -> new Offset(cx, 0, cz); // bottom
             default -> throw new IllegalArgumentException("Invalid port " + port);
         };
     }

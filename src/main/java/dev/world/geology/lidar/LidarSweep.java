@@ -186,14 +186,16 @@ public final class LidarSweep {
             if (cave != null && cave.distance() > caveFront) {
                 cave = null;
             }
-            Task next = ore == null || (cave != null && cave.distance() < ore.distance()) ? cave : ore;
+            Task next =
+                    ore == null || (cave != null && cave.distance() < ore.distance()) ? cave : ore;
             if (next == null) {
                 break;
             }
             long key = next.bucket();
-            int fresh = next.cave()
-                    ? caveSamples.getOrDefault(key, List.of()).size()
-                    : anomalies.getOrDefault(key, List.of()).size();
+            int fresh =
+                    next.cave()
+                            ? caveSamples.getOrDefault(key, List.of()).size()
+                            : anomalies.getOrDefault(key, List.of()).size();
             int cost = Math.max(1, map.bucketSampleCount(key) + fresh);
             if (processed > 0 && cost > remaining) {
                 break;
@@ -239,7 +241,8 @@ public final class LidarSweep {
         if (cursor < tasks.size()) {
             // The next bucket limits processing only if it is actually behind the requested
             // front. It cannot pull the front forward across an empty stretch of the survey.
-            double ready = Math.min(Math.nextDown(radius), Math.nextDown(tasks.get(cursor).distance()));
+            double ready =
+                    Math.min(Math.nextDown(radius), Math.nextDown(tasks.get(cursor).distance()));
             front = Math.min(front, Math.max(0.0D, ready));
         }
         return Math.min(radius, front);

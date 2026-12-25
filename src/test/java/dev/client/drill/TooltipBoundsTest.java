@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class TooltipBoundsTest {
     @Test
     void tooltipStaysInsideWindowWhenNeitherSideOfCursorHasEnoughSpace() {
-        for (int screen : new int[]{64, 144, 320, 854}) {
+        for (int screen : new int[] {64, 144, 320, 854}) {
             for (int cursor = 0; cursor < screen; cursor++) {
                 int content = TooltipBounds.maxWidth(screen);
                 int x = TooltipBounds.x(screen, cursor, content);

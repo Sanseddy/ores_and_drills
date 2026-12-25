@@ -29,13 +29,16 @@ code is not required.
 | `width/depth/height` | 1–7 × 1–7 × 1–4 blocks. The body occupies a physical volume and must fit inside one chunk. |
 | `appearance.collision` | `solid`: full volume. `model`: static collision from Bedrock/GeckoLib cubes, as with built-in drills. Gaps remain passable and animation does not change collision each frame. |
 | `appearance.model/texture/animations` | Files in `kubejs/assets/<namespace>/...`; `work_animation` and `idle_animation` choose the cycles for each state. |
+| `appearance.render_type` | `solid`, `cutout` (default), `cutout_mipped` or `translucent`: selects the real GeckoLib render layer and alpha behavior for the whole model. Component `visual.render_type` overrides it by priority. See [render types](../../examples/kubejs/custom-drills/VISUALS.md#render-types). |
 | `appearance.collision_model` | Server-side copy of the geo JSON at `kubejs/data/<namespace>/<path>`. Alternatively pass geometry directly in `collision_geometry`. A separate geo file is limited to 32 KiB. Collision never trusts the player's resources. |
 | `appearance.effects` | `start/work/stop/break_sound` and `start/work/stop/break_particle`; `interval` sets repetition in ticks. |
-| `ports` | Named `energy_in`, `fluid_in`, `fluid_out` and `items_out` ports. Give the side and `x,y,z` together, measured right/up/back from the lower front-left block. Fluids use `capacity`; item outputs use `slots`; `filter` accepts an ID or `#tag`. |
+| `ports` | Named `energy_in`, `fluid_in`, `fluid_out`, `items_out`, `chemical_in`, `chemical_out`, `essentia_in`, `essentia_out` and `mi_energy_in` ports. Give the side and `x,y,z` together, measured right/up/back from the lower front-left block. Fluids/chemicals/essentia use `capacity`; item outputs use `slots`; `filter` accepts an ID or `#tag` in the port's registry. Typed ports need their optional mod. |
 | `energy_capacity/energy_per_tick` | Set both to 0 for an FE-free machine. If FE and `resources` are both declared, both are required. |
 | `resources` | `[{tank, fluid, amount, unit:'tick'/'cycle', minimum}]`. `minimum` is the minimum reserve in the tank, not a pressure simulation. |
 | `byproducts` | `[{tank, fluid, amount}]`; completed cycles send by-products to the named output tanks. A full tank blocks the cycle before cycle resources and a deposit unit are consumed. |
 | `modules` | 0–6 slots, allowed families or IDs, and percentage `speed`, `energy` and `productivity` effects. IDs can refer to ordinary KubeJS-registered items. |
+| `component_slots/components` | Unified removable head/module components and direct upgrades with limits, requirements, conflicts, recipe-level/height/dimension conditions, additive effects and prioritized visual/bone overrides. See [components, power and integrations](custom-drill-power-and-components.md). |
+| `power` | Optional autonomous FE, Create kinetic, fluid and typed energy sources with `all`/`any` mode, optional output tanks, atomic validation and persisted fractional remainders. See [components, power and integrations](custom-drill-power-and-components.md). |
 | `redstone` | `mode:'ignore'/'high'/'low'`; `comparator:'output'/'progress'/'energy'/'fluid'/'working'`. |
 | `conditions` | Dimension and ore-height filters, speed by dimension (`dimension_speed_percent`) and speed by depth below the controller: `depth_rates:[{min_depth,max_depth,speed_percent}]`. |
 | `gui` | Screen `width/height`, `background` PNG, `texture_width/texture_height`, `title`, `inventory_x/inventory_y`, `slots` and `widgets`. |
@@ -43,11 +46,11 @@ code is not required.
 
 ### In-game screen
 
-Define each slot as `{kind:'output'/'preview'/'module', index, x, y}`. A single
+Define each slot as `{kind:'output'/'preview'/'module'/'head', index, x, y}`. A single
 output slot shows queued stacks in order. With multiple slots, indices select
 places in the shared buffer. Screen layout does not disable pipe outputs.
 Preview items cannot be extracted, including by creative pick-block.
-Expose every enabled module slot so players can take modules out.
+Expose every enabled module and head slot so players can take components out.
 
 `label`, `bar` and `tank` widgets can show `status`, `progress`, `energy`,
 `productivity` or `tank:<id>`. Screen coordinates are relative to the window.

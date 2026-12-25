@@ -51,17 +51,38 @@ public final class ModBlocks {
                     .requiresCorrectToolForDrops()
                     .strength(3.0F, 3.0F);
 
-    public static final DeferredHolder<Block, dev.drill.custom.CustomDrillBlocks.Core> CUSTOM_DRILL =
-            BLOCKS.register("custom_drill", () -> new dev.drill.custom.CustomDrillBlocks.Core(
-                    BlockBehaviour.Properties.of().strength(3.5F).noLootTable()
-                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
-    public static final DeferredHolder<Block, dev.drill.custom.CustomDrillBlocks.Part> CUSTOM_DRILL_PART =
-            BLOCKS.register("custom_drill_part", () -> new dev.drill.custom.CustomDrillBlocks.Part(
-                    BlockBehaviour.Properties.of().strength(3.5F).noLootTable()
-                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, dev.drill.custom.CustomDrillBlocks.Core>
+            CUSTOM_DRILL =
+                    BLOCKS.register(
+                            "custom_drill",
+                            () ->
+                                    new dev.drill.custom.CustomDrillBlocks.Core(
+                                            BlockBehaviour.Properties.of()
+                                                    .strength(3.5F)
+                                                    .noLootTable()
+                                                    .noOcclusion()
+                                                    .pushReaction(
+                                                            net.minecraft.world.level.material
+                                                                    .PushReaction.BLOCK)));
+    public static final DeferredHolder<Block, dev.drill.custom.CustomDrillBlocks.Part>
+            CUSTOM_DRILL_PART =
+                    BLOCKS.register(
+                            "custom_drill_part",
+                            () ->
+                                    new dev.drill.custom.CustomDrillBlocks.Part(
+                                            BlockBehaviour.Properties.of()
+                                                    .strength(3.5F)
+                                                    .noLootTable()
+                                                    .noOcclusion()
+                                                    .pushReaction(
+                                                            net.minecraft.world.level.material
+                                                                    .PushReaction.BLOCK)));
     public static final DeferredItem<dev.drill.custom.CustomDrillBlocks.Kit> CUSTOM_DRILL_ITEM =
-            ITEMS.register("custom_drill", () -> new dev.drill.custom.CustomDrillBlocks.Kit(
-                    CUSTOM_DRILL.get(), new Item.Properties().stacksTo(1)));
+            ITEMS.register(
+                    "custom_drill",
+                    () ->
+                            new dev.drill.custom.CustomDrillBlocks.Kit(
+                                    CUSTOM_DRILL.get(), new Item.Properties().stacksTo(1)));
 
     public static final DeferredHolder<Block, OreDepositBlock> ORE_DEPOSIT =
             BLOCKS.register("ore_deposit", () -> new OreDepositBlock(ORE_DEPOSIT_PROPERTIES));
@@ -291,19 +312,41 @@ public final class ModBlocks {
                     () -> new ExplorationDrillBlock(SURVEY_EQUIPMENT_PROPERTIES));
 
     public static final DeferredHolder<Block, ExplorationDrillPart> EXPLORATION_DRILL_PART =
-            BLOCKS.register("exploration_drill_part", () -> new ExplorationDrillPart(
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).noOcclusion().noLootTable()
-                            .sound(SoundType.METAL).strength(3.0F, 6.0F).pushReaction(PushReaction.BLOCK)));
+            BLOCKS.register(
+                    "exploration_drill_part",
+                    () ->
+                            new ExplorationDrillPart(
+                                    BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK)
+                                            .noOcclusion()
+                                            .noLootTable()
+                                            .sound(SoundType.METAL)
+                                            .strength(3.0F, 6.0F)
+                                            .pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredItem<BlockItem> EXPLORATION_DRILL_ITEM =
             ITEMS.register(
                     "exploration_drill",
-                    () -> new ExplorationDrillPlacement(EXPLORATION_DRILL.get(), new Item.Properties()));
+                    () ->
+                            new ExplorationDrillPlacement(
+                                    EXPLORATION_DRILL.get(), new Item.Properties()));
 
-    public static final DrillStructure EXPLORATION_STRUCTURE = new DrillStructure(
-            2, 2, 1, 0, 0, EXPLORATION_DRILL, EXPLORATION_DRILL_PART, EXPLORATION_DRILL_ITEM,
-            ExplorationDrillPart.X, ExplorationDrillPart.Y, ExplorationDrillPart.Z, 0.5D,
-            "/assets/ores_and_drills/geo/exploration_collision.geo.json", BurnerMiningDrill.TIER, false);
+    public static final DrillStructure EXPLORATION_STRUCTURE =
+            new DrillStructure(
+                    2,
+                    2,
+                    1,
+                    0,
+                    0,
+                    EXPLORATION_DRILL,
+                    EXPLORATION_DRILL_PART,
+                    EXPLORATION_DRILL_ITEM,
+                    ExplorationDrillPart.X,
+                    ExplorationDrillPart.Y,
+                    ExplorationDrillPart.Z,
+                    0.5D,
+                    "/assets/ores_and_drills/geo/exploration_collision.geo.json",
+                    BurnerMiningDrill.TIER,
+                    false);
 
     public static final DeferredItem<CoreSampleItem> CORE_SAMPLE =
             ITEMS.register(

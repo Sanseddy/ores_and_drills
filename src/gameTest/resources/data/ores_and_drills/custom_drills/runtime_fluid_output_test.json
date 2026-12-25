@@ -1,0 +1,30 @@
+{
+  "name": "Fluid output backpressure test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 4,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "fuel": {"type": "fluid_in", "side": "back", "x": 0, "y": 0, "z": 0, "capacity": 100, "filter": "minecraft:lava"},
+    "exhaust": {"type": "fluid_out", "side": "left", "x": 0, "y": 0, "z": 0, "capacity": 3, "filter": "minecraft:water"},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "fluids": [
+      {
+        "tank": "fuel",
+        "fluid": "minecraft:lava",
+        "amount": 5,
+        "unit": "tick",
+        "minimum": 0,
+        "output": {"tank": "exhaust", "fluid": "minecraft:water", "amount": 3}
+      }
+    ]
+  }
+}

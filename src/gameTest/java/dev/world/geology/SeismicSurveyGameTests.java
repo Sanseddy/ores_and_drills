@@ -3,8 +3,6 @@ package dev.world.geology;
 import dev.OresAndDrillsMod;
 import dev.registry.ModBlocks;
 import dev.registry.ModDataComponents;
-import dev.world.geology.exploration.BoreholeLog;
-import dev.world.geology.exploration.ExplorationDrillBlock;
 import dev.world.geology.exploration.ExplorationDrillBlockEntity;
 import dev.world.geology.ore.OreSignatureTable;
 import dev.world.geology.station.SeismicStationBlock;
@@ -145,7 +143,8 @@ public final class SeismicSurveyGameTests {
     // 9. Multiblock placement and removal
 
     @GameTest(template = "empty", timeoutTicks = 80)
-    public static void stationUsesTheFrontCellForPlacementInAllFourDirections(GameTestHelper helper) {
+    public static void stationUsesTheFrontCellForPlacementInAllFourDirections(
+            GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(new BlockPos(2, 8, 2));
         var structure = ModBlocks.SEISMIC_STATION_STRUCTURE;
@@ -160,25 +159,41 @@ public final class SeismicSurveyGameTests {
             BlockPos frontCell = origin.relative(front);
             BlockPos floor = frontCell.below();
             BlockPos outside = frontCell.relative(front, 2);
-            player.moveTo(outside.getX() + .5, outside.getY(), outside.getZ() + .5, intoBody.toYRot(), 0);
+            player.moveTo(
+                    outside.getX() + .5, outside.getY(), outside.getZ() + .5, intoBody.toYRot(), 0);
             ItemStack item = new ItemStack(ModBlocks.SEISMIC_STATION_ITEM.get());
             player.setItemInHand(InteractionHand.MAIN_HAND, item);
-            var use = new UseOnContext(player, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(floor).add(0, .5, 0), Direction.UP, floor, false));
+            var use =
+                    new UseOnContext(
+                            player,
+                            InteractionHand.MAIN_HAND,
+                            new BlockHitResult(
+                                    Vec3.atCenterOf(floor).add(0, .5, 0),
+                                    Direction.UP,
+                                    floor,
+                                    false));
 
             level.setBlock(origin, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
-            helper.assertTrue(!item.useOn(use).consumesAction() && item.getCount() == 1,
+            helper.assertTrue(
+                    !item.useOn(use).consumesAction() && item.getCount() == 1,
                     "Blocked controller must not relocate again or consume the item: " + front);
-            helper.assertTrue(level.getBlockState(frontCell).isAir(), "Rejected placement changed the front row");
+            helper.assertTrue(
+                    level.getBlockState(frontCell).isAir(),
+                    "Rejected placement changed the front row");
             level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 
-            helper.assertTrue(item.useOn(use).consumesAction(), "Front placement refused: " + front);
-            helper.assertTrue(structure.isComplete(level, origin), "Wrong controller offset: " + front);
-            helper.assertTrue(level.getBlockState(origin).getValue(SeismicStationBlock.FACING) == front,
+            helper.assertTrue(
+                    item.useOn(use).consumesAction(), "Front placement refused: " + front);
+            helper.assertTrue(
+                    structure.isComplete(level, origin), "Wrong controller offset: " + front);
+            helper.assertTrue(
+                    level.getBlockState(origin).getValue(SeismicStationBlock.FACING) == front,
                     "Station front must look back at the player");
-            helper.assertTrue(level.getBlockState(frontCell).is(ModBlocks.SEISMIC_STATION_PART.get()),
+            helper.assertTrue(
+                    level.getBlockState(frontCell).is(ModBlocks.SEISMIC_STATION_PART.get()),
                     "Selected cell must be a front part, not the controller");
-            helper.assertTrue(level.getBlockState(frontCell.relative(front)).isAir(),
+            helper.assertTrue(
+                    level.getBlockState(frontCell.relative(front)).isAir(),
                     "Station extended toward the player instead of away");
             level.setBlock(origin, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
@@ -1013,17 +1028,22 @@ public final class SeismicSurveyGameTests {
         }
         probe.stop();
         var report = probe.lastReport();
-        helper.assertTrue(report != null && !report.legacy() && report.layers() == 8,
+        helper.assertTrue(
+                report != null && !report.legacy() && report.layers() == 8,
                 "The focused survey did not reach below the bedrock");
-        helper.assertTrue(report.echoes().size() == 2
+        helper.assertTrue(
+                report.echoes().size() == 2
                         && report.echoes().get(0).top() == includedGold.getY()
                         && report.echoes().get(1).top() == includedIron.getY()
                         && report.echoes().stream().allMatch(e -> e.contacts() == 1),
                 "Reflections are missing, merged or outside the 4x4 aperture");
-        helper.assertTrue(report.echoes().stream().flatMap(e -> e.candidates().stream())
+        helper.assertTrue(
+                report.echoes().stream()
+                        .flatMap(e -> e.candidates().stream())
                         .allMatch(c -> c.oreId().isEmpty()),
                 "A level zero scanner exposed an exact ore name");
-        helper.assertTrue(level.getBlockState(includedGold).is(Blocks.GOLD_ORE)
+        helper.assertTrue(
+                level.getBlockState(includedGold).is(Blocks.GOLD_ORE)
                         && level.getBlockState(includedIron).is(Blocks.IRON_ORE)
                         && level.getBlockState(excludedDiamond).is(Blocks.DIAMOND_ORE)
                         && level.getBlockState(bedrock).is(Blocks.BEDROCK),

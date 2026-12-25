@@ -76,18 +76,37 @@ public final class AssemblyGameTests {
         var level = helper.getLevel();
         List<RecipeHolder<AssemblyRecipe>> recipes = AssemblyBlockEntity.recipes(level);
         helper.assertTrue(recipes.size() == 20, "Assembly recipes are missing or duplicated");
-        var outputs = recipes.stream()
-                .map(holder -> net.minecraft.core.registries.BuiltInRegistries.ITEM
-                        .getKey(holder.value().result().getItem()).getPath())
-                .toList();
-        helper.assertTrue(outputs.equals(List.of(
-                        "electric_mining_drill", "advanced_mining_drill", "ultimate_mining_drill",
-                        "exploration_drill", "seismic_survey_station", "electric_motor",
-                        "reinforced_drill_head", "precision_control", "fluid_manifold",
-                        "speed_module_1", "speed_module_2", "speed_module_3",
-                        "efficiency_module_1", "efficiency_module_2", "efficiency_module_3",
-                        "productivity_module_1", "productivity_module_2", "productivity_module_3",
-                        "seismic_upgrade_module", "cave_analyzer_module")),
+        var outputs =
+                recipes.stream()
+                        .map(
+                                holder ->
+                                        net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                                .getKey(holder.value().result().getItem())
+                                                .getPath())
+                        .toList();
+        helper.assertTrue(
+                outputs.equals(
+                        List.of(
+                                "electric_mining_drill",
+                                "advanced_mining_drill",
+                                "ultimate_mining_drill",
+                                "exploration_drill",
+                                "seismic_survey_station",
+                                "electric_motor",
+                                "reinforced_drill_head",
+                                "precision_control",
+                                "fluid_manifold",
+                                "speed_module_1",
+                                "speed_module_2",
+                                "speed_module_3",
+                                "efficiency_module_1",
+                                "efficiency_module_2",
+                                "efficiency_module_3",
+                                "productivity_module_1",
+                                "productivity_module_2",
+                                "productivity_module_3",
+                                "seismic_upgrade_module",
+                                "cave_analyzer_module")),
                 "Incorrect recipe order in the assembly menu: " + outputs);
         for (var item :
                 List.of(

@@ -27,7 +27,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public abstract class AbstractDrillPartBlock extends Block implements EntityBlock, DryMachineHousing {
+public abstract class AbstractDrillPartBlock extends Block
+        implements EntityBlock, DryMachineHousing {
     protected final DrillStructure structure;
     protected final DrillMenuOpener menuOpener;
 
@@ -213,7 +214,9 @@ public abstract class AbstractDrillPartBlock extends Block implements EntityBloc
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    protected boolean isPlacingStructure(Level level) { return false; }
+    protected boolean isPlacingStructure(Level level) {
+        return false;
+    }
 
     private boolean isFluidPort(BlockState state) {
         int size = structure.size();

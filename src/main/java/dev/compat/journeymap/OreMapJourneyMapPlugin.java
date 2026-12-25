@@ -19,14 +19,14 @@ import java.util.Map;
 import java.util.Set;
 import journeymap.api.v2.client.IClientAPI;
 import journeymap.api.v2.client.IClientPlugin;
+import journeymap.api.v2.client.display.Context;
 import journeymap.api.v2.client.display.DisplayType;
 import journeymap.api.v2.client.display.IOverlayListener;
-import journeymap.api.v2.client.display.PolygonOverlay;
 import journeymap.api.v2.client.display.MarkerOverlay;
-import journeymap.api.v2.client.display.Context;
-import journeymap.api.v2.client.model.MapImage;
+import journeymap.api.v2.client.display.PolygonOverlay;
 import journeymap.api.v2.client.event.FullscreenRenderEvent;
 import journeymap.api.v2.client.fullscreen.IThemeButton;
+import journeymap.api.v2.client.model.MapImage;
 import journeymap.api.v2.client.model.MapPolygonWithHoles;
 import journeymap.api.v2.client.model.ShapeProperties;
 import journeymap.api.v2.client.util.PolygonHelper;
@@ -54,8 +54,10 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
                     OresAndDrillsMod.MOD_ID, "textures/gui/ore_map/ore_map_toggle_journeymap.png");
     private static final Map<Long, Shown> SHOWN = new HashMap<>();
     private static final Context.UI[] MACHINE_VIEWS = {Context.UI.Fullscreen, Context.UI.Minimap};
-    private static final Map<SeismicMapPoint, EnumMap<Context.UI, MarkerOverlay>> MACHINES = new HashMap<>();
-    private static final EnumMap<Context.UI, Integer> MACHINE_SIZES = new EnumMap<>(Context.UI.class);
+    private static final Map<SeismicMapPoint, EnumMap<Context.UI, MarkerOverlay>> MACHINES =
+            new HashMap<>();
+    private static final EnumMap<Context.UI, Integer> MACHINE_SIZES =
+            new EnumMap<>(Context.UI.class);
     private static IClientAPI api;
     private static IThemeButton toggleButton;
     private static boolean tooltipTelemetrySupported = true;
@@ -134,7 +136,8 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
         boolean urgent =
                 minecraft.level != syncedLevel || OreMapMarkers.isEnabled() != syncedEnabled;
         try {
-            if (!urgent && (revision == syncedRevision || ticksSinceSync < MIN_TICKS_BETWEEN_SYNCS)) {
+            if (!urgent
+                    && (revision == syncedRevision || ticksSinceSync < MIN_TICKS_BETWEEN_SYNCS)) {
                 if (!MACHINES.isEmpty()) syncMachineSizes();
                 return;
             }
@@ -154,9 +157,12 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
             if (!MACHINES.isEmpty()) syncMachineSizes();
             if (toggleButton != null && tooltipTelemetrySupported) {
                 try {
-                    toggleButton.setTooltip(I18n.get("gui.ores_and_drills.ore_map.toggle"),
-                            I18n.get("gui.ores_and_drills.ore_map.diagnostics",
-                                    OreMapMarkers.trackedCount(), OreMapMarkers.revision()));
+                    toggleButton.setTooltip(
+                            I18n.get("gui.ores_and_drills.ore_map.toggle"),
+                            I18n.get(
+                                    "gui.ores_and_drills.ore_map.diagnostics",
+                                    OreMapMarkers.trackedCount(),
+                                    OreMapMarkers.revision()));
                 } catch (LinkageError incompatibleTooltipApi) {
                     // Older optional API: keep the overlay and toggle working.
                     tooltipTelemetrySupported = false;
@@ -222,8 +228,10 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
     }
 
     private static void syncMachines(ResourceLocation dimension) throws Exception {
-        Set<SeismicMapPoint> wanted = OreMapMarkers.isEnabled()
-                ? new HashSet<>(OreMapMarkers.machines(dimension)) : Set.of();
+        Set<SeismicMapPoint> wanted =
+                OreMapMarkers.isEnabled()
+                        ? new HashSet<>(OreMapMarkers.machines(dimension))
+                        : Set.of();
         var iterator = MACHINES.entrySet().iterator();
         while (iterator.hasNext()) {
             var entry = iterator.next();
@@ -237,9 +245,13 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
             for (Context.UI ui : MACHINE_VIEWS) {
                 if (views.containsKey(ui)) continue;
                 int size = MACHINE_SIZES.getOrDefault(ui, SeismicMapPoint.ICON_SIZE);
-                var overlay = new MarkerOverlay(OresAndDrillsMod.MOD_ID, point.center(), machineIcon(point, size));
+                var overlay =
+                        new MarkerOverlay(
+                                OresAndDrillsMod.MOD_ID, point.center(), machineIcon(point, size));
                 overlay.setDimension(ResourceKey.create(Registries.DIMENSION, dimension))
-                        .setOverlayGroupName(point.label().getString()).setActiveUIs(ui).setMinZoom(0);
+                        .setOverlayGroupName(point.label().getString())
+                        .setActiveUIs(ui)
+                        .setMinZoom(0);
                 api.show(overlay);
                 views.put(ui, overlay);
             }
@@ -264,10 +276,18 @@ public final class OreMapJourneyMapPlugin implements IClientPlugin {
     }
 
     private static MapImage machineIcon(SeismicMapPoint point, int size) {
-        return new MapImage(ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
-                "textures/gui/ore_map/seismic_" + point.kind().name().toLowerCase(java.util.Locale.ROOT) + ".png"),
-                SeismicMapPoint.ICON_SIZE, SeismicMapPoint.ICON_SIZE)
-                .setDisplayWidth(size).setDisplayHeight(size).centerAnchors().setBlur(false);
+        return new MapImage(
+                        ResourceLocation.fromNamespaceAndPath(
+                                OresAndDrillsMod.MOD_ID,
+                                "textures/gui/ore_map/seismic_"
+                                        + point.kind().name().toLowerCase(java.util.Locale.ROOT)
+                                        + ".png"),
+                        SeismicMapPoint.ICON_SIZE,
+                        SeismicMapPoint.ICON_SIZE)
+                .setDisplayWidth(size)
+                .setDisplayHeight(size)
+                .centerAnchors()
+                .setBlur(false);
     }
 
     /**

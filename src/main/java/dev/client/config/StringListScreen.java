@@ -67,7 +67,11 @@ final class StringListScreen extends Screen {
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.settings.list.add"),
                                 button -> pendingAdd = true)
-                        .bounds(ConfigDiagnostics.footerX(width, 3, 0), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
+                        .bounds(
+                                ConfigDiagnostics.footerX(width, 3, 0),
+                                buttonY,
+                                ConfigDiagnostics.footerWidth(width, 3),
+                                20)
                         .build());
         done =
                 addRenderableWidget(
@@ -75,19 +79,29 @@ final class StringListScreen extends Screen {
                                         Component.translatable(
                                                 "gui.ores_and_drills.ore_settings.done"),
                                         button -> submit())
-                                .bounds(ConfigDiagnostics.footerX(width, 3, 1), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
+                                .bounds(
+                                        ConfigDiagnostics.footerX(width, 3, 1),
+                                        buttonY,
+                                        ConfigDiagnostics.footerWidth(width, 3),
+                                        20)
                                 .build());
         addRenderableWidget(
                 Button.builder(
                                 Component.translatable("gui.ores_and_drills.ore_settings.cancel"),
                                 button -> onClose())
-                        .bounds(ConfigDiagnostics.footerX(width, 3, 2), buttonY, ConfigDiagnostics.footerWidth(width, 3), 20)
+                        .bounds(
+                                ConfigDiagnostics.footerX(width, 3, 2),
+                                buttonY,
+                                ConfigDiagnostics.footerWidth(width, 3),
+                                20)
                         .build());
         refreshSaveState();
     }
 
     private boolean draftValid() {
-        return values.stream().map(String::trim).allMatch(value -> value.isEmpty() || valid.test(value));
+        return values.stream()
+                .map(String::trim)
+                .allMatch(value -> value.isEmpty() || valid.test(value));
     }
 
     private void refreshSaveState() {
@@ -127,7 +141,8 @@ final class StringListScreen extends Screen {
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         ConfigDiagnostics.title(guiGraphics, this.font, this.title, this.width, MARGIN - 6);
-        ConfigDiagnostics.centered(guiGraphics, this.font, hint, this.width, 8, MARGIN + 10, 0xA0A0A0);
+        ConfigDiagnostics.centered(
+                guiGraphics, this.font, hint, this.width, 8, MARGIN + 10, 0xA0A0A0);
     }
 
     private final class EntryList extends ContainerObjectSelectionList<EntryList.Row> {
@@ -160,7 +175,8 @@ final class StringListScreen extends Screen {
                                 0,
                                 getRowWidth() - 24,
                                 20,
-                                ConfigDiagnostics.label("list_entry", "Exclusion entry %s", index + 1));
+                                ConfigDiagnostics.label(
+                                        "list_entry", "Exclusion entry %s", index + 1));
                 field.setMaxLength(256);
                 field.setValue(values.get(index));
                 field.setResponder(
@@ -173,11 +189,18 @@ final class StringListScreen extends Screen {
                             refreshSaveState();
                         });
                 String initial = values.get(index).trim();
-                field.setTextColor(initial.isEmpty() || valid.test(initial) ? VALID_COLOR : INVALID_COLOR);
-                remove = Button.builder(Component.literal("×"), button -> pendingRemoval = index)
-                        .size(20, 20)
-                        .tooltip(Tooltip.create(ConfigDiagnostics.label("list_remove", "Remove entry %s", index + 1)))
-                        .build();
+                field.setTextColor(
+                        initial.isEmpty() || valid.test(initial) ? VALID_COLOR : INVALID_COLOR);
+                remove =
+                        Button.builder(Component.literal("×"), button -> pendingRemoval = index)
+                                .size(20, 20)
+                                .tooltip(
+                                        Tooltip.create(
+                                                ConfigDiagnostics.label(
+                                                        "list_remove",
+                                                        "Remove entry %s",
+                                                        index + 1)))
+                                .build();
             }
 
             @Override

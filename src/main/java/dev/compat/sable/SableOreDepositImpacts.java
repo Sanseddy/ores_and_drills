@@ -31,8 +31,8 @@ import org.joml.Vector3dc;
 
 /**
  * Detects impacts of Sable sub-levels the way R.E.P.O. does for valuables: by sudden braking of the
- * body between two ticks. It uses the direction of braking, not the direction of travel at
- * the moment of contact. The linear velocity samples are in blocks per second.
+ * body between two ticks. It uses the direction of braking, not the direction of travel at the
+ * moment of contact. The linear velocity samples are in blocks per second.
  *
  * <p>Everything runs after the level tick, outside Sable's native physics step: per-block collision
  * callbacks are invoked from inside that step, where touching chunks or changing blocks stalls the
@@ -83,8 +83,9 @@ public final class SableOreDepositImpacts {
         }
         // Sable can impart a short correction while inserting the body into its physics scene.
         if (tick - sample.firstTick >= SETTLE_TICKS) {
-            impactSpeed = OreDepositImpactMath.brakingSpeed(
-                    last.x, last.y, last.z, velocity.x, velocity.y, velocity.z);
+            impactSpeed =
+                    OreDepositImpactMath.brakingSpeed(
+                            last.x, last.y, last.z, velocity.x, velocity.y, velocity.z);
             if (OreDepositImpactMath.isDamaging(impactSpeed)) {
                 // A teleport or a pose correction is not a physical displacement in one tick.
                 double maxTravel = 2.0D + Math.max(last.length(), velocity.length()) / 20.0D;
@@ -96,8 +97,9 @@ public final class SableOreDepositImpacts {
         try {
             if (!OreDepositImpactMath.isDamaging(impactSpeed)) return;
 
-            Vec3 braking = new Vec3(last.x - velocity.x, last.y - velocity.y, last.z - velocity.z)
-                    .normalize();
+            Vec3 braking =
+                    new Vec3(last.x - velocity.x, last.y - velocity.y, last.z - velocity.z)
+                            .normalize();
             Vec3 localAxis = pose.transformNormalInverse(braking);
             Direction side = Direction.getNearest(localAxis.x, localAxis.y, localAxis.z);
             LevelPlot plot = body.getPlot();
@@ -115,8 +117,13 @@ public final class SableOreDepositImpacts {
     }
 
     private static LongOpenHashSet wallContacts(
-            ServerLevel level, LevelPlot plot, Pose3dc before, Pose3dc after, Direction face,
-            Vec3 braking, List<OreDepositData.PhysicalVein> veins) {
+            ServerLevel level,
+            LevelPlot plot,
+            Pose3dc before,
+            Pose3dc after,
+            Direction face,
+            Vec3 braking,
+            List<OreDepositData.PhysicalVein> veins) {
         LongOpenHashSet contacts = new LongOpenHashSet();
         for (var vein : veins) {
             var positions = vein.shape().iterator();
@@ -141,23 +148,29 @@ public final class SableOreDepositImpacts {
         return state.isAir() || state.getCollisionShape(level, neighbor).isEmpty();
     }
 
-    private static final double[][] FACE_PROBES =
-            {{0.0, 0.0}, {-0.42, -0.42}, {-0.42, 0.42}, {0.42, -0.42}, {0.42, 0.42}};
+    private static final double[][] FACE_PROBES = {
+        {0.0, 0.0}, {-0.42, -0.42}, {-0.42, 0.42}, {0.42, -0.42}, {0.42, 0.42}
+    };
 
     /**
-     * Probe the actual wall at the candidate face, rather than assuming the frontmost ore of
-     * every vein was hit. Center and corners cover both flat walls and short corner clips.
+     * Probe the actual wall at the candidate face, rather than assuming the frontmost ore of every
+     * vein was hit. Center and corners cover both flat walls and short corner clips.
      */
     private static boolean touchesTerrain(
-            ServerLevel level, BlockPos ore, Direction face, Pose3dc before, Pose3dc after,
+            ServerLevel level,
+            BlockPos ore,
+            Direction face,
+            Pose3dc before,
+            Pose3dc after,
             Vec3 braking) {
         Vec3 center = Vec3.atCenterOf(ore).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5D));
         for (double[] offsets : FACE_PROBES) {
-            Vec3 local = switch (face.getAxis()) {
-                case X -> center.add(0, offsets[0], offsets[1]);
-                case Y -> center.add(offsets[0], 0, offsets[1]);
-                case Z -> center.add(offsets[0], offsets[1], 0);
-            };
+            Vec3 local =
+                    switch (face.getAxis()) {
+                        case X -> center.add(0, offsets[0], offsets[1]);
+                        case Y -> center.add(offsets[0], 0, offsets[1]);
+                        case Z -> center.add(offsets[0], offsets[1], 0);
+                    };
             Vec3 start = before.transformPosition(local).subtract(braking.scale(0.08D));
             Vec3 end = after.transformPosition(local).add(braking.scale(0.45D));
             // A bounce may already have moved the face away by the end-of-tick sample.
@@ -170,14 +183,23 @@ public final class SableOreDepositImpacts {
     private record Probe(ServerLevel level, Vec3 start, Vec3 end) {}
 
     private static boolean hitsLoadedTerrain(ServerLevel level, Vec3 start, Vec3 end) {
-        return BlockGetter.traverseBlocks(start, end, new Probe(level, start, end),
+        return BlockGetter.traverseBlocks(
+                start,
+                end,
+                new Probe(level, start, end),
                 (probe, pos) -> {
-                    var chunk = probe.level().getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+                    var chunk =
+                            probe.level()
+                                    .getChunkSource()
+                                    .getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
                     if (chunk == null) return null;
                     BlockState state = chunk.getBlockState(pos);
                     if (state.isAir()) return null;
                     return state.getCollisionShape(probe.level(), pos)
-                            .clip(probe.start(), probe.end(), pos) != null ? Boolean.TRUE : null;
+                                            .clip(probe.start(), probe.end(), pos)
+                                    != null
+                            ? Boolean.TRUE
+                            : null;
                 },
                 probe -> Boolean.FALSE);
     }

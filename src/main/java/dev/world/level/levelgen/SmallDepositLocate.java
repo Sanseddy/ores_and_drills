@@ -69,7 +69,8 @@ final class SmallDepositLocate {
                 (pos, entry) -> {
                     if (entry.tier() != tier.index()
                             || entry.remainingOre() <= 0
-                            || !chunk.getBlockState(pos).is(dev.registry.ModBlocks.ORE_DEPOSIT.get())
+                            || !chunk.getBlockState(pos)
+                                    .is(dev.registry.ModBlocks.ORE_DEPOSIT.get())
                             || entry.oreIndex() < 0
                             || entry.oreIndex() >= ores.size()
                             || !material.equals(materialOf(ores.get(entry.oreIndex())))) {
@@ -88,8 +89,10 @@ final class SmallDepositLocate {
         Direction exposed = null;
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos adjacent = pos.relative(direction);
-            LevelChunk neighbor = level.getChunkSource().getChunkNow(adjacent.getX() >> 4, adjacent.getZ() >> 4);
-            if (neighbor != null && CaveWallDetector.isOpenCaveSpace(neighbor.getBlockState(adjacent))) {
+            LevelChunk neighbor =
+                    level.getChunkSource().getChunkNow(adjacent.getX() >> 4, adjacent.getZ() >> 4);
+            if (neighbor != null
+                    && CaveWallDetector.isOpenCaveSpace(neighbor.getBlockState(adjacent))) {
                 exposed = direction.getOpposite();
                 break;
             }

@@ -83,6 +83,7 @@ class ScannerUpgradeTest {
             }
         }
     }
+
     @Test
     void rightIsFinerWithoutChangingPresetWireIds() {
         assertEquals(5, SurveyPreset.fromSlider(0.0D));
@@ -108,5 +109,4 @@ class ScannerUpgradeTest {
         assertEquals(72_040_000_000L, SurveyPreset.energyCost(40, 72_000, 1_000_000));
         assertEquals(0L, SurveyPreset.energyCost(40, 200, 0));
     }
-
 }

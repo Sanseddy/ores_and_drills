@@ -1,14 +1,14 @@
 package dev.world.inventory;
 
 import dev.util.ProgressMath;
-import java.util.List;
-import net.minecraft.network.chat.Component;
 import dev.world.block.DrillStructure;
 import dev.world.block.entity.AbstractEnergyDrillBlockEntity;
 import dev.world.block.entity.drill.DrillModuleMath;
 import dev.world.block.entity.drill.ProductivityBonus;
 import dev.world.item.DrillModuleItem;
+import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -46,13 +46,24 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
     private final int playerInventoryEnd;
     private final int hotbarStart;
     private final int hotbarEnd;
-    private final int[] clientData = new int[14];
+    private static final int BASE_SPEED_DATA_INDEX = 14;
+    private final int[] clientData = new int[15];
 
     /** Exact slot geometry paired with the original electric-drill backgrounds. */
-    protected record StockSlots(int columns, int rows, int outputX, int outputY,
-                                int previewX, int previewY, int energyX, int energyY,
-                                int inventoryY, int hotbarY) {
-        public int previewCount() { return columns * rows; }
+    protected record StockSlots(
+            int columns,
+            int rows,
+            int outputX,
+            int outputY,
+            int previewX,
+            int previewY,
+            int energyX,
+            int energyY,
+            int inventoryY,
+            int hotbarY) {
+        public int previewCount() {
+            return columns * rows;
+        }
     }
 
     protected static final StockSlots ELECTRIC_I_SLOTS =
@@ -60,28 +71,92 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
     protected static final StockSlots ELECTRIC_II_SLOTS =
             new StockSlots(2, 4, 134, 92, 134, 18, 8, 92, 124, 182);
 
-    protected AbstractEnergyDrillMenu(MenuType<?> type, int id, Inventory inventory, int scanGridSize,
-                                      StockSlots layout) {
-        this(type, id, inventory, scanGridSize, layout.columns(), layout.rows(), layout.outputX(),
-                layout.outputY(), layout.previewX(), layout.previewY(), 18, 18, false,
-                layout.energyX(), layout.energyY(), layout.inventoryY(), layout.hotbarY());
+    protected AbstractEnergyDrillMenu(
+            MenuType<?> type, int id, Inventory inventory, int scanGridSize, StockSlots layout) {
+        this(
+                type,
+                id,
+                inventory,
+                scanGridSize,
+                layout.columns(),
+                layout.rows(),
+                layout.outputX(),
+                layout.outputY(),
+                layout.previewX(),
+                layout.previewY(),
+                18,
+                18,
+                false,
+                layout.energyX(),
+                layout.energyY(),
+                layout.inventoryY(),
+                layout.hotbarY());
     }
 
-    protected AbstractEnergyDrillMenu(MenuType<?> type, int id, Inventory inventory,
-                                      ContainerLevelAccess access, Container output, Container preview,
-                                      AbstractEnergyDrillBlockEntity drill, StockSlots layout) {
-        this(type, id, inventory, access, output, preview, drill, layout.columns(), layout.rows(),
-                layout.outputX(), layout.outputY(), layout.previewX(), layout.previewY(), 18, 18, false,
-                layout.energyX(), layout.energyY(), layout.inventoryY(), layout.hotbarY());
+    protected AbstractEnergyDrillMenu(
+            MenuType<?> type,
+            int id,
+            Inventory inventory,
+            ContainerLevelAccess access,
+            Container output,
+            Container preview,
+            AbstractEnergyDrillBlockEntity drill,
+            StockSlots layout) {
+        this(
+                type,
+                id,
+                inventory,
+                access,
+                output,
+                preview,
+                drill,
+                layout.columns(),
+                layout.rows(),
+                layout.outputX(),
+                layout.outputY(),
+                layout.previewX(),
+                layout.previewY(),
+                18,
+                18,
+                false,
+                layout.energyX(),
+                layout.energyY(),
+                layout.inventoryY(),
+                layout.hotbarY());
     }
 
-    /** Same native container geometry for custom profiles, without unsupported item inputs/modules. */
-    protected AbstractEnergyDrillMenu(MenuType<?> type, int id, Inventory inventory,
-                                      Container output, Container preview, StockSlots layout) {
-        this(type, id, inventory, ContainerLevelAccess.NULL, output, preview, null,
-                layout.columns(), layout.rows(), layout.outputX(), layout.outputY(),
-                layout.previewX(), layout.previewY(), 18, 18, false, -1, -1, layout.inventoryY(),
-                layout.hotbarY(), false);
+    /**
+     * Same native container geometry for custom profiles, without unsupported item inputs/modules.
+     */
+    protected AbstractEnergyDrillMenu(
+            MenuType<?> type,
+            int id,
+            Inventory inventory,
+            Container output,
+            Container preview,
+            StockSlots layout) {
+        this(
+                type,
+                id,
+                inventory,
+                ContainerLevelAccess.NULL,
+                output,
+                preview,
+                null,
+                layout.columns(),
+                layout.rows(),
+                layout.outputX(),
+                layout.outputY(),
+                layout.previewX(),
+                layout.previewY(),
+                18,
+                18,
+                false,
+                -1,
+                -1,
+                layout.inventoryY(),
+                layout.hotbarY(),
+                false);
     }
 
     protected AbstractEnergyDrillMenu(
@@ -199,7 +274,9 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
                 containerId,
                 playerInventory,
                 ContainerLevelAccess.NULL,
-                new SimpleContainer(AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT + DrillModuleItem.SLOT_COUNT),
+                new SimpleContainer(
+                        AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT
+                                + DrillModuleItem.SLOT_COUNT),
                 new SimpleContainer(scanGridSize * scanGridSize),
                 null,
                 previewColumns,
@@ -349,19 +426,52 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
             int energySlotY,
             int playerInventoryY,
             int hotbarY) {
-        this(type, containerId, playerInventory, access, outputContainer, previewContainer, blockEntity,
-                previewColumns, previewRows, outputSlotX, outputSlotY, previewOriginX, previewOriginY,
-                previewStepX, previewStepY, previewColumnMajor, energySlotX, energySlotY, playerInventoryY,
-                hotbarY, true);
+        this(
+                type,
+                containerId,
+                playerInventory,
+                access,
+                outputContainer,
+                previewContainer,
+                blockEntity,
+                previewColumns,
+                previewRows,
+                outputSlotX,
+                outputSlotY,
+                previewOriginX,
+                previewOriginY,
+                previewStepX,
+                previewStepY,
+                previewColumnMajor,
+                energySlotX,
+                energySlotY,
+                playerInventoryY,
+                hotbarY,
+                true);
     }
 
-    private AbstractEnergyDrillMenu(MenuType<?> type, int containerId, Inventory playerInventory,
-                                    ContainerLevelAccess access, Container outputContainer,
-                                    Container previewContainer, AbstractEnergyDrillBlockEntity blockEntity,
-                                    int previewColumns, int previewRows, int outputSlotX, int outputSlotY,
-                                    int previewOriginX, int previewOriginY, int previewStepX, int previewStepY,
-                                    boolean previewColumnMajor, int energySlotX, int energySlotY,
-                                    int playerInventoryY, int hotbarY, boolean stockMenu) {
+    private AbstractEnergyDrillMenu(
+            MenuType<?> type,
+            int containerId,
+            Inventory playerInventory,
+            ContainerLevelAccess access,
+            Container outputContainer,
+            Container previewContainer,
+            AbstractEnergyDrillBlockEntity blockEntity,
+            int previewColumns,
+            int previewRows,
+            int outputSlotX,
+            int outputSlotY,
+            int previewOriginX,
+            int previewOriginY,
+            int previewStepX,
+            int previewStepY,
+            boolean previewColumnMajor,
+            int energySlotX,
+            int energySlotY,
+            int playerInventoryY,
+            int hotbarY,
+            boolean stockMenu) {
         super(type, containerId);
         this.access = access;
         this.previewSlotCount = previewColumns * previewRows;
@@ -393,9 +503,12 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
 
         this.moduleMenuStart = slots.size();
         for (int i = 0; stockMenu && i < DrillModuleItem.SLOT_COUNT; i++) {
-            addSlot(new ModuleSlot(
-                    outputContainer, AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT + i,
-                    MODULE_SLOT_X + i * 18, MODULE_SLOT_Y));
+            addSlot(
+                    new ModuleSlot(
+                            outputContainer,
+                            AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT + i,
+                            MODULE_SLOT_X + i * 18,
+                            MODULE_SLOT_Y));
         }
 
         if (stockMenu) addDrillDataSlots(blockEntity);
@@ -450,7 +563,9 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
         ItemStack result = ItemStack.EMPTY;
         int previewStart = outputMenuSlot + 1;
         int previewEnd = previewStart + previewSlotCount;
-        if (index < 0 || index >= slots.size() || index >= previewStart && index < previewEnd
+        if (index < 0
+                || index >= slots.size()
+                || index >= previewStart && index < previewEnd
                 || !areModulesOpen() && isModuleSlot(index)) {
             return result;
         }
@@ -465,8 +580,7 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
                 if (!moveItemStackTo(stack, playerInventoryStart, hotbarEnd, true)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (index == energyMenuSlot
-                    || isModuleSlot(index)) {
+            } else if (index == energyMenuSlot || isModuleSlot(index)) {
                 if (!moveItemStackTo(stack, playerInventoryStart, hotbarEnd, true)) {
                     return ItemStack.EMPTY;
                 }
@@ -539,14 +653,17 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
     }
 
     public int getModuleEnergyPercent() {
-        return DrillModuleMath.effectiveEnergyBonus(moduleEffect(DrillModuleItem.GradeEffect.ENERGY));
+        return DrillModuleMath.effectiveEnergyBonus(
+                moduleEffect(DrillModuleItem.GradeEffect.ENERGY));
     }
 
     private int moduleEffect(DrillModuleItem.GradeEffect effect) {
         if (getModuleSlotCount() == 0) return 0;
         return DrillModuleItem.effect(
                 slots.get(moduleMenuStart).container,
-                AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT, effect, supportsProductivityModules());
+                AbstractEnergyDrillBlockEntity.FIRST_MODULE_SLOT,
+                effect,
+                supportsProductivityModules());
     }
 
     public int getMiningProgress() {
@@ -641,20 +758,9 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
 
     private void addDrillDataSlots(AbstractEnergyDrillBlockEntity blockEntity) {
         if (blockEntity == null) {
-            addDataSlot(DataSlot.shared(clientData, 0));
-            addDataSlot(DataSlot.shared(clientData, 1));
-            addDataSlot(DataSlot.shared(clientData, 2));
-            addDataSlot(DataSlot.shared(clientData, 3));
-            addDataSlot(DataSlot.shared(clientData, 4));
-            addDataSlot(DataSlot.shared(clientData, 5));
-            addDataSlot(DataSlot.shared(clientData, 6));
-            addDataSlot(DataSlot.shared(clientData, 7));
-            addDataSlot(DataSlot.shared(clientData, 8));
-            addDataSlot(DataSlot.shared(clientData, 9));
-            addDataSlot(DataSlot.shared(clientData, 10));
-            addDataSlot(DataSlot.shared(clientData, 11));
-            addDataSlot(DataSlot.shared(clientData, 12));
-            addDataSlot(DataSlot.shared(clientData, 13));
+            for (int i = 0; i < clientData.length; i++) {
+                addDataSlot(DataSlot.shared(clientData, i));
+            }
             return;
         }
 
@@ -815,19 +921,57 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
                         clientData[12] = value;
                     }
                 });
-        addDataSlot(new DataSlot() {
-            @Override public int get() { return blockEntity.getWorkStatusId(); }
-            @Override public void set(int value) { clientData[13] = value; }
-        });
+        addDataSlot(
+                new DataSlot() {
+                    @Override
+                    public int get() {
+                        return blockEntity.getWorkStatusId();
+                    }
+
+                    @Override
+                    public void set(int value) {
+                        clientData[13] = value;
+                    }
+                });
+        addDataSlot(
+                new DataSlot() {
+                    @Override
+                    public int get() {
+                        return blockEntity.getBaseMiningSpeedMilli();
+                    }
+
+                    @Override
+                    public void set(int value) {
+                        clientData[BASE_SPEED_DATA_INDEX] = value;
+                    }
+                });
     }
 
-    public boolean supportsTankContainerClick() { return true; }
+    public boolean supportsTankContainerClick() {
+        return true;
+    }
 
     /** Optional tooltip content for a drill whose block entity differs from the built-in drills. */
-    public List<Component> getUiDiagnostics() { return List.of(); }
+    public List<Component> getUiDiagnostics() {
+        return List.of();
+    }
 
     public int getWorkStatusId() {
         return clientData[13];
+    }
+
+    public double getBaseMiningSpeed() {
+        return clientData[BASE_SPEED_DATA_INDEX] / 1000.0D;
+    }
+
+    public int getSpeedBonusPercent() {
+        return getModuleSpeedPercent();
+    }
+
+    /** Actual long-run ores per second after speed modules, matching the mining tick formula. */
+    public double getMiningSpeed() {
+        long multiplier = Math.max(20L, 100L + getSpeedBonusPercent());
+        return getBaseMiningSpeed() * multiplier / 100.0D;
     }
 
     private static int fluidId(AbstractEnergyDrillBlockEntity blockEntity, int tank) {
@@ -846,7 +990,8 @@ public abstract class AbstractEnergyDrillMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return areModulesOpen() && DrillModuleItem.accepts(stack, supportsProductivityModules());
+            return areModulesOpen()
+                    && DrillModuleItem.accepts(stack, supportsProductivityModules());
         }
 
         @Override

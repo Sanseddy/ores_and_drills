@@ -1,0 +1,33 @@
+{
+  "name": "Kinetic render type runtime test",
+  "width": 2,
+  "depth": 2,
+  "height": 2,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 40,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "power": {
+    "mode": "all",
+    "kinetic": {
+      "side": "top",
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "min_rpm": 16,
+      "nominal_rpm": 64,
+      "load_su": 8,
+      "shaft_length_px": 8
+    }
+  },
+  "appearance": {
+    "collision": "solid",
+    "render_type": "translucent",
+    "model": "ores_and_drills:geo/burner_mining_drill.geo.json",
+    "texture": "minecraft:textures/block/glass.png"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Productivity runtime test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 3,
+  "cycle_ticks": 40,
+  "productivity_percent": 45,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "cargo": {
+      "type": "items_out",
+      "side": "front",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "slots": 2
+    }
+  },
+  "redstone": {
+    "mode": "ignore",
+    "comparator": "progress"
+  }
+}

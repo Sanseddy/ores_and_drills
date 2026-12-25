@@ -97,9 +97,13 @@ public abstract class AbstractDrillBlock extends BaseEntityBlock implements DryM
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    public boolean hasStructure(BlockState state) { return true; }
+    public boolean hasStructure(BlockState state) {
+        return true;
+    }
 
-    protected boolean isPlacingStructure(Level level) { return false; }
+    protected boolean isPlacingStructure(Level level) {
+        return false;
+    }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {

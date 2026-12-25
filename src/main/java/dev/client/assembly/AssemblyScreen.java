@@ -5,7 +5,6 @@ import dev.client.drill.DrillDiagnostics;
 import dev.util.ProgressMath;
 import dev.world.assembly.AssemblyMenu;
 import dev.world.assembly.AssemblyRecipe;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.Button;
@@ -100,7 +99,8 @@ public final class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> 
     @Override
     protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
         DrillDiagnostics.drawTitle(gui, font, title, imageWidth - 16);
-        gui.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL_COLOR, false);
+        gui.drawString(
+                font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, LABEL_COLOR, false);
     }
 
     @Override
@@ -250,7 +250,9 @@ public final class AssemblyScreen extends AbstractContainerScreen<AssemblyMenu> 
         renderTooltip(gui, mouseX, mouseY);
         var holder = menu.recipe();
         if (!menu.getCarried().isEmpty()
-                || holder == null || hoveredSlot == null || hoveredSlot.hasItem()) return;
+                || holder == null
+                || hoveredSlot == null
+                || hoveredSlot.hasItem()) return;
         int slot = hoveredSlot.index;
         if (slot >= 0 && slot < holder.value().parts().size()) {
             var part = holder.value().parts().get(slot);

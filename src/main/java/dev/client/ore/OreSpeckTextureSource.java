@@ -62,7 +62,8 @@ public record OreSpeckTextureSource() implements SpriteSource {
     }
 
     static ResourceLocation spillLocation(int variant, int stage) {
-        return ResourceLocation.fromNamespaceAndPath(OresAndDrillsMod.MOD_ID,
+        return ResourceLocation.fromNamespaceAndPath(
+                OresAndDrillsMod.MOD_ID,
                 "block/generated/ore_specks/solid_spill/" + variant + "/" + stage);
     }
 
@@ -193,13 +194,24 @@ public record OreSpeckTextureSource() implements SpriteSource {
             for (int variant = 0; variant < faces.layouts().size(); variant++) {
                 OreSpeckLayout layout = faces.layouts().get(variant);
                 for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                    ResourceLocation location = variant < variants ? oreLocation(oreIndex, variant, stage)
-                            : variant < variants * 2 ? traceLocation(oreIndex, variant - variants, stage)
-                            : spillLocation(faces.slots().spillStart() + variant - variants * 2, stage);
-                    updated += replaceSpritePixels(atlas, location, layout.renderOreForStage(stage));
+                    ResourceLocation location =
+                            variant < variants
+                                    ? oreLocation(oreIndex, variant, stage)
+                                    : variant < variants * 2
+                                            ? traceLocation(oreIndex, variant - variants, stage)
+                                            : spillLocation(
+                                                    faces.slots().spillStart()
+                                                            + variant
+                                                            - variants * 2,
+                                                    stage);
+                    updated +=
+                            replaceSpritePixels(atlas, location, layout.renderOreForStage(stage));
                     if (!solid) {
-                        updated += replaceSpritePixels(atlas, traceLocation(oreIndex, variant, stage),
-                                layout.renderTraceForStage(stage));
+                        updated +=
+                                replaceSpritePixels(
+                                        atlas,
+                                        traceLocation(oreIndex, variant, stage),
+                                        layout.renderTraceForStage(stage));
                     }
                 }
             }

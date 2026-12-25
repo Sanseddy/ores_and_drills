@@ -63,6 +63,7 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
 
     /** Same layout as {@link #oreSprites}, desaturated. */
     private final TextureAtlasSprite[][][] traceSprites;
+
     private final TextureAtlasSprite[][] solidSpill;
 
     private final boolean exhausted;
@@ -122,11 +123,17 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
             }
         }
 
-        TextureAtlasSprite[][] spill = new TextureAtlasSprite[OreFaceSlots.SPILL_CAPACITY][OreVisualStages.COUNT];
+        TextureAtlasSprite[][] spill =
+                new TextureAtlasSprite[OreFaceSlots.SPILL_CAPACITY][OreVisualStages.COUNT];
         for (int variant = 0; variant < spill.length; variant++) {
             for (int stage = 0; stage < OreVisualStages.COUNT; stage++) {
-                spill[variant][stage] = event.getTextureGetter().apply(
-                        new Material(TextureAtlas.LOCATION_BLOCKS, OreSpeckTextureSource.spillLocation(variant, stage)));
+                spill[variant][stage] =
+                        event.getTextureGetter()
+                                .apply(
+                                        new Material(
+                                                TextureAtlas.LOCATION_BLOCKS,
+                                                OreSpeckTextureSource.spillLocation(
+                                                        variant, stage)));
             }
         }
 
@@ -287,9 +294,14 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
                         visual != null ? Math.max(0, visual.baseIndex()) : 0,
                         oreIndex,
                         slots,
-                        side != null && slots.connected(side.ordinal()) ? 0 : variantFor(packedPos, side, slots),
-                        slots.connectedVariantKey(BlockPos.getX(packedPos), BlockPos.getY(packedPos),
-                                BlockPos.getZ(packedPos), side),
+                        side != null && slots.connected(side.ordinal())
+                                ? 0
+                                : variantFor(packedPos, side, slots),
+                        slots.connectedVariantKey(
+                                BlockPos.getX(packedPos),
+                                BlockPos.getY(packedPos),
+                                BlockPos.getZ(packedPos),
+                                side),
                         stage,
                         initialStage,
                         relativeSpeckFill,
@@ -331,7 +343,8 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
         List<BakedQuad> quads = new ArrayList<>(baseQuads.size() * 3);
         quads.addAll(baseQuads);
         int variants = oreSprites[key.oreIndex()].length;
-        int positionVariant = key.slots().usesSolidBank() ? key.variant() : key.variant() % variants;
+        int positionVariant =
+                key.slots().usesSolidBank() ? key.variant() : key.variant() % variants;
         int layoutCount = key.slots().layoutCount(variants);
         boolean mirror = key.variant() >= variants;
         if (key.depleted() && !key.slots().usesSolidBank()) {
@@ -363,9 +376,12 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
                             OreVisualStages.NORMAL_STAGE + key.stage() - key.initialStage());
             for (BakedQuad quad : baseQuads) {
                 int face = quad.getDirection().ordinal();
-                int localVariant = key.slots().connected(face)
-                        ? key.side() == null ? key.connectedVariant() >>> (4 * face) & 15 : key.connectedVariant()
-                        : positionVariant;
+                int localVariant =
+                        key.slots().connected(face)
+                                ? key.side() == null
+                                        ? key.connectedVariant() >>> (4 * face) & 15
+                                        : key.connectedVariant()
+                                : positionVariant;
                 int variant = key.slots().variant(face, localVariant, layoutCount);
                 int stage =
                         key.relativeSpeckFill() && !key.slots().procedural(face)
@@ -386,7 +402,8 @@ public final class OreDepositBakedModel extends BakedModelWrapper<BakedModel> {
 
     private TextureAtlasSprite mineralSprite(Key key, int slot, int stage, int regularSlots) {
         if (slot < regularSlots) return oreSprites[key.oreIndex()][slot][stage];
-        if (slot < 2 * regularSlots) return traceSprites[key.oreIndex()][slot - regularSlots][stage];
+        if (slot < 2 * regularSlots)
+            return traceSprites[key.oreIndex()][slot - regularSlots][stage];
         return solidSpill[key.slots().spillStart() + slot - 2 * regularSlots][stage];
     }
 

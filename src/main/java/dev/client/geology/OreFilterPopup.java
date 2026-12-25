@@ -63,15 +63,22 @@ final class OreFilterPopup {
     private void applySearch(String value, boolean queryChanged) {
         String[] words = normalize(value).split("(?U)\\s+");
         String current = cursor >= 0 && cursor < options.size() ? options.get(cursor) : null;
-        options = entries.stream()
-                .filter(ore -> {
-                    String searchable = normalize(ore + " " + SurveyText.blockName(ore).getString());
-                    for (String word : words) {
-                        if (!searchable.contains(word)) return false;
-                    }
-                    return true;
-                })
-                .toList();
+        options =
+                entries.stream()
+                        .filter(
+                                ore -> {
+                                    String searchable =
+                                            normalize(
+                                                    ore
+                                                            + " "
+                                                            + SurveyText.blockName(ore)
+                                                                    .getString());
+                                    for (String word : words) {
+                                        if (!searchable.contains(word)) return false;
+                                    }
+                                    return true;
+                                })
+                        .toList();
         if (queryChanged) {
             offset = 0;
             cursor = -1;
@@ -82,7 +89,9 @@ final class OreFilterPopup {
 
     private static String normalize(String text) {
         return Normalizer.normalize(text, Normalizer.Form.NFKC)
-                .strip().toLowerCase(Locale.ROOT).replace('\u0451', '\u0435');
+                .strip()
+                .toLowerCase(Locale.ROOT)
+                .replace('\u0451', '\u0435');
     }
 
     private void placeSearch(Rect bounds) {

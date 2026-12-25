@@ -1,0 +1,41 @@
+{
+  "name": "Chemical power test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 10,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "chem": {"type": "chemical_in", "side": "back", "x": 0, "y": 0, "z": 0, "capacity": 64, "filter": "mekanism:hydrogen"},
+    "chem_out": {"type": "chemical_out", "side": "left", "x": 0, "y": 0, "z": 0, "capacity": 1, "filter": "mekanism:oxygen"},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "components": {
+    "fuel_saver": {
+      "item": "minecraft:gold_ingot",
+      "mode": "apply",
+      "max_installed": 1,
+      "effects": {"fuel": -50},
+      "tooltip": "Halves chemical power consumption"
+    }
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "sources": [
+      {
+        "id": "chem",
+        "type": "chemical",
+        "tank": "chem",
+        "chemical": "mekanism:hydrogen",
+        "amount": 1,
+        "unit": "tick",
+        "minimum": 0,
+        "output": {"tank": "chem_out", "chemical": "mekanism:oxygen", "amount": 1}
+      }
+    ]
+  }
+}

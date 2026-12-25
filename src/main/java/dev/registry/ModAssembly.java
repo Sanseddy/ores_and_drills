@@ -64,7 +64,15 @@ public final class ModAssembly {
     public static final DeferredItem<Item> CONTROL = component("precision_control");
     public static final List<DeferredItem<Item>> COMPONENTS =
             Stream.concat(
-                            Stream.of(IRON_ROD, FRAME, DRIVE, HEAD, MOTOR, REINFORCED_HEAD, MANIFOLD, CONTROL),
+                            Stream.of(
+                                    IRON_ROD,
+                                    FRAME,
+                                    DRIVE,
+                                    HEAD,
+                                    MOTOR,
+                                    REINFORCED_HEAD,
+                                    MANIFOLD,
+                                    CONTROL),
                             Arrays.stream(DrillModuleItem.Grade.values()).map(ModAssembly::module))
                     .toList();
 

@@ -50,10 +50,16 @@ public final class ModNetworking {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("16");
-        registrar.optional().playToClient(
-                CustomDrillViewerPayload.TYPE, CustomDrillViewerPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() ->
-                        dev.drill.custom.CustomDrillViewerCatalog.accept(payload.entries())));
+        registrar
+                .optional()
+                .playToClient(
+                        CustomDrillViewerPayload.TYPE,
+                        CustomDrillViewerPayload.STREAM_CODEC,
+                        (payload, context) ->
+                                context.enqueueWork(
+                                        () ->
+                                                dev.drill.custom.CustomDrillViewerCatalog.accept(
+                                                        payload.entries())));
         registrar
                 .optional()
                 .playToClient(
@@ -64,7 +70,8 @@ public final class ModNetworking {
                                         () ->
                                                 OreDepositOrePalette.applyClientSourceHosts(
                                                         payload.hosts())));
-        registrar.versioned("17")
+        registrar
+                .versioned("17")
                 .playToServer(
                         FluidTankClickPayload.TYPE,
                         FluidTankClickPayload.STREAM_CODEC,
@@ -78,7 +85,8 @@ public final class ModNetworking {
                                                     && serverPlayer.containerMenu
                                                             instanceof
                                                             AbstractEnergyDrillMenu drillMenu) {
-                                                drillMenu.handleFluidTankClick(serverPlayer, payload.tank());
+                                                drillMenu.handleFluidTankClick(
+                                                        serverPlayer, payload.tank());
                                             }
                                         }));
         registrar
@@ -160,7 +168,8 @@ public final class ModNetworking {
                                             }
                                         }));
         // Station data now includes a two-slot LiDAR revision. Reject old station menus at login.
-        registrar.versioned("18")
+        registrar
+                .versioned("18")
                 .playToServer(
                         SeismicStationRequestPayload.TYPE,
                         SeismicStationRequestPayload.STREAM_CODEC,
@@ -195,14 +204,19 @@ public final class ModNetworking {
                 .playToClient(
                         ExplorationReportPayload.TYPE,
                         ExplorationReportPayload.STREAM_CODEC,
-                        (payload, context) -> context.enqueueWork(() -> {
-                            if (context.player().containerMenu instanceof
-                                    dev.world.geology.exploration.ExplorationDrillMenu menu
-                                    && menu.containerId == payload.containerId()
-                                    && menu.lidarOwner().equals(payload.owner())) {
-                                menu.acceptReport(payload.report());
-                            }
-                        }))
+                        (payload, context) ->
+                                context.enqueueWork(
+                                        () -> {
+                                            if (context.player().containerMenu
+                                                            instanceof
+                                                            dev.world.geology.exploration
+                                                                                    .ExplorationDrillMenu
+                                                                            menu
+                                                    && menu.containerId == payload.containerId()
+                                                    && menu.lidarOwner().equals(payload.owner())) {
+                                                menu.acceptReport(payload.report());
+                                            }
+                                        }))
                 .playToClient(
                         LidarUpdatePayload.TYPE,
                         LidarUpdatePayload.STREAM_CODEC,

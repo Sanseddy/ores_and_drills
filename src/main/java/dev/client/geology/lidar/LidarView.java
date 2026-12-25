@@ -47,7 +47,8 @@ public final class LidarView implements AutoCloseable {
     private final List<Picked> picked = new ArrayList<>();
 
     /** A marker drawn in the view: equipment, geophones, borehole points. */
-    public record Mark(double x, double y, double z, int argb, int size, boolean zoomWithEquipment) {
+    public record Mark(
+            double x, double y, double z, int argb, int size, boolean zoomWithEquipment) {
         public Mark(double x, double y, double z, int argb, int size) {
             this(x, y, z, argb, size, false);
         }
@@ -146,9 +147,16 @@ public final class LidarView implements AutoCloseable {
     }
 
     public void render(
-            GuiGraphics graphics, Font font, Rect rect, ClientLidarMap map,
-            LidarRenderer.Mode mode, Fronts fronts, List<Mark> marks, int selected,
-            @Nullable Set<Integer> visibleOres, int requiredRevision) {
+            GuiGraphics graphics,
+            Font font,
+            Rect rect,
+            ClientLidarMap map,
+            LidarRenderer.Mode mode,
+            Fronts fronts,
+            List<Mark> marks,
+            int selected,
+            @Nullable Set<Integer> visibleOres,
+            int requiredRevision) {
         lastRect = rect;
         LidarQuality quality = LidarQuality.current();
         float top = (float) topY;
@@ -157,10 +165,12 @@ public final class LidarView implements AutoCloseable {
         renderer.highlight(map, selected, top, bottom);
         pointsReady = map.revision() >= requiredRevision && renderer.pointsReady(map);
         float now = LidarClientCache.now();
-        if (fronts == Fronts.NONE || drawnEpoch != map.epoch()
+        if (fronts == Fronts.NONE
+                || drawnEpoch != map.epoch()
                 || fronts.pulseRadius() != drawnFronts.pulseRadius()
                 || fronts.caveRadius() != drawnFronts.caveRadius()
-                || fronts.pulse() < drawnFronts.pulse() || fronts.cave() < drawnFronts.cave()) {
+                || fronts.pulse() < drawnFronts.pulse()
+                || fronts.cave() < drawnFronts.cave()) {
             pulseMotion.reset(now);
             caveMotion.reset(now);
             drawnFronts = new Fronts(0.0D, 0.0D, fronts.pulseRadius(), fronts.caveRadius());
@@ -169,9 +179,12 @@ public final class LidarView implements AutoCloseable {
         if (pointsReady) {
             drawnFronts = fronts;
         }
-        fronts = new Fronts(pulseMotion.advance(drawnFronts.pulse(), now),
-                caveMotion.advance(drawnFronts.cave(), now),
-                drawnFronts.pulseRadius(), drawnFronts.caveRadius());
+        fronts =
+                new Fronts(
+                        pulseMotion.advance(drawnFronts.pulse(), now),
+                        caveMotion.advance(drawnFronts.cave(), now),
+                        drawnFronts.pulseRadius(),
+                        drawnFronts.caveRadius());
 
         lastView = camera.view();
         lastProjection = camera.projection(rect.width(), rect.height(), sceneRadius * 2.0D);
@@ -245,8 +258,10 @@ public final class LidarView implements AutoCloseable {
                 ring(points, originX, y, originZ, fronts.cave(), 0x80C77DFF, 2);
             }
         }
-        double equipmentZoom = LidarCamera.fitDistance(
-                Math.max(sceneRadius, (topY - bottomY) * exaggeration * 0.5D)) / camera.distance();
+        double equipmentZoom =
+                LidarCamera.fitDistance(
+                                Math.max(sceneRadius, (topY - bottomY) * exaggeration * 0.5D))
+                        / camera.distance();
         for (Mark mark : marks) {
             points.add(
                     LidarRenderer.overlayPoint(
@@ -258,7 +273,12 @@ public final class LidarView implements AutoCloseable {
                             originZ,
                             mark.argb(),
                             mark.zoomWithEquipment()
-                                    ? (int) Math.round(Math.clamp(mark.size() * equipmentZoom, 2.0D, 9.0D))
+                                    ? (int)
+                                            Math.round(
+                                                    Math.clamp(
+                                                            mark.size() * equipmentZoom,
+                                                            2.0D,
+                                                            9.0D))
                                     : mark.size()));
         }
         LidarObject chosen = map.object(selected);

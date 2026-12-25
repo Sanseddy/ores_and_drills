@@ -1,0 +1,22 @@
+{
+  "name": "Modern Industrialization EU power test",
+  "width": 1,
+  "depth": 1,
+  "height": 1,
+  "mining_margin": 0,
+  "scan_depth": 4,
+  "cycle_ticks": 8,
+  "energy_capacity": 0,
+  "energy_per_tick": 0,
+  "ports": {
+    "eu": {"type": "mi_energy_in", "side": "back", "x": 0, "y": 0, "z": 0, "capacity": 10000},
+    "cargo": {"type": "items_out", "side": "front", "x": 0, "y": 0, "z": 0, "slots": 2}
+  },
+  "power": {
+    "mode": "all",
+    "fe": false,
+    "sources": [
+      {"id": "eu", "type": "mi_eu", "tank": "eu", "amount": 100, "unit": "tick", "minimum": 100}
+    ]
+  }
+}

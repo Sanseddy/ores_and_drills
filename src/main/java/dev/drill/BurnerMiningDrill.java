@@ -477,10 +477,18 @@ public final class BurnerMiningDrill {
                             clientData[4] = value;
                         }
                     });
-            addDataSlot(new DataSlot() {
-                @Override public int get() { return blockEntity.getWorkStatusId(); }
-                @Override public void set(int value) { clientData[5] = value; }
-            });
+            addDataSlot(
+                    new DataSlot() {
+                        @Override
+                        public int get() {
+                            return blockEntity.getWorkStatusId();
+                        }
+
+                        @Override
+                        public void set(int value) {
+                            clientData[5] = value;
+                        }
+                    });
         }
 
         public int getWorkStatusId() {
@@ -595,7 +603,6 @@ public final class BurnerMiningDrill {
         private static final String MINING_PROGRESS_TOOLTIP_KEY =
                 "tooltip.ores_and_drills.mining_drill.progress";
 
-
         public Screen(Menu menu, Inventory playerInventory, Component title) {
             super(menu, playerInventory, title);
             imageWidth = GUI_WIDTH;
@@ -606,13 +613,18 @@ public final class BurnerMiningDrill {
         protected void init() {
             super.init();
             addRenderableOnly(
-                            DrillDiagnostics.atInventoryLabel(leftPos + imageWidth,
-                                    topPos + INVENTORY_LABEL_Y, this::diagnostics));
+                    DrillDiagnostics.atInventoryLabel(
+                            leftPos + imageWidth,
+                            topPos + INVENTORY_LABEL_Y,
+                            title,
+                            this::diagnostics));
         }
 
-
         private List<Component> diagnostics() {
-            return List.of(fuelTooltip());
+            return List.of(
+                    DrillDiagnostics.status(menu.getWorkStatusId(), true),
+                    DrillDiagnostics.speed(BurnerMiningDrill.TIER.oresPerSecond(), 0),
+                    fuelTooltip());
         }
 
         private Component fuelTooltip() {
@@ -623,7 +635,13 @@ public final class BurnerMiningDrill {
         @Override
         public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
             super.render(guiGraphics, mouseX, mouseY, partialTick);
-            if (isHovering(FUEL_PROGRESS_X, FUEL_PROGRESS_Y, FUEL_PROGRESS_SIZE, FUEL_PROGRESS_SIZE, mouseX, mouseY)) {
+            if (isHovering(
+                    FUEL_PROGRESS_X,
+                    FUEL_PROGRESS_Y,
+                    FUEL_PROGRESS_SIZE,
+                    FUEL_PROGRESS_SIZE,
+                    mouseX,
+                    mouseY)) {
                 guiGraphics.renderTooltip(font, fuelTooltip(), mouseX, mouseY);
                 return;
             }
@@ -690,7 +708,11 @@ public final class BurnerMiningDrill {
                         MINING_PROGRESS_HEIGHT);
             }
 
-            int frame = Math.clamp(menu.getAnimationFrame(), 0, AbstractDrillBlockEntity.GUI_ANIMATION_FRAME_COUNT - 1);
+            int frame =
+                    Math.clamp(
+                            menu.getAnimationFrame(),
+                            0,
+                            AbstractDrillBlockEntity.GUI_ANIMATION_FRAME_COUNT - 1);
             guiGraphics.blit(
                     DRILL_ICON_TEXTURE,
                     leftPos + DRILL_ICON_X,
@@ -706,7 +728,8 @@ public final class BurnerMiningDrill {
         @Override
         protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
             DrillDiagnostics.drawTitle(guiGraphics, font, title, imageWidth - 16);
-            guiGraphics.drawString(font, playerInventoryTitle, 8, INVENTORY_LABEL_Y, 0x404040, false);
+            guiGraphics.drawString(
+                    font, playerInventoryTitle, 8, INVENTORY_LABEL_Y, 0x404040, false);
         }
     }
 
@@ -718,6 +741,7 @@ public final class BurnerMiningDrill {
         private static final ResourceLocation GEOMETRY =
                 ResourceLocation.fromNamespaceAndPath(
                         OresAndDrillsMod.MOD_ID, "geo/burner_mining_drill.geo.json");
+
         /** Same bones and geometry, with the fuel indicator mapped to its lit texels. */
         private static final ResourceLocation ACTIVE_GEOMETRY =
                 ResourceLocation.fromNamespaceAndPath(

@@ -97,10 +97,16 @@ public final class ModBlockEntities {
                                                     ModBlocks.EXPLORATION_DRILL.get())
                                             .build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<dev.drill.custom.CustomDrillEntity>>
-            CUSTOM_DRILL = BLOCK_ENTITY_TYPES.register("custom_drill",
-                    () -> BlockEntityType.Builder.of(dev.drill.custom.CustomDrillEntity::new,
-                            ModBlocks.CUSTOM_DRILL.get()).build(null));
+    public static final DeferredHolder<
+                    BlockEntityType<?>, BlockEntityType<dev.drill.custom.CustomDrillEntity>>
+            CUSTOM_DRILL =
+                    BLOCK_ENTITY_TYPES.register(
+                            "custom_drill",
+                            () ->
+                                    BlockEntityType.Builder.of(
+                                                    dev.drill.custom.CustomDrillEntity::new,
+                                                    ModBlocks.CUSTOM_DRILL.get())
+                                            .build(null));
 
     private ModBlockEntities() {}
 }

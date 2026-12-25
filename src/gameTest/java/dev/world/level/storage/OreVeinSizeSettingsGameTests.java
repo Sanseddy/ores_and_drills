@@ -19,8 +19,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(OresAndDrillsMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class OreVeinSizeSettingsGameTests {
-    private static final ResourceLocation IRON =
-            ResourceLocation.withDefaultNamespace("iron_ore");
+    private static final ResourceLocation IRON = ResourceLocation.withDefaultNamespace("iron_ore");
     private static final ResourceLocation COPPER =
             ResourceLocation.withDefaultNamespace("copper_ore");
     private static final ResourceLocation DEBRIS =
@@ -39,7 +38,8 @@ public final class OreVeinSizeSettingsGameTests {
                                     ? PrimaryLevelData.SpecialWorldProperty.FLAT
                                     : PrimaryLevelData.SpecialWorldProperty.NONE;
             var registries = server.registryAccess();
-            var originalSizes = ((OreWorldSettingsHolder) original).oresAndDrills$veinSizeOverrides();
+            var originalSizes =
+                    ((OreWorldSettingsHolder) original).oresAndDrills$veinSizeOverrides();
             var originalTag = original.createTag(registries, null);
             List<String> input =
                     List.of(
@@ -78,10 +78,10 @@ public final class OreVeinSizeSettingsGameTests {
                     OreVeinSizes.encoded()
                             .equals(
                                     List.of(
-                                            "minecraft:ancient_debris|3",
+                                            "minecraft:ancient_debris|15",
                                             "minecraft:copper_ore|2",
                                             "minecraft:iron_ore|0")),
-                    "Restored masks were not sanitized as expected: " + OreVeinSizes.encoded());
+                    "Restored masks were not preserved as expected: " + OreVeinSizes.encoded());
             helper.assertTrue(
                     !OreVeinSizes.allows(IRON, OreDepositTier.TINY.index())
                             && !OreVeinSizes.allows(IRON, OreDepositTier.LARGE.index()),
@@ -91,9 +91,21 @@ public final class OreVeinSizeSettingsGameTests {
                             && !OreVeinSizes.allows(COPPER, OreDepositTier.TINY.index()),
                     "Copper mask did not keep only SMALL");
             helper.assertTrue(
-                    !OreVeinSizes.allows(DEBRIS, OreDepositTier.MEDIUM.index())
-                            && !OreVeinSizes.allows(DEBRIS, OreDepositTier.LARGE.index()),
-                    "Ancient debris accepted a forbidden Medium/Large mask from NBT");
+                    OreVeinSizes.allows(DEBRIS, OreDepositTier.MEDIUM.index())
+                            && OreVeinSizes.allows(DEBRIS, OreDepositTier.LARGE.index()),
+                    "Ancient debris lost its explicit Medium/Large sizes from NBT");
+
+            ((OreWorldSettingsHolder) restored)
+                    .oresAndDrills$setVeinSizeOverrides(List.of("minecraft:ancient_debris|12"));
+            OreVeinSizes.setOverrides(
+                    ((OreWorldSettingsHolder) restored).oresAndDrills$veinSizeOverrides());
+            helper.assertTrue(
+                    OreVeinSizes.encoded().equals(List.of("minecraft:ancient_debris|12"))
+                            && !OreVeinSizes.allows(DEBRIS, OreDepositTier.TINY.index())
+                            && !OreVeinSizes.allows(DEBRIS, OreDepositTier.SMALL.index())
+                            && OreVeinSizes.allows(DEBRIS, OreDepositTier.MEDIUM.index())
+                            && OreVeinSizes.allows(DEBRIS, OreDepositTier.LARGE.index()),
+                    "An explicit Medium/Large-only ancient debris choice was overridden on load");
 
             OreVeinSizes.setOverrides(List.of("minecraft:iron_ore|0"));
             CompoundTag legacyTag = originalTag.copy();
@@ -115,6 +127,12 @@ public final class OreVeinSizeSettingsGameTests {
                             && OreVeinSizes.allows(IRON, OreDepositTier.TINY.index())
                             && OreVeinSizes.allows(IRON, OreDepositTier.LARGE.index()),
                     "A world without the list did not restore all default sizes");
+            helper.assertTrue(
+                    OreVeinSizes.allows(DEBRIS, OreDepositTier.TINY.index())
+                            && OreVeinSizes.allows(DEBRIS, OreDepositTier.SMALL.index())
+                            && !OreVeinSizes.allows(DEBRIS, OreDepositTier.MEDIUM.index())
+                            && !OreVeinSizes.allows(DEBRIS, OreDepositTier.LARGE.index()),
+                    "A world without the list did not restore ancient debris defaults");
             helper.assertTrue(
                     ((OreWorldSettingsHolder) original)
                             .oresAndDrills$veinSizeOverrides()
